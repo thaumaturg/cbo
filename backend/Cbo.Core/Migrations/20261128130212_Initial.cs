@@ -58,9 +58,9 @@ namespace Cbo.Core.Migrations
                 name: "topics",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
-                    title = table.Column<string>(type: "text", nullable: false),
-                    description = table.Column<string>(type: "text", nullable: true),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    title = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
@@ -73,17 +73,17 @@ namespace Cbo.Core.Migrations
                 name: "tournaments",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
-                    title = table.Column<string>(type: "text", nullable: false),
-                    description = table.Column<string>(type: "text", nullable: true),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    title = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     current_stage = table.Column<string>(type: "text", nullable: false, defaultValue: "Preparations"),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     started_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ended_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    players_per_tournament = table.Column<int>(type: "integer", nullable: false, defaultValue: 14),
-                    topics_per_participant_max = table.Column<int>(type: "integer", nullable: false, defaultValue: 10),
-                    topics_per_participant_min = table.Column<int>(type: "integer", nullable: false, defaultValue: 6)
+                    format = table.Column<string>(type: "text", nullable: false),
+                    topics_per_participant_max = table.Column<int>(type: "integer", nullable: false),
+                    topics_per_participant_min = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -197,16 +197,43 @@ namespace Cbo.Core.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "friendships",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    application_user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    friend_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_friendships", x => x.id);
+                    table.CheckConstraint("ck_friendships_not_self", "application_user_id <> friend_id");
+                    table.ForeignKey(
+                        name: "fk_friendships_asp_net_users_application_user_id",
+                        column: x => x.application_user_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "fk_friendships_asp_net_users_friend_id",
+                        column: x => x.friend_id,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "questions",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     question_number = table.Column<int>(type: "integer", nullable: false),
-                    cost_positive = table.Column<int>(type: "integer", nullable: false),
-                    cost_negative = table.Column<int>(type: "integer", nullable: false),
-                    text = table.Column<string>(type: "text", nullable: false),
-                    answer = table.Column<string>(type: "text", nullable: false),
-                    comment = table.Column<string>(type: "text", nullable: true),
+                    cost = table.Column<int>(type: "integer", nullable: false),
+                    text = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
+                    answer = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
+                    comment = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     topic_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -226,7 +253,7 @@ namespace Cbo.Core.Migrations
                 name: "topic_authors",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     is_owner = table.Column<bool>(type: "boolean", nullable: false),
                     is_author = table.Column<bool>(type: "boolean", nullable: false),
                     application_user_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -255,18 +282,28 @@ namespace Cbo.Core.Migrations
                 name: "matches",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     number_in_tournament = table.Column<int>(type: "integer", nullable: false),
                     number_in_stage = table.Column<int>(type: "integer", nullable: false),
                     created_on_stage = table.Column<string>(type: "text", nullable: false),
                     type = table.Column<string>(type: "text", nullable: false),
                     tournament_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    confirmed_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    bracket_position = table.Column<string>(type: "text", nullable: true),
+                    settled_match_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    shootout_number = table.Column<int>(type: "integer", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_matches", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_matches_matches_settled_match_id",
+                        column: x => x.settled_match_id,
+                        principalTable: "matches",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "fk_matches_tournaments_tournament_id",
                         column: x => x.tournament_id,
@@ -279,11 +316,13 @@ namespace Cbo.Core.Migrations
                 name: "tournament_participants",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     role = table.Column<string>(type: "text", nullable: false, defaultValue: "Player"),
                     seed = table.Column<int>(type: "integer", nullable: true),
                     score_sum = table.Column<int>(type: "integer", nullable: true),
+                    positive_score_sum = table.Column<int>(type: "integer", nullable: true),
                     points_sum = table.Column<decimal>(type: "numeric", nullable: true),
+                    qualification_place = table.Column<int>(type: "integer", nullable: true),
                     tournament_id = table.Column<Guid>(type: "uuid", nullable: false),
                     application_user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -310,7 +349,7 @@ namespace Cbo.Core.Migrations
                 name: "rounds",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     number_in_match = table.Column<int>(type: "integer", nullable: false),
                     is_override_mode = table.Column<bool>(type: "boolean", nullable: false),
                     topic_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -339,24 +378,19 @@ namespace Cbo.Core.Migrations
                 name: "match_participants",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     score_sum = table.Column<int>(type: "integer", nullable: true),
+                    positive_score_sum = table.Column<int>(type: "integer", nullable: true),
                     points_sum = table.Column<decimal>(type: "numeric", nullable: true),
+                    outcome = table.Column<string>(type: "text", nullable: true),
                     tournament_participant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     match_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    promoted_from_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_match_participants", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_match_participants_match_participants_promoted_from_id",
-                        column: x => x.promoted_from_id,
-                        principalTable: "match_participants",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "fk_match_participants_matches_match_id",
                         column: x => x.match_id,
@@ -375,7 +409,7 @@ namespace Cbo.Core.Migrations
                 name: "tournament_topics",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     priority_index = table.Column<int>(type: "integer", nullable: false),
                     is_approved = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     tournament_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -411,7 +445,7 @@ namespace Cbo.Core.Migrations
                 name: "round_answers",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "uuidv7()"),
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
                     is_answer_accepted = table.Column<bool>(type: "boolean", nullable: true),
                     override_cost = table.Column<int>(type: "integer", nullable: true),
                     round_id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -472,7 +506,8 @@ namespace Cbo.Core.Migrations
             migrationBuilder.CreateIndex(
                 name: "EmailIndex",
                 table: "AspNetUsers",
-                column: "normalized_email");
+                column: "normalized_email",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "UserNameIndex",
@@ -481,15 +516,20 @@ namespace Cbo.Core.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ix_friendships_application_user_id_friend_id",
+                table: "friendships",
+                columns: new[] { "application_user_id", "friend_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_friendships_friend_id",
+                table: "friendships",
+                column: "friend_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_match_participants_match_id",
                 table: "match_participants",
                 column: "match_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_match_participants_promoted_from_id",
-                table: "match_participants",
-                column: "promoted_from_id",
-                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_match_participants_tournament_participant_id",
@@ -497,9 +537,16 @@ namespace Cbo.Core.Migrations
                 column: "tournament_participant_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_matches_tournament_id",
+                name: "ix_matches_settled_match_id_shootout_number",
                 table: "matches",
-                column: "tournament_id");
+                columns: new[] { "settled_match_id", "shootout_number" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_matches_tournament_id_number_in_tournament",
+                table: "matches",
+                columns: new[] { "tournament_id", "number_in_tournament" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_questions_topic_id",
@@ -517,14 +564,16 @@ namespace Cbo.Core.Migrations
                 column: "question_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_round_answers_round_id",
+                name: "ix_round_answers_round_id_question_id_match_participant_id",
                 table: "round_answers",
-                column: "round_id");
+                columns: new[] { "round_id", "question_id", "match_participant_id" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "ix_rounds_match_id",
+                name: "ix_rounds_match_id_number_in_match",
                 table: "rounds",
-                column: "match_id");
+                columns: new[] { "match_id", "number_in_match" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_rounds_topic_id",
@@ -537,9 +586,10 @@ namespace Cbo.Core.Migrations
                 column: "application_user_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_topic_authors_topic_id",
+                name: "ix_topic_authors_topic_id_application_user_id",
                 table: "topic_authors",
-                column: "topic_id");
+                columns: new[] { "topic_id", "application_user_id" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_tournament_participants_application_user_id",
@@ -547,9 +597,10 @@ namespace Cbo.Core.Migrations
                 column: "application_user_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_tournament_participants_tournament_id",
+                name: "ix_tournament_participants_tournament_id_application_user_id",
                 table: "tournament_participants",
-                column: "tournament_id");
+                columns: new[] { "tournament_id", "application_user_id" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_tournament_topics_topic_id",
@@ -557,15 +608,16 @@ namespace Cbo.Core.Migrations
                 column: "topic_id");
 
             migrationBuilder.CreateIndex(
-                name: "ix_tournament_topics_tournament_id_topic_id_tournament_partici",
+                name: "ix_tournament_topics_tournament_id_topic_id",
                 table: "tournament_topics",
-                columns: new[] { "tournament_id", "topic_id", "tournament_participant_id" },
+                columns: new[] { "tournament_id", "topic_id" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "ix_tournament_topics_tournament_participant_id",
+                name: "ix_tournament_topics_tournament_participant_id_priority_index",
                 table: "tournament_topics",
-                column: "tournament_participant_id");
+                columns: new[] { "tournament_participant_id", "priority_index" },
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -585,6 +637,9 @@ namespace Cbo.Core.Migrations
 
             migrationBuilder.DropTable(
                 name: "AspNetUserTokens");
+
+            migrationBuilder.DropTable(
+                name: "friendships");
 
             migrationBuilder.DropTable(
                 name: "round_answers");
