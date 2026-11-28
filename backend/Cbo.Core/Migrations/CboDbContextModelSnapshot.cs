@@ -107,6 +107,7 @@ namespace Cbo.Core.Migrations
                         .HasName("pk_asp_net_users");
 
                     b.HasIndex("NormalizedEmail")
+                        .IsUnique()
                         .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
@@ -116,13 +117,59 @@ namespace Cbo.Core.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Cbo.Core.Domain.Friendship", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ApplicationUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("application_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FriendId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("friend_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_friendships");
+
+                    b.HasIndex("FriendId")
+                        .HasDatabaseName("ix_friendships_friend_id");
+
+                    b.HasIndex("ApplicationUserId", "FriendId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_friendships_application_user_id_friend_id");
+
+                    b.ToTable("friendships", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_friendships_not_self", "application_user_id <> friend_id");
+                        });
+                });
+
             modelBuilder.Entity("Cbo.Core.Domain.Match", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
+
+                    b.Property<string>("BracketPosition")
+                        .HasColumnType("text")
+                        .HasColumnName("bracket_position");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -141,6 +188,14 @@ namespace Cbo.Core.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("number_in_tournament");
 
+                    b.Property<Guid?>("SettledMatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("settled_match_id");
+
+                    b.Property<int?>("ShootoutNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("shootout_number");
+
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("uuid")
                         .HasColumnName("tournament_id");
@@ -157,8 +212,13 @@ namespace Cbo.Core.Migrations
                     b.HasKey("Id")
                         .HasName("pk_matches");
 
-                    b.HasIndex("TournamentId")
-                        .HasDatabaseName("ix_matches_tournament_id");
+                    b.HasIndex("SettledMatchId", "ShootoutNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matches_settled_match_id_shootout_number");
+
+                    b.HasIndex("TournamentId", "NumberInTournament")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matches_tournament_id_number_in_tournament");
 
                     b.ToTable("matches", (string)null);
                 });
@@ -168,8 +228,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -179,13 +238,17 @@ namespace Cbo.Core.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("match_id");
 
+                    b.Property<string>("Outcome")
+                        .HasColumnType("text")
+                        .HasColumnName("outcome");
+
                     b.Property<decimal?>("PointsSum")
                         .HasColumnType("numeric")
                         .HasColumnName("points_sum");
 
-                    b.Property<Guid?>("PromotedFromId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("promoted_from_id");
+                    b.Property<int?>("PositiveScoreSum")
+                        .HasColumnType("integer")
+                        .HasColumnName("positive_score_sum");
 
                     b.Property<int?>("ScoreSum")
                         .HasColumnType("integer")
@@ -205,10 +268,6 @@ namespace Cbo.Core.Migrations
                     b.HasIndex("MatchId")
                         .HasDatabaseName("ix_match_participants_match_id");
 
-                    b.HasIndex("PromotedFromId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_match_participants_promoted_from_id");
-
                     b.HasIndex("TournamentParticipantId")
                         .HasDatabaseName("ix_match_participants_tournament_participant_id");
 
@@ -220,25 +279,22 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<string>("Answer")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
                         .HasColumnName("answer");
 
                     b.Property<string>("Comment")
-                        .HasColumnType("text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
                         .HasColumnName("comment");
 
-                    b.Property<int>("CostNegative")
+                    b.Property<int>("Cost")
                         .HasColumnType("integer")
-                        .HasColumnName("cost_negative");
-
-                    b.Property<int>("CostPositive")
-                        .HasColumnType("integer")
-                        .HasColumnName("cost_positive");
+                        .HasColumnName("cost");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -250,7 +306,8 @@ namespace Cbo.Core.Migrations
 
                     b.Property<string>("Text")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
                         .HasColumnName("text");
 
                     b.Property<Guid>("TopicId")
@@ -275,8 +332,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -305,11 +361,12 @@ namespace Cbo.Core.Migrations
                     b.HasKey("Id")
                         .HasName("pk_rounds");
 
-                    b.HasIndex("MatchId")
-                        .HasDatabaseName("ix_rounds_match_id");
-
                     b.HasIndex("TopicId")
                         .HasDatabaseName("ix_rounds_topic_id");
+
+                    b.HasIndex("MatchId", "NumberInMatch")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rounds_match_id_number_in_match");
 
                     b.ToTable("rounds", (string)null);
                 });
@@ -319,8 +376,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -359,8 +415,9 @@ namespace Cbo.Core.Migrations
                     b.HasIndex("QuestionId")
                         .HasDatabaseName("ix_round_answers_question_id");
 
-                    b.HasIndex("RoundId")
-                        .HasDatabaseName("ix_round_answers_round_id");
+                    b.HasIndex("RoundId", "QuestionId", "MatchParticipantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_round_answers_round_id_question_id_match_participant_id");
 
                     b.ToTable("round_answers", (string)null);
                 });
@@ -370,20 +427,21 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
                     b.Property<string>("Description")
-                        .HasColumnType("text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("title");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -401,8 +459,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<Guid>("ApplicationUserId")
                         .HasColumnType("uuid")
@@ -434,8 +491,9 @@ namespace Cbo.Core.Migrations
                     b.HasIndex("ApplicationUserId")
                         .HasDatabaseName("ix_topic_authors_application_user_id");
 
-                    b.HasIndex("TopicId")
-                        .HasDatabaseName("ix_topic_authors_topic_id");
+                    b.HasIndex("TopicId", "ApplicationUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_topic_authors_topic_id_application_user_id");
 
                     b.ToTable("topic_authors", (string)null);
                 });
@@ -445,8 +503,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -460,40 +517,35 @@ namespace Cbo.Core.Migrations
                         .HasColumnName("current_stage");
 
                     b.Property<string>("Description")
-                        .HasColumnType("text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
                     b.Property<DateTime?>("EndedAt")
-                        .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at");
 
-                    b.Property<int>("PlayersPerTournament")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(14)
-                        .HasColumnName("players_per_tournament");
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("format");
 
                     b.Property<DateTime?>("StartedAt")
-                        .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("started_at");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("title");
 
                     b.Property<int>("TopicsPerParticipantMax")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(10)
                         .HasColumnName("topics_per_participant_max");
 
                     b.Property<int>("TopicsPerParticipantMin")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(6)
                         .HasColumnName("topics_per_participant_min");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -511,8 +563,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<Guid>("ApplicationUserId")
                         .HasColumnType("uuid")
@@ -525,6 +576,14 @@ namespace Cbo.Core.Migrations
                     b.Property<decimal?>("PointsSum")
                         .HasColumnType("numeric")
                         .HasColumnName("points_sum");
+
+                    b.Property<int?>("PositiveScoreSum")
+                        .HasColumnType("integer")
+                        .HasColumnName("positive_score_sum");
+
+                    b.Property<int?>("QualificationPlace")
+                        .HasColumnType("integer")
+                        .HasColumnName("qualification_place");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -555,8 +614,9 @@ namespace Cbo.Core.Migrations
                     b.HasIndex("ApplicationUserId")
                         .HasDatabaseName("ix_tournament_participants_application_user_id");
 
-                    b.HasIndex("TournamentId")
-                        .HasDatabaseName("ix_tournament_participants_tournament_id");
+                    b.HasIndex("TournamentId", "ApplicationUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tournament_participants_tournament_id_application_user_id");
 
                     b.ToTable("tournament_participants", (string)null);
                 });
@@ -566,8 +626,7 @@ namespace Cbo.Core.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("uuidv7()");
+                        .HasColumnName("id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -605,12 +664,13 @@ namespace Cbo.Core.Migrations
                     b.HasIndex("TopicId")
                         .HasDatabaseName("ix_tournament_topics_topic_id");
 
-                    b.HasIndex("TournamentParticipantId")
-                        .HasDatabaseName("ix_tournament_topics_tournament_participant_id");
-
-                    b.HasIndex("TournamentId", "TopicId", "TournamentParticipantId")
+                    b.HasIndex("TournamentId", "TopicId")
                         .IsUnique()
-                        .HasDatabaseName("ix_tournament_topics_tournament_id_topic_id_tournament_partici");
+                        .HasDatabaseName("ix_tournament_topics_tournament_id_topic_id");
+
+                    b.HasIndex("TournamentParticipantId", "PriorityIndex")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tournament_topics_tournament_participant_id_priority_index");
 
                     b.ToTable("tournament_topics", (string)null);
                 });
@@ -777,14 +837,43 @@ namespace Cbo.Core.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Cbo.Core.Domain.Friendship", b =>
+                {
+                    b.HasOne("Cbo.Core.Domain.ApplicationUser", "ApplicationUser")
+                        .WithMany("Friendships")
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_friendships_asp_net_users_application_user_id");
+
+                    b.HasOne("Cbo.Core.Domain.ApplicationUser", "Friend")
+                        .WithMany()
+                        .HasForeignKey("FriendId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_friendships_asp_net_users_friend_id");
+
+                    b.Navigation("ApplicationUser");
+
+                    b.Navigation("Friend");
+                });
+
             modelBuilder.Entity("Cbo.Core.Domain.Match", b =>
                 {
+                    b.HasOne("Cbo.Core.Domain.Match", "SettledMatch")
+                        .WithMany("Shootouts")
+                        .HasForeignKey("SettledMatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_matches_matches_settled_match_id");
+
                     b.HasOne("Cbo.Core.Domain.Tournament", "Tournament")
                         .WithMany("Matches")
                         .HasForeignKey("TournamentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_matches_tournaments_tournament_id");
+
+                    b.Navigation("SettledMatch");
 
                     b.Navigation("Tournament");
                 });
@@ -798,12 +887,6 @@ namespace Cbo.Core.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_match_participants_matches_match_id");
 
-                    b.HasOne("Cbo.Core.Domain.MatchParticipant", "PromotedFrom")
-                        .WithOne("PromotedTo")
-                        .HasForeignKey("Cbo.Core.Domain.MatchParticipant", "PromotedFromId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_match_participants_match_participants_promoted_from_id");
-
                     b.HasOne("Cbo.Core.Domain.TournamentParticipant", "TournamentParticipant")
                         .WithMany("MatchParticipants")
                         .HasForeignKey("TournamentParticipantId")
@@ -812,8 +895,6 @@ namespace Cbo.Core.Migrations
                         .HasConstraintName("fk_match_participants_tournament_participants_tournament_parti");
 
                     b.Navigation("Match");
-
-                    b.Navigation("PromotedFrom");
 
                     b.Navigation("TournamentParticipant");
                 });
@@ -1012,6 +1093,8 @@ namespace Cbo.Core.Migrations
 
             modelBuilder.Entity("Cbo.Core.Domain.ApplicationUser", b =>
                 {
+                    b.Navigation("Friendships");
+
                     b.Navigation("TopicAuthors");
 
                     b.Navigation("TournamentParticipants");
@@ -1022,12 +1105,12 @@ namespace Cbo.Core.Migrations
                     b.Navigation("MatchParticipants");
 
                     b.Navigation("Rounds");
+
+                    b.Navigation("Shootouts");
                 });
 
             modelBuilder.Entity("Cbo.Core.Domain.MatchParticipant", b =>
                 {
-                    b.Navigation("PromotedTo");
-
                     b.Navigation("RoundAnswers");
                 });
 
