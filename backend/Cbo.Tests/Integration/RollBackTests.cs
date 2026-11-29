@@ -77,15 +77,15 @@ public class RollBackTests(ApiFactory api)
         await tournament.StartPlayoffWithPlacesBySeedAsync();
         await tournament.RolledBackAsync(TournamentStage.Qualifications);
 
-        // S12 wins the match it plays with S1, S6 and S9 and tops the standings; those three drop below everyone else
+        // S12 wins the match it plays with S3, S6 and S11 and tops the standings; those three drop below everyone else
         MatchResponse withS12 = (await tournament.MatchesAsync()).Single(m =>
-            m.MatchParticipants.Select(TestTournament.NameOf).Order().SequenceEqual(["S1", "S12", "S6", "S9"]));
+            m.MatchParticipants.Select(TestTournament.NameOf).Order().SequenceEqual(["S11", "S12", "S3", "S6"]));
         await TestTournament.Succeeded(await tournament.RescoreAsync(withS12.Id, new Dictionary<string, int> { ["S12"] = 50 }));
         await TestTournament.Succeeded(await tournament.ChangeStageAsync(TournamentStage.Playoff));
 
         MatchResponse playoff1 = await tournament.MatchAsync(BracketPosition.Playoff1);
         Assert.Equal(
-            [("S1", "Q10"), ("S5", "Q5"), ("S8", "Q7"), ("S9", "Q12")],
+            [("S11", "Q12"), ("S3", "Q10"), ("S5", "Q5"), ("S8", "Q7")],
             playoff1.MatchParticipants.Select(p => (TestTournament.NameOf(p), p.SourceLabel)).Order());
     }
 

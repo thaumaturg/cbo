@@ -72,15 +72,15 @@ public class QualificationTablesTests
     {
         int[][] spec =
         [
-            [3, 10, 4, 2],
-            [8, 9, 2, 11],
-            [5, 10, 2, 7],
-            [10, 8, 6, 1],
-            [9, 12, 1, 6],
-            [5, 3, 11, 12],
-            [4, 7, 8, 12],
-            [4, 1, 5, 9],
-            [7, 11, 6, 3],
+            [6, 11, 3, 12],
+            [7, 10, 2, 9],
+            [1, 5, 8, 4],
+            [6, 2, 10, 12],
+            [7, 3, 11, 5],
+            [1, 4, 9, 8],
+            [6, 5, 4, 2],
+            [1, 3, 12, 10],
+            [7, 8, 11, 9],
         ];
 
         AssertTableMatchesSpec(spec, MatchGenerationService.s_qualificationTables[TournamentFormat.TwelveShort]);

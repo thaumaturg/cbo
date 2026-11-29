@@ -30,13 +30,14 @@ public class StartPlayoffTests(ApiFactory api)
         Assert.All(playoff, match => Assert.Equal(MatchType.Playoff, match.Type));
 
         // S12 scores in each of their matches and no one else does. S12 gets 3 points a match and those they beat 1;
-        // the others share 1.5 each in matches without anyone scoring. So S12 is 1st on 9 points, S2 and S10, who
-        // never met S12, follow on 4.5, and everyone else has 4 and stays in seed order.
+        // the others share 1.5 each in matches without anyone scoring. So S12 is 1st on 9 points, the five who never
+        // met S12 follow on 4.5, S1, S2 and S11, who met S12 once, have 4, and S3, S6 and S10, who met S12 twice, have
+        // 3.5. Ties stay in seed order.
         Assert.Equal(
-            new Dictionary<string, string?> { ["S3"] = "Q5", ["S5"] = "Q7", ["S8"] = "Q10", ["S11"] = "Q12" },
+            new Dictionary<string, string?> { ["S8"] = "Q5", ["S1"] = "Q7", ["S3"] = "Q10", ["S10"] = "Q12" },
             SourceLabels(playoff[0]));
         Assert.Equal(
-            new Dictionary<string, string?> { ["S4"] = "Q6", ["S6"] = "Q8", ["S7"] = "Q9", ["S9"] = "Q11" },
+            new Dictionary<string, string?> { ["S9"] = "Q6", ["S2"] = "Q8", ["S11"] = "Q9", ["S6"] = "Q11" },
             SourceLabels(playoff[1]));
 
         Assert.All(matches.Where(m => m.Type == MatchType.Qualification), match => Assert.True(match.IsLocked));
