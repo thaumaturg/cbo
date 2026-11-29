@@ -32,15 +32,15 @@ public class MatchGenerationService : IMatchGenerationService
         ],
         [TournamentFormat.TwelveShort] =
         [
-            [2, 9, 3, 1],
-            [7, 8, 1, 10],
-            [4, 9, 1, 6],
-            [9, 7, 5, 0],
-            [8, 11, 0, 5],
-            [4, 2, 10, 11],
-            [3, 6, 7, 11],
-            [3, 0, 4, 8],
-            [6, 10, 5, 2]
+            [5, 10, 2, 11],
+            [6, 9, 1, 8],
+            [0, 4, 7, 3],
+            [5, 1, 9, 11],
+            [6, 2, 10, 4],
+            [0, 3, 8, 7],
+            [5, 4, 3, 1],
+            [0, 2, 11, 9],
+            [6, 7, 10, 8]
         ],
         [TournamentFormat.TwelveLong] =
         [
