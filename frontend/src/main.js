@@ -13,6 +13,7 @@ import ToastService from "primevue/toastservice";
 import ConfirmationService from "primevue/confirmationservice";
 
 import { useAuthStore } from "@/stores/auth";
+import { DARK_MODE_CLASS, initializeTheme } from "@/composables/use-theme.js";
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -26,7 +27,7 @@ app.use(PrimeVue, {
     preset: Aura,
     options: {
       prefix: "p",
-      darkModeSelector: "system",
+      darkModeSelector: `.${DARK_MODE_CLASS}`,
       cssLayer: false,
     },
   },
@@ -38,5 +39,6 @@ app.use(ConfirmationService);
 
 const authStore = useAuthStore();
 authStore.initializeAuth();
+initializeTheme();
 
 app.mount("#app");
