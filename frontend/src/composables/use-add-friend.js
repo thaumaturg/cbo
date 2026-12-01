@@ -12,7 +12,6 @@ import { ref, watch } from "vue";
  *   banner: import("vue").Ref<string>,
  *   isAdding: import("vue").Ref<boolean>,
  *   add: () => Promise<{ accountId: string, username: string, addedAt: string } | null>,
- *   reset: () => void,
  * }} - `add` resolves to the new friend, or null when it wasn't added
  */
 export function useAddFriend() {
@@ -67,5 +66,5 @@ export function useAddFriend() {
     fieldError.value = "";
   });
 
-  return { username, fieldError, banner, isAdding, add, reset };
+  return { username, fieldError, banner, isAdding, add };
 }

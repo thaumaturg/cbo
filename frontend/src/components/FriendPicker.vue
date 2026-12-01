@@ -1,9 +1,7 @@
 <script setup>
-import AddFriendDialog from "@/components/AddFriendDialog.vue";
 import { friendsService } from "@/services/friends-service.js";
-import { byUsername, sameUsername } from "@/utils/username.js";
+import { sameUsername } from "@/utils/username.js";
 import AutoComplete from "primevue/autocomplete";
-import Button from "primevue/button";
 import Message from "primevue/message";
 import { computed, onMounted, ref, watch } from "vue";
 
@@ -37,7 +35,6 @@ const boxValue = ref(props.modelValue ?? "");
 const filteredFriends = ref([]);
 const isLoading = ref(false);
 const loadError = ref(null);
-const isAddDialogVisible = ref(false);
 
 const hasModel = computed(() => props.modelValue !== undefined);
 const isFriend = (value) => value !== null && typeof value === "object";
@@ -90,12 +87,6 @@ const pickFriend = (event) => {
   if (isFriend(event.value)) pick(event.value);
 };
 
-// Someone already added isn't picked again, though they stay on the friend list
-const handleFriendAdded = (friend) => {
-  friends.value = [...friends.value, friend].sort(byUsername);
-  if (!isExcluded(friend)) pick(friend);
-};
-
 watch(
   () => props.modelValue,
   (friend) => {
@@ -113,37 +104,24 @@ onMounted(fetchFriends);
 
 <template>
   <div class="flex flex-col gap-1">
-    <div class="flex items-center gap-2">
-      <AutoComplete
-        v-model="boxValue"
-        :suggestions="filteredFriends"
-        optionLabel="username"
-        placeholder="Pick from your friends…"
-        aria-label="Pick from your friends"
-        class="flex-1"
-        :invalid="invalid"
-        :disabled="disabled"
-        dropdown
-        forceSelection
-        @complete="searchFriends"
-        @option-select="pickFriend"
-      >
-        <template #empty>
-          <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
-        </template>
-      </AutoComplete>
-      <Button
-        type="button"
-        label="Add a friend"
-        icon="pi pi-user-plus"
-        link
-        class="shrink-0"
-        :disabled="disabled"
-        @click="isAddDialogVisible = true"
-      />
-    </div>
+    <AutoComplete
+      v-model="boxValue"
+      :suggestions="filteredFriends"
+      optionLabel="username"
+      placeholder="Pick from your friends…"
+      aria-label="Pick from your friends"
+      fluid
+      :invalid="invalid"
+      :disabled="disabled"
+      dropdown
+      forceSelection
+      @complete="searchFriends"
+      @option-select="pickFriend"
+    >
+      <template #empty>
+        <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
+      </template>
+    </AutoComplete>
     <Message v-if="loadError" severity="error" variant="simple" size="small">{{ loadError }}</Message>
-
-    <AddFriendDialog v-model:visible="isAddDialogVisible" @friend-added="handleFriendAdded" />
   </div>
 </template>
