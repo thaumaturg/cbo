@@ -1,11 +1,7 @@
 <script setup>
 import { useAuthStore } from "@/stores/auth.js";
-import { keepRedirect } from "@/utils/redirect.js";
-import Button from "primevue/button";
-import { RouterLink, useRoute } from "vue-router";
 
 const authStore = useAuthStore();
-const route = useRoute();
 </script>
 
 <template>
@@ -17,17 +13,7 @@ const route = useRoute();
       </p>
 
       <p v-if="authStore.isAuthenticated" class="text-xl">Welcome back, {{ authStore.userName }}</p>
-      <template v-else>
-        <p class="text-xl">Log in or register to get started</p>
-        <div class="flex items-center gap-2">
-          <RouterLink :to="{ name: 'login', query: keepRedirect(route.query) }" custom v-slot="{ href, navigate }">
-            <Button as="a" :href="href" label="Log in" @click="navigate" />
-          </RouterLink>
-          <RouterLink :to="{ name: 'register', query: keepRedirect(route.query) }" custom v-slot="{ href, navigate }">
-            <Button as="a" :href="href" label="Register" outlined @click="navigate" />
-          </RouterLink>
-        </div>
-      </template>
+      <p v-else class="text-xl">Log in or register to get started</p>
     </section>
   </main>
 </template>
