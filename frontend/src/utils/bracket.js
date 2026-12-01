@@ -1,45 +1,39 @@
 import { PLAYOFF_BRACKETS } from "@/domain/limits.js";
 import { bracketPositionTitle, matchTitle } from "@/utils/match.js";
 
-// How the 12-player bracket is drawn: each chart's last match on top, the matches feeding it below. This is a drawing
-// choice, not the template's connections: #1 and #2 both feed #3 and #4, and #8 feeds #9 across charts, so a tree
-// can't be derived from the template's sources.
-const CHARTS = [
-  {
-    key: "winners",
-    title: "Winners bracket",
-    layout: {
+// How the 12-player bracket is drawn: the Final on top, the winners bracket (#8) and losers bracket (#9) feeding it
+// below. This is a drawing choice, not the template's connections: #1 and #2 both feed #3 and #4, losers drop from the
+// winners bracket into the losers bracket, and #8 feeds #9, so a tree can't be derived from the template's sources.
+const LAYOUT = {
+  position: "Final",
+  feeders: [
+    {
       position: "Playoff8",
       feeders: [
         { position: "Playoff3", feeders: [{ position: "Playoff1" }] },
         { position: "Playoff4", feeders: [{ position: "Playoff2" }] },
       ],
     },
-  },
-  {
-    key: "losers",
-    title: "Losers bracket",
-    layout: {
+    {
       position: "Playoff9",
       feeders: [{ position: "Playoff7", feeders: [{ position: "Playoff5" }, { position: "Playoff6" }] }],
     },
-  },
-  { key: "final", title: "Final", layout: { position: "Final" } },
-];
+  ],
+};
 
 /**
- * The Playoff's bracket charts (winners bracket, losers bracket and Final) as OrganizationChart trees.
+ * The Playoff's bracket as a single OrganizationChart tree, the Final at its root.
  *
  * A match that exists is a node with `data.match`; one that doesn't exist yet is a placeholder with `data.slotLabels`, the
  * template's labels for its players. A match's shootouts sit above it in play order, the last one linking to the
  * match it feeds.
  * @param {string} format - The tournament's format
  * @param {Array<Object>} matches - The tournament's matches from the API
- * @returns {Array<{ key: string, title: string, root: Object }>} Empty when the format has no bracket
+ * @returns {Object|null} The tree's root, or null when the format has no bracket
  */
-export const playoffBracketCharts = (format, matches) => {
+export const playoffBracketChart = (format, matches) => {
   const bracket = PLAYOFF_BRACKETS[format];
-  if (!bracket) return [];
+  if (!bracket) return null;
 
   const matchesByPosition = new Map();
   const shootoutsBySettledMatchId = new Map();
@@ -74,5 +68,5 @@ export const playoffBracketCharts = (format, matches) => {
     );
   };
 
-  return CHARTS.map(({ key, title, layout }) => ({ key, title, root: buildNode(layout) }));
+  return buildNode(LAYOUT);
 };
