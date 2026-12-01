@@ -48,14 +48,14 @@ const props = defineProps({
     type: Object,
     default: undefined,
   },
-  // Whether filters hide some rows, which changes the empty message and offers to clear them
+  // Whether filters hide some rows, which changes the empty message
   filtered: {
     type: Boolean,
     default: false,
   },
 });
 
-const emit = defineEmits(["reorder", "remove", "page", "sort", "clear-filters"]);
+const emit = defineEmits(["reorder", "remove", "page", "sort"]);
 
 const router = useRouter();
 
@@ -179,10 +179,7 @@ const handleSort = (event) => {
     </Column>
     <template #empty>
       <template v-if="isListEmpty">
-        <div v-if="filtered" class="flex items-center gap-3">
-          <span>No topics match these filters</span>
-          <Button label="Clear filters" size="small" severity="secondary" text @click="emit('clear-filters')" />
-        </div>
+        <template v-if="filtered">No topics match these filters</template>
         <template v-else>{{ emptyMessage }}</template>
       </template>
     </template>

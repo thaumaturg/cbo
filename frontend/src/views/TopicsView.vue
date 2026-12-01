@@ -124,6 +124,14 @@ const handleIsAuthorChange = (isAuthor) => {
         class="w-56"
         @update:modelValue="handleIsAuthorChange"
       />
+      <Button
+        icon="pi pi-filter-slash"
+        label="Clear filters"
+        severity="secondary"
+        outlined
+        :disabled="!isFiltered"
+        @click="clearFilters"
+      />
     </div>
 
     <TopicsTable
@@ -133,7 +141,6 @@ const handleIsAuthorChange = (isAuthor) => {
       :filtered="isFiltered"
       @page="handlePage"
       @sort="handleSort"
-      @clear-filters="clearFilters"
     />
   </main>
 </template>

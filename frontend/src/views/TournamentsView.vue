@@ -123,6 +123,14 @@ const handleTournamentCreated = (tournament) => {
         class="w-56"
         @update:modelValue="handleRoleChange"
       />
+      <Button
+        icon="pi pi-filter-slash"
+        label="Clear filters"
+        severity="secondary"
+        outlined
+        :disabled="!isFiltered"
+        @click="clearFilters"
+      />
     </div>
 
     <TournamentsTable
@@ -132,7 +140,6 @@ const handleTournamentCreated = (tournament) => {
       :filtered="isFiltered"
       @page="handlePage"
       @sort="handleSort"
-      @clear-filters="clearFilters"
     />
   </main>
 </template>

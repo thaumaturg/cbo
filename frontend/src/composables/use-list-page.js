@@ -37,8 +37,8 @@ const SEARCH_DELAY_MS = 300;
  *   handlePage: (event: { page: number, pageSize: number }) => void,
  *   handleSort: (event: { sort?: string }) => void,
  *   clearFilters: () => void,
- * }} - `paging` goes to the table's `paging` prop, and the handlers to its `page`, `sort` and
- *   `clear-filters` events and the search box's `update:modelValue`
+ * }} - `paging` goes to the table's `paging` prop, and the handlers to its `page` and `sort` events,
+ *   the search box's `update:modelValue` and the Clear filters button's `click`
  */
 export function useListPage({ listQuery, defaultSort, load }) {
   const { params, update, reset } = listQuery;
