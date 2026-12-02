@@ -13,7 +13,7 @@ export const authService = {
   /**
    * Register a new account and store the received JWT, so registering also logs in.
    * @param {Object} userData - User registration data
-   * @param {string} userData.email - User email
+   * @param {string} userData.email - User email (optional)
    * @param {string} userData.username - Username
    * @param {string} userData.password - Password
    * @param {string} userData.fullName - Full name (optional)

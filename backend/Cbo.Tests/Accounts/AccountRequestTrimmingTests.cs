@@ -32,6 +32,24 @@ public class AccountRequestTrimmingTests
     }
 
     [Fact]
+    public void A_blank_email_becomes_null()
+    {
+        RegisterRequest request = Read<RegisterRequest>(
+            """{ "email": " \t ", "username": "carol", "password": "x" }""");
+
+        Assert.Null(request.Email);
+    }
+
+    [Fact]
+    public void A_register_request_can_leave_out_the_email()
+    {
+        RegisterRequest request = Read<RegisterRequest>("""{ "username": "carol", "password": "carol-password" }""");
+
+        Assert.Null(request.Email);
+        new RegisterRequestValidator().TestValidate(request).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void A_blank_full_name_is_not_an_error()
     {
         RegisterRequest request = Read<RegisterRequest>(

@@ -55,7 +55,7 @@ public class AccountService(
         }
         catch (DbUpdateException exception) when (PostgresConstraint.IsUniqueViolation(exception, ApplicationUserConfiguration.EmailIndexName))
         {
-            return AccountFailures.AlreadyRegistered([new FieldError("email", _userManager.ErrorDescriber.DuplicateEmail(registerRequest.Email).Description)]);
+            return AccountFailures.AlreadyRegistered([new FieldError("email", _userManager.ErrorDescriber.DuplicateEmail(registerRequest.Email!).Description)]);
         }
 
         if (identityResult.Succeeded)

@@ -7,7 +7,7 @@ Organizes tournaments in which participants bring topics and players compete in 
 ### Accounts
 
 **Account**:
-A person's registration in the organizer, identified by a unique username and a unique email. One account can take part in many tournaments.
+A person's registration in the organizer, identified by a unique username. An email is optional; when given, no other account can have it. One account can take part in many tournaments.
 _Avoid_: User, profile, login (as a noun for the account)
 
 **Friend**:

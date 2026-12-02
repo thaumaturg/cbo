@@ -41,6 +41,28 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
+    public void An_issued_token_carries_the_users_email()
+    {
+        string token = new JwtTokenService(TokenOptions).CreateToken(CreateAlice());
+
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+        Assert.Equal("alice@example.com", jwt.GetClaim(JwtRegisteredClaimNames.Email).Value);
+    }
+
+    [Fact]
+    public void A_token_for_a_user_without_an_email_has_no_email_claims()
+    {
+        ApplicationUser alice = CreateAlice();
+        alice.Email = null;
+
+        string token = new JwtTokenService(TokenOptions).CreateToken(alice);
+
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+        Assert.False(jwt.TryGetClaim(JwtRegisteredClaimNames.Email, out _));
+        Assert.False(jwt.TryGetClaim("email_verified", out _));
+    }
+
+    [Fact]
     public void An_issued_token_expires_after_the_configured_lifetime()
     {
         string token = new JwtTokenService(TokenOptions).CreateToken(CreateAlice());

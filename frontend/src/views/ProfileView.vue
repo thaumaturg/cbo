@@ -91,7 +91,13 @@ const onChangePasswordInvalidSubmit = () => focusFirstInvalid(changePasswordForm
           </div>
           <div class="flex items-center gap-4">
             <label for="profileEmail" class="font-semibold w-40">Email</label>
-            <InputText id="profileEmail" :model-value="authStore.userEmail" class="flex-auto" disabled />
+            <InputText
+              id="profileEmail"
+              :model-value="authStore.userEmail"
+              placeholder="Not provided"
+              class="flex-auto"
+              disabled
+            />
           </div>
           <div class="flex items-center gap-4">
             <label for="profileFullName" class="font-semibold w-40">Full Name</label>

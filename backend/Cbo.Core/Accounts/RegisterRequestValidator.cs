@@ -5,14 +5,14 @@ using FluentValidation;
 namespace Cbo.Core.Accounts;
 
 /// <summary>
-/// The username's characters and the email's format stay Identity checks, see <see cref="AccountIdentityOptions"/>.
+/// The username's characters and the email's format stay Identity checks, see <see cref="AccountIdentityOptions"/>
+/// and <see cref="OptionalEmailValidator"/>.
 /// </summary>
 public sealed class RegisterRequestValidator : RequestValidator<RegisterRequest>
 {
     public RegisterRequestValidator()
     {
         RuleFor(r => r.Email)
-            .NotEmpty().WithMessage("Email is required.")
             .MaximumLength(Limits.Accounts.EmailLengthMax)
             .WithMessage($"The email can be at most {Limits.Accounts.EmailLengthMax} characters.");
 

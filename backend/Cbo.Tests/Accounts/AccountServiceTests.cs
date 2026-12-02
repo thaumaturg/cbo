@@ -30,7 +30,7 @@ public class AccountServiceTests
             _store,
             Options.Create(options),
             new PasswordHasher<ApplicationUser>(),
-            [new UserValidator<ApplicationUser>(errorDescriber)],
+            [new UserValidator<ApplicationUser>(errorDescriber), new OptionalEmailValidator()],
             [new PasswordValidator<ApplicationUser>(errorDescriber)],
             new UpperInvariantLookupNormalizer(),
             errorDescriber,
@@ -115,6 +115,63 @@ public class AccountServiceTests
         Assert.Equal("carol@example.com", carol.Email);
         // The real token service needs it to issue a revocable token
         Assert.NotNull(carol.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task An_account_can_register_without_an_email()
+    {
+        Result<RegisterResponse> result = await _service.RegisterAsync(new RegisterRequest
+        {
+            Username = "carol",
+            Password = "carol-password",
+        });
+
+        Assert.True(result.IsSuccess);
+        ApplicationUser carol = Assert.Single(_store.Users);
+        Assert.Null(carol.Email);
+        Assert.Null(carol.NormalizedEmail);
+    }
+
+    [Fact]
+    public async Task Several_accounts_can_go_without_an_email()
+    {
+        await _service.RegisterAsync(new RegisterRequest { Username = "carol", Password = "carol-password" });
+
+        Result<RegisterResponse> result = await _service.RegisterAsync(
+            new RegisterRequest { Username = "dave", Password = "dave-password" });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, _store.Users.Count);
+    }
+
+    [Fact]
+    public async Task An_account_without_an_email_can_log_in_with_its_username()
+    {
+        await _service.RegisterAsync(new RegisterRequest { Username = "carol", Password = "carol-password" });
+
+        Result<LoginResponse> result = await _service.LoginAsync(
+            new LoginRequest { UsernameOrEmail = "carol", Password = "carol-password" });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("token-for-carol", result.Value.JwtToken);
+    }
+
+    [Fact]
+    public async Task A_malformed_email_is_invalid()
+    {
+        Result<RegisterResponse> result = await _service.RegisterAsync(new RegisterRequest
+        {
+            Email = "carol",
+            Username = "carol",
+            Password = "carol-password",
+        });
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(FailureKind.Invalid, result.Failure.Kind);
+        FieldError error = Assert.Single(result.Failure.FieldErrors);
+        Assert.Equal("email", error.Field);
+        Assert.Equal("Enter a valid email address.", error.Message);
+        Assert.Empty(_store.Users);
     }
 
     [Theory]

@@ -22,7 +22,8 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .HasMaxLength(Limits.Accounts.EmailLengthMax);
 
         // Identity makes only the user name unique. Logging in looks a user up by email, so an email belongs to one account
-        // also stops two simultaneous registrations with the same email (RequireUniqueEmail checks it up front)
+        // also stops two simultaneous registrations with the same email (OptionalEmailValidator checks it up front).
+        // Accounts without an email don't clash: PostgreSQL treats NULLs as distinct
         entity.HasIndex(au => au.NormalizedEmail)
             .IsUnique()
             .HasDatabaseName(EmailIndexName);

@@ -44,23 +44,20 @@ public class RegisterRequestValidatorTests
     public void Every_invalid_field_is_reported()
     {
         TestValidationResult<RegisterRequest> result = _validator.TestValidate(
-            new RegisterRequest { Email = "", Username = "", Password = "", FullName = "1" });
+            new RegisterRequest { Email = EmailOfLength(Limits.Accounts.EmailLengthMax + 1), Username = "", Password = "", FullName = "1" });
 
         Assert.Equal(4, result.Errors.Count);
-        result.ShouldHaveValidationErrorFor("email").WithErrorMessage("Email is required.");
+        result.ShouldHaveValidationErrorFor("email")
+            .WithErrorMessage($"The email can be at most {Limits.Accounts.EmailLengthMax} characters.");
         result.ShouldHaveValidationErrorFor("username").WithErrorMessage("Username is required.");
         result.ShouldHaveValidationErrorFor("password").WithErrorMessage("Password is required.");
         result.ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameLengthMessage);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(" \t ")]
-    [InlineData(null)]
-    public void A_blank_email_is_required(string? email)
+    [Fact]
+    public void The_email_is_optional()
     {
-        _validator.TestValidate(ValidRequest with { Email = email! })
-            .ShouldHaveValidationErrorFor("email").WithErrorMessage("Email is required.").Only();
+        _validator.TestValidate(ValidRequest with { Email = null }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]

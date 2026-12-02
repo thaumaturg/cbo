@@ -14,7 +14,8 @@ public static class AccountIdentityOptions
         options.Password.RequiredLength = Limits.Accounts.PasswordLengthMin;
         options.Password.RequiredUniqueChars = 1;
 
-        options.User.RequireUniqueEmail = true;
+        // Email is optional, so OptionalEmailValidator checks it instead of Identity
+        options.User.RequireUniqueEmail = false;
         // Login tells usernames from emails by '@', see docs/adr/0005-auth-on-dedicated-pages.md
         options.User.AllowedUserNameCharacters = Limits.Accounts.UsernameAllowedCharacters;
     }

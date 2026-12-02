@@ -6,7 +6,7 @@ namespace Cbo.Core.Accounts;
 public record RegisterRequest
 {
     [DataType(DataType.EmailAddress)]
-    public required string Email { get; set => field = RequestText.Trim(value); }
+    public string? Email { get; set => field = RequestText.TrimToNull(value); }
 
     [DataType(DataType.Password)]
     public required string Password { get; set; }

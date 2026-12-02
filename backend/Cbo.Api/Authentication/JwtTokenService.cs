@@ -16,7 +16,6 @@ public class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 
     public string CreateToken(ApplicationUser user)
     {
-        string email = user.Email ?? throw new InvalidOperationException($"User {user.Id} has no email.");
         string userName = user.UserName ?? throw new InvalidOperationException($"User {user.Id} has no username.");
         string securityStamp = user.SecurityStamp ?? throw new InvalidOperationException($"User {user.Id} has no security stamp.");
 
@@ -30,14 +29,19 @@ public class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
             new(JwtRegisteredClaimNames.Iat, issuedAt.ToString(), ClaimValueTypes.Integer64),
 
             // OIDC standard claims
-            new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Name, user.FullName ?? string.Empty),
             new("preferred_username", userName),
-            new("email_verified", user.EmailConfirmed.ToString().ToLower()),
 
             // Checked on every request, so rotating the stamp revokes the user's tokens
             new(SecurityStampClaimType, securityStamp)
         };
+
+        // Email is optional, so an account without one gets no email claims
+        if (user.Email is not null)
+        {
+            claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));
+            claims.Add(new Claim("email_verified", user.EmailConfirmed.ToString().ToLower()));
+        }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

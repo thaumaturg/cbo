@@ -90,6 +90,7 @@ public class Program
             .AddTokenProvider<DataProtectorTokenProvider<ApplicationUser>>("Cbo")
             .AddEntityFrameworkStores<CboDbContext>()
             .AddErrorDescriber<AccountErrorDescriber>()
+            .AddUserValidator<OptionalEmailValidator>()
             .AddDefaultTokenProviders();
 
         builder.Services.Configure<IdentityOptions>(AccountIdentityOptions.Configure);

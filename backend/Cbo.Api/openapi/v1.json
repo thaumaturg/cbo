@@ -3987,14 +3987,16 @@
       },
       "RegisterRequest": {
         "required": [
-          "email",
           "password",
           "username"
         ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "password": {
             "type": "string"
