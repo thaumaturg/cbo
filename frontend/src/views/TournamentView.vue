@@ -14,7 +14,6 @@ import { useNotify } from "@/utils/notify.js";
 import { hasPlayoffStarted, isPreparationsStage, stageTagSeverity } from "@/utils/tournament.js";
 import { useUnsavedChangesGuard } from "@/utils/unsaved-changes.js";
 import Button from "primevue/button";
-import ConfirmDialog from "primevue/confirmdialog";
 import Tab from "primevue/tab";
 import TabList from "primevue/tablist";
 import TabPanel from "primevue/tabpanel";
@@ -44,7 +43,6 @@ const isEndingTournament = ref(false);
 const stageTab = ref("qualifications");
 const managementTab = ref("participants");
 
-const START_PLAYOFF_CONFIRM_GROUP = "start-playoff";
 const START_PLAYOFF_HINT = "Every qualification match must be finished first.";
 
 const stage = computed(() => tournament.value?.currentStage);
@@ -196,8 +194,7 @@ const handleStartPlayoff = () => {
   const { id, title } = tournament.value;
 
   confirm.require({
-    group: START_PLAYOFF_CONFIRM_GROUP,
-    message: `Are you sure you want to start the Playoff in "${title}"? These qualification places will be fixed, and qualification matches can no longer be edited.`,
+    message: `Are you sure you want to start the Playoff in "${title}"? The qualification places shown in Standings will be fixed, and qualification matches can no longer be edited.`,
     header: "Start Playoff",
     icon: "pi pi-exclamation-triangle",
     rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
@@ -452,18 +449,6 @@ onMounted(async () => {
           </TabPanel>
         </TabPanels>
       </Tabs>
-
-      <!-- Start Playoff confirmation, listing the qualification places it fixes -->
-      <ConfirmDialog :group="START_PLAYOFF_CONFIRM_GROUP">
-        <template #message="{ message }">
-          <div class="flex flex-col gap-3">
-            <p>{{ message.message }}</p>
-            <ol class="list-decimal pl-6 text-sm">
-              <li v-for="player in participants" :key="player.id">{{ player.username }}</li>
-            </ol>
-          </div>
-        </template>
-      </ConfirmDialog>
     </div>
   </main>
 </template>

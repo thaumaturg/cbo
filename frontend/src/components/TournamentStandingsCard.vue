@@ -2,13 +2,17 @@
 import Card from "primevue/card";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
+import { computed } from "vue";
 
-defineProps({
+const props = defineProps({
   participants: {
     type: Array,
     required: true,
   },
 });
+
+// Players arrive in qualification place order, so each keeps its place when the table is re-sorted
+const rows = computed(() => props.participants.map((participant, index) => ({ ...participant, place: index + 1 })));
 </script>
 
 <template>
@@ -26,7 +30,7 @@ defineProps({
         </div>
 
         <DataTable
-          :value="participants"
+          :value="rows"
           dataKey="id"
           responsiveLayout="scroll"
           stripedRows
@@ -34,6 +38,12 @@ defineProps({
           sortMode="multiple"
           removableSort
         >
+          <Column field="place" header="#" sortable style="width: 60px" class="text-center">
+            <template #body="{ data }">
+              <span class="text-gray-600 dark:text-gray-400">{{ data.place }}</span>
+            </template>
+          </Column>
+
           <Column field="username" header="Player" sortable style="min-width: 150px">
             <template #body="{ data }">
               <span class="font-medium text-gray-800 dark:text-gray-200">{{ data.username }}</span>
