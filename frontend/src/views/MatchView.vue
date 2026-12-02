@@ -59,9 +59,12 @@ const participants = computed(() => match.value?.matchParticipants || []);
 
 const roundsPerMatch = computed(() => LIMITS.matches.roundsPerMatch[match.value?.type] ?? 0);
 
-const canAddRound = computed(() => {
-  return canEdit.value && roundStates.value.length < roundsPerMatch.value;
-});
+// Rounds are played in order, so only the first unplayed round can be started
+const nextRoundNumber = computed(
+  () => roundStates.value.find((round) => !round.existingRoundId)?.numberInMatch ?? null,
+);
+const waitsForEarlierRound = (roundState) =>
+  !roundState.existingRoundId && roundState.numberInMatch !== nextRoundNumber.value;
 
 const isFinished = computed(
   () => match.value != null && isMatchFinished({ type: match.value.type, roundsCount: match.value.rounds.length }),
@@ -170,62 +173,46 @@ const createEmptyRoundState = (numberInMatch) => ({
   hasChanges: false,
 });
 
+const createSavedRoundState = (round) => {
+  const answersMap = {};
+  const overrideCostsMap = {};
+  const isOverrideMode = round.isOverrideMode || false;
+
+  for (const answer of round.roundAnswers || []) {
+    const key = `${answer.questionId}::${answer.matchParticipantId}`;
+    if (isOverrideMode) {
+      overrideCostsMap[key] = answer.overrideCost;
+    } else {
+      answersMap[key] = answer.isAnswerAccepted;
+    }
+  }
+
+  return {
+    numberInMatch: round.numberInMatch,
+    existingRoundId: round.id,
+    selectedTopicId: round.topicId,
+    questions: round.questions || [],
+    answers: answersMap,
+    overrideCosts: overrideCostsMap,
+    isOverrideMode,
+    hasChanges: false,
+  };
+};
+
+// The number of rounds is fixed by the match type, so an editable match shows every round, played or not
 const initializeRoundStates = () => {
-  const newRoundStates = [];
+  const rounds = [...(match.value?.rounds || [])].sort((a, b) => a.numberInMatch - b.numberInMatch);
 
-  if (match.value?.rounds && match.value.rounds.length > 0) {
-    const sortedRounds = [...match.value.rounds].sort((a, b) => a.numberInMatch - b.numberInMatch);
-
-    for (const round of sortedRounds) {
-      const answersMap = {};
-      const overrideCostsMap = {};
-      const isOverrideMode = round.isOverrideMode || false;
-
-      for (const answer of round.roundAnswers || []) {
-        const key = `${answer.questionId}::${answer.matchParticipantId}`;
-        if (isOverrideMode) {
-          overrideCostsMap[key] = answer.overrideCost;
-        } else {
-          answersMap[key] = answer.isAnswerAccepted;
-        }
-      }
-
-      newRoundStates.push({
-        numberInMatch: round.numberInMatch,
-        existingRoundId: round.id,
-        selectedTopicId: round.topicId,
-        questions: round.questions || [],
-        answers: answersMap,
-        overrideCosts: overrideCostsMap,
-        isOverrideMode,
-        hasChanges: false,
-      });
-    }
+  if (!canEdit.value) {
+    roundStates.value = rounds.map(createSavedRoundState);
+    return;
   }
 
-  roundStates.value = newRoundStates;
-};
-
-const getNextRoundNumber = () => {
-  if (roundStates.value.length === 0) return 1;
-
-  const usedNumbers = new Set(roundStates.value.map((r) => r.numberInMatch));
-  for (let i = 1; i <= roundsPerMatch.value; i++) {
-    if (!usedNumbers.has(i)) return i;
-  }
-  return null;
-};
-
-const addRound = () => {
-  if (!canAddRound.value) return;
-
-  const nextNumber = getNextRoundNumber();
-  if (nextNumber !== null) {
-    roundStates.value.push(createEmptyRoundState(nextNumber));
-    if (!expandedPanels.value.includes(String(nextNumber))) {
-      expandedPanels.value = [...expandedPanels.value, String(nextNumber)];
-    }
-  }
+  const roundsByNumber = new Map(rounds.map((round) => [round.numberInMatch, round]));
+  roundStates.value = Array.from({ length: roundsPerMatch.value }, (_, index) => {
+    const round = roundsByNumber.get(index + 1);
+    return round ? createSavedRoundState(round) : createEmptyRoundState(index + 1);
+  });
 };
 
 const updateRoundState = (index, updatedState) => {
@@ -352,16 +339,7 @@ const submitRound = async (roundIndex) => {
   }
 };
 
-const deleteRound = async (roundIndex) => {
-  if (!canEdit.value) return;
-
-  const roundState = roundStates.value[roundIndex];
-
-  if (!roundState.existingRoundId) {
-    roundStates.value.splice(roundIndex, 1);
-    return;
-  }
-
+const deleteRound = async (roundState) => {
   isProcessing.value = true;
 
   try {
@@ -382,6 +360,20 @@ const deleteRound = async (roundIndex) => {
   } finally {
     isProcessing.value = false;
   }
+};
+
+const handleDeleteRound = (roundIndex) => {
+  const roundState = roundStates.value[roundIndex];
+  if (!canEdit.value || !roundState.existingRoundId) return;
+
+  confirm.require({
+    message: `Are you sure you want to delete round ${roundState.numberInMatch}? Its answers are deleted and its topic can be played again. The round must be played again before the match can be confirmed.`,
+    header: `Delete Round ${roundState.numberInMatch}`,
+    icon: "pi pi-exclamation-triangle",
+    rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
+    acceptProps: { label: "Delete", severity: "danger" },
+    accept: () => deleteRound(roundState),
+  });
 };
 
 const handleConfirm = () => {
@@ -615,7 +607,15 @@ watch(
             </div>
           </AccordionHeader>
           <AccordionContent>
+            <div
+              v-if="canEdit && waitsForEarlierRound(roundState)"
+              class="m-4 text-center py-8 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded-lg"
+            >
+              <i class="pi pi-lock text-3xl mb-2 block"></i>
+              <p>Play round {{ nextRoundNumber }} first</p>
+            </div>
             <MatchRoundPanel
+              v-else
               :roundState="roundState"
               :roundIndex="index"
               :participants="participants"
@@ -627,35 +627,11 @@ watch(
               :isProcessing="isProcessing"
               @update:roundState="(state) => updateRoundState(index, state)"
               @submit="submitRound"
-              @delete="deleteRound"
+              @delete="handleDeleteRound"
             />
           </AccordionContent>
         </AccordionPanel>
       </Accordion>
-
-      <!-- Add Round Button -->
-      <div v-if="canAddRound" class="mt-6">
-        <Button
-          label="Add Round"
-          icon="pi pi-plus"
-          severity="secondary"
-          outlined
-          class="w-full"
-          :disabled="isProcessing"
-          @click="addRound"
-        />
-        <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-2">
-          {{ roundStates.length }} of {{ roundsPerMatch }} rounds
-        </p>
-      </div>
-
-      <!-- Max rounds reached message -->
-      <div v-else-if="canEdit && roundStates.length >= roundsPerMatch" class="mt-6 text-center">
-        <p class="text-sm text-gray-500 dark:text-gray-400">
-          <i class="pi pi-check-circle mr-1 text-green-500"></i>
-          Maximum number of rounds ({{ roundsPerMatch }}) reached
-        </p>
-      </div>
     </div>
 
     <!-- Reopen confirmation, listing the matches it deletes -->

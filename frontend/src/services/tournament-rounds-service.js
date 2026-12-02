@@ -22,13 +22,14 @@ export const tournamentRoundsService = {
   },
 
   /**
-   * Update an existing round with answers
+   * Replace an existing round's topic, scoring mode and answers
    * @param {string} tournamentId - Tournament ID (GUID)
    * @param {string} matchId - Match ID (GUID)
    * @param {number} roundNumber - Round number, from 1 to the rounds of the match's kind (`LIMITS.matches.roundsPerMatch[type]`)
    * @param {Object} roundData - Round data
    * @param {number} roundData.numberInMatch - Round number (must match roundNumber)
-   * @param {string} roundData.topicId - Topic ID (GUID)
+   * @param {string} roundData.topicId - Topic ID (GUID); no other round of the tournament may play it
+   * @param {boolean} roundData.isOverrideMode - Whether the answers give override costs
    * @param {Array} roundData.answers - Array of answer objects
    * @returns {Promise} - API response with updated round
    */

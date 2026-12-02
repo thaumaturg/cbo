@@ -19,6 +19,9 @@ internal static class RoundFailures
     public static Failure RoundAlreadyExists(int roundNumber) =>
         Failure.Conflict($"Round {roundNumber} already exists for this match. Edit it instead of creating it again.");
 
+    public static Failure EarlierRoundNotPlayed(int roundNumber, int firstUnplayed) =>
+        Failure.Conflict($"Round {roundNumber} can't be played before round {firstUnplayed}. Rounds are played in order.");
+
     public static Failure MatchLocked(MatchLockReason reason) => Failure.Conflict(reason switch
     {
         MatchLockReason.Confirmed => "This match is confirmed, so its rounds can't be added, changed or deleted.",

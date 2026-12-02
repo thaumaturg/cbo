@@ -210,12 +210,41 @@ internal sealed class TestTournament
     }
 
     /// <summary>Adds a round with an unplayed topic and no answers.</summary>
-    public Task<HttpResponseMessage> AddRoundAsync(Guid matchId, int numberInMatch)
+    public Task<HttpResponseMessage> AddRoundAsync(Guid matchId, int numberInMatch) =>
+        AddRoundAsync(matchId, numberInMatch, TakeUnplayedTopic().TopicId);
+
+    /// <summary>Adds a round with this topic and no answers.</summary>
+    public Task<HttpResponseMessage> AddRoundAsync(Guid matchId, int numberInMatch, Guid topicId)
     {
-        (Guid topicId, _) = _unplayedTopics.Dequeue();
         var request = new CreateRoundRequest { NumberInMatch = numberInMatch, TopicId = topicId, IsOverrideMode = false, Answers = [] };
         return Creator.PostAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds", request, JsonOptions);
     }
+
+    /// <summary>
+    /// Changes the round to this topic in override mode: each player scores their score on its first question.
+    /// </summary>
+    public async Task<HttpResponseMessage> ChangeRoundAsync(
+        Guid matchId, int roundNumber, (Guid TopicId, Guid QuestionId) topic, IReadOnlyDictionary<string, int> scores)
+    {
+        MatchDetailResponse match = await MatchAsync(matchId);
+        var request = new UpdateRoundRequest
+        {
+            NumberInMatch = roundNumber,
+            TopicId = topic.TopicId,
+            IsOverrideMode = true,
+            Answers = [.. match.MatchParticipants.Select(p => new UpdateRoundAnswerRequest
+            {
+                QuestionId = topic.QuestionId,
+                MatchParticipantId = p.Id,
+                OverrideCost = scores.GetValueOrDefault(NameOf(p)),
+            })],
+        };
+
+        return await Creator.PutAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}", request, JsonOptions);
+    }
+
+    /// <summary>A topic of the tournament that no round has been given yet, with its only question.</summary>
+    public (Guid TopicId, Guid QuestionId) TakeUnplayedTopic() => _unplayedTopics.Dequeue();
 
     public Task<HttpResponseMessage> DeleteRoundAsync(Guid matchId, int roundNumber) =>
         Creator.DeleteAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}");

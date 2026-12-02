@@ -38,7 +38,7 @@ public sealed class CreateRoundCommandHandler(
             return roundNumberFailure;
 
         Result<Dictionary<Guid, Question>> validation = await RoundRules.ValidateAsync(
-            DbContext, match, command.TopicId, command.Answers, cancellationToken);
+            DbContext, match, command.TopicId, command.Answers, roundId: null, cancellationToken);
         if (validation.IsFailure)
             return validation.Failure;
 
@@ -48,6 +48,10 @@ public sealed class CreateRoundCommandHandler(
 
         if (match.Rounds.Any(r => r.NumberInMatch == command.NumberInMatch))
             return RoundFailures.RoundAlreadyExists(command.NumberInMatch);
+
+        Failure? orderFailure = RoundRules.CheckEarlierRoundsPlayed(match.Rounds.Select(r => r.NumberInMatch), command.NumberInMatch);
+        if (orderFailure is not null)
+            return orderFailure;
 
         // Set here rather than by the database default, so the answers can reference the round
         var round = new Round

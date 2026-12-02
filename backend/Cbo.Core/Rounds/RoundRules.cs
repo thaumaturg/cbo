@@ -24,6 +24,22 @@ internal static class RoundRules
         return RoundFailures.InvalidField("numberInMatch", $"Round number must be between 1 and {rounds} for this match.");
     }
 
+    /// <summary>
+    /// Rounds are played in order: every round before this one is played. A deleted round leaves a gap, which is the
+    /// only round that can be played until it is filled. Null when they are.
+    /// </summary>
+    public static Failure? CheckEarlierRoundsPlayed(IEnumerable<int> playedRoundNumbers, int numberInMatch)
+    {
+        HashSet<int> played = playedRoundNumbers.ToHashSet();
+        for (int earlier = 1; earlier < numberInMatch; earlier++)
+        {
+            if (!played.Contains(earlier))
+                return RoundFailures.EarlierRoundNotPlayed(numberInMatch, earlier);
+        }
+
+        return null;
+    }
+
     /// <summary>The match's rounds can still be added, changed or deleted. Null when they can.</summary>
     public static Failure? CheckNotLocked(Match match, Tournament tournament) =>
         MatchLock.ReasonFor(match.Type, match.ConfirmedAt, tournament.CurrentStage) is MatchLockReason reason
@@ -31,9 +47,10 @@ internal static class RoundRules
             : null;
 
     /// <summary>
-    /// Checks the parts of the round that need the database: the topic, and whose questions and participants the
-    /// answers are about. All of it is <see cref="FailureKind.Invalid"/>. The request validators have already checked
-    /// what the body shows on its own. On success returns the round topic's questions by id, tracked, for
+    /// Checks the parts of the round that need the database: the topic, which no other round of the tournament may
+    /// play, and whose questions and participants the answers are about. <paramref name="roundId"/> is the round being
+    /// changed, whose own topic doesn't count as played; null for a new round. All of it is
+    /// <see cref="FailureKind.Invalid"/>. The request validators have already checked what the body shows on its own. On success returns the round topic's questions by id, tracked, for
     /// <see cref="ToRoundAnswers"/>.
     /// </summary>
     public static async Task<Result<Dictionary<Guid, Question>>> ValidateAsync(
@@ -41,6 +58,7 @@ internal static class RoundRules
         Match match,
         Guid topicId,
         IReadOnlyList<GivenAnswer> answers,
+        Guid? roundId,
         CancellationToken cancellationToken)
     {
         Topic? topic = await dbContext.Topics
@@ -53,6 +71,11 @@ internal static class RoundRules
             .AnyAsync(tt => tt.TournamentId == match.TournamentId && tt.TopicId == topicId, cancellationToken);
         if (!isTournamentTopic)
             return RoundFailures.InvalidField("topicId", "This topic is not part of this tournament.");
+
+        bool isPlayedElsewhere = await dbContext.Rounds
+            .AnyAsync(r => r.TopicId == topicId && r.Match!.TournamentId == match.TournamentId && r.Id != roundId, cancellationToken);
+        if (isPlayedElsewhere)
+            return RoundFailures.InvalidField("topicId", "This topic is already played in this tournament.");
 
         Dictionary<Guid, Question> questionsById = topic.Questions.ToDictionary(q => q.Id);
         GivenAnswer? foreignQuestionAnswer = answers.FirstOrDefault(a => !questionsById.ContainsKey(a.QuestionId));

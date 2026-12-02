@@ -10,6 +10,7 @@ import RadioButton from "primevue/radiobutton";
 import Select from "primevue/select";
 import Skeleton from "primevue/skeleton";
 import ToggleSwitch from "primevue/toggleswitch";
+import { useConfirm } from "primevue/useconfirm";
 import { computed, onMounted, ref, watch } from "vue";
 
 const props = defineProps({
@@ -54,6 +55,7 @@ const props = defineProps({
 const emit = defineEmits(["submit", "delete", "update:roundState"]);
 
 const notify = useNotify();
+const confirm = useConfirm();
 const localQuestions = ref([]);
 const localAnswers = ref({});
 const localOverrideCosts = ref({});
@@ -88,6 +90,20 @@ onMounted(async () => {
   }
 });
 
+// A saved round's own topic counts as played, so the server leaves it out of the available topics; offer it here so
+// the round can switch back to it
+const savedTopicOption = computed(() => {
+  const savedRound = props.matchRounds.find((round) => round.id === props.roundState.existingRoundId);
+  if (!savedRound || props.availableTopics.some((topic) => topic.topicId === savedRound.topicId)) return null;
+
+  return {
+    topicId: savedRound.topicId,
+    topicTitle: savedRound.topicTitle,
+    priorityIndex: savedRound.topicPriorityIndex,
+    ownerUsername: savedRound.topicOwnerUsername,
+  };
+});
+
 // Compute available topics for this specific round (exclude topics used in other rounds)
 const filteredAvailableTopics = computed(() => {
   const usedTopicIds = props.allRoundStates
@@ -95,7 +111,8 @@ const filteredAvailableTopics = computed(() => {
     .map((r) => r.selectedTopicId)
     .filter((id) => id !== null);
 
-  return props.availableTopics.filter((t) => !usedTopicIds.includes(t.topicId));
+  const topics = savedTopicOption.value ? [savedTopicOption.value, ...props.availableTopics] : props.availableTopics;
+  return topics.filter((t) => !usedTopicIds.includes(t.topicId)).sort((a, b) => a.priorityIndex - b.priorityIndex);
 });
 
 const getRoundByTopicId = (topicId) => {
@@ -205,24 +222,56 @@ const setOverrideCostValue = (questionId, participantId, value) => {
   emitUpdate({ hasChanges: true, overrideCosts: { ...localOverrideCosts.value } });
 };
 
-const toggleOverrideMode = (newValue) => {
-  if (!props.canEdit) return;
+const hasEnteredAnswers = computed(
+  () =>
+    Object.values(localAnswers.value).some((value) => value != null) ||
+    Object.values(localOverrideCosts.value).some((value) => value != null),
+);
 
-  localIsOverrideMode.value = newValue;
-  // Clear all answers/costs when switching modes
-  localAnswers.value = {};
-  localOverrideCosts.value = {};
-  emitUpdate({
-    isOverrideMode: newValue,
-    answers: {},
-    overrideCosts: {},
-    hasChanges: true,
+// Remounts the topic select and mode switch, which keep a declined value shown although the round never took it
+const controlsKey = ref(0);
+
+// Changing what the answers are about clears them, so entered answers are only dropped once the user agrees
+const confirmClearingAnswers = (change, apply) => {
+  if (!hasEnteredAnswers.value) {
+    apply();
+    return;
+  }
+
+  confirm.require({
+    header: "Clear Answers?",
+    message: `Changing the ${change} clears the answers entered for round ${props.roundState.numberInMatch}.`,
+    icon: "pi pi-exclamation-triangle",
+    rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
+    acceptProps: { label: "Clear Answers", severity: "danger" },
+    accept: apply,
+    reject: () => controlsKey.value++,
   });
 };
 
-const onTopicChange = async (topicId) => {
+const toggleOverrideMode = (newValue) => {
   if (!props.canEdit) return;
 
+  confirmClearingAnswers("scoring mode", () => {
+    localIsOverrideMode.value = newValue;
+    localAnswers.value = {};
+    localOverrideCosts.value = {};
+    emitUpdate({
+      isOverrideMode: newValue,
+      answers: {},
+      overrideCosts: {},
+      hasChanges: true,
+    });
+  });
+};
+
+const onTopicChange = (topicId) => {
+  if (!props.canEdit) return;
+
+  confirmClearingAnswers("topic", () => selectTopic(topicId));
+};
+
+const selectTopic = async (topicId) => {
   emitUpdate({
     selectedTopicId: topicId,
     answers: {},
@@ -264,6 +313,7 @@ const handleDelete = () => {
       <!-- Topic Selector (only for Creator) -->
       <div v-if="canEdit" class="flex items-center gap-3">
         <Select
+          :key="`topic-${controlsKey}`"
           :modelValue="roundState.selectedTopicId"
           @update:modelValue="onTopicChange"
           :options="filteredAvailableTopics"
@@ -271,7 +321,7 @@ const handleDelete = () => {
           optionValue="topicId"
           placeholder="Choose a topic..."
           class="w-full md:w-1/2"
-          :disabled="!!roundState.existingRoundId"
+          :showClear="!roundState.existingRoundId"
         >
           <template #option="{ option }">
             <div class="flex items-center gap-3">
@@ -309,10 +359,6 @@ const handleDelete = () => {
           {{ getRoundByTopicId(roundState.selectedTopicId)?.topicTitle || `Topic ID: ${roundState.selectedTopicId}` }}
         </p>
       </div>
-
-      <small v-if="canEdit && roundState.existingRoundId" class="text-gray-500 dark:text-gray-400">
-        Topic is locked. Delete the round to select a different topic.
-      </small>
     </div>
 
     <!-- Topic Details Section (shared for both modes) -->
@@ -398,9 +444,10 @@ const handleDelete = () => {
         class="flex items-center gap-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
       >
         <ToggleSwitch
+          :key="`mode-${controlsKey}`"
           :modelValue="localIsOverrideMode"
           @update:modelValue="toggleOverrideMode"
-          :disabled="!canEdit || !!roundState.existingRoundId"
+          :disabled="!canEdit"
         />
         <span class="font-medium text-gray-700 dark:text-gray-300">Override Costs Mode</span>
       </div>
@@ -491,16 +538,17 @@ const handleDelete = () => {
       <!-- Action Buttons (Creator only) -->
       <div v-if="canEdit" class="mt-4 flex justify-end gap-2">
         <Button
-          :label="roundState.existingRoundId ? 'Delete Round' : 'Remove Round'"
+          v-if="roundState.existingRoundId"
+          label="Delete Round"
           icon="pi pi-trash"
           severity="danger"
-          outlined
+          text
           :disabled="isProcessing"
           @click="handleDelete"
         />
         <Button
-          :label="roundState.existingRoundId ? 'Update Answers' : 'Save Round'"
-          :icon="roundState.existingRoundId ? 'pi pi-sync' : 'pi pi-save'"
+          label="Save Round"
+          icon="pi pi-save"
           :loading="isProcessing"
           :disabled="isProcessing || !roundState.hasChanges"
           @click="handleSubmit"

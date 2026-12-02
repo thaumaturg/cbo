@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Cbo.Core.Rounds;
 
 /// <summary>
-/// Replaces a round's answers, then recalculates the match's and the tournament's scores. The round's topic, number
-/// and scoring mode can't change.
+/// Replaces a round's topic, scoring mode and answers, then recalculates the match's and the tournament's scores. The
+/// round's number can't change.
 /// </summary>
 public sealed class UpdateRoundCommandHandler(
     CboDbContext dbContext,
@@ -42,7 +42,7 @@ public sealed class UpdateRoundCommandHandler(
             return RoundFailures.InvalidField("numberInMatch", "Round number in URL must match round number in body.");
 
         Result<Dictionary<Guid, Question>> validation = await RoundRules.ValidateAsync(
-            DbContext, match, command.TopicId, command.Answers, cancellationToken);
+            DbContext, match, command.TopicId, command.Answers, round.Id, cancellationToken);
         if (validation.IsFailure)
             return validation.Failure;
 
@@ -50,8 +50,8 @@ public sealed class UpdateRoundCommandHandler(
         if (lockFailure is not null)
             return lockFailure;
 
-        if (round.TopicId != command.TopicId || round.IsOverrideMode != command.IsOverrideMode)
-            return Failure.Conflict("The topic, number and scoring mode of an existing round can't be changed. Delete the round and create a new one.");
+        round.TopicId = command.TopicId;
+        round.IsOverrideMode = command.IsOverrideMode;
 
         DbContext.RoundAnswers.RemoveRange(round.RoundAnswers.ToList());
         round.RoundAnswers.Clear();

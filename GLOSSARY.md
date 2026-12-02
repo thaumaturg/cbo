@@ -76,7 +76,7 @@ A game in which a few of a tournament's players compete over a fixed number of r
 _Avoid_: Game, heat, bout
 
 **Round**:
-One part of a match, in which exactly one topic is played.
+One part of a match, in which exactly one topic is played. A match's rounds are played in order; a deleted round is played again before any later one.
 _Avoid_: Turn
 
 **Score**:
