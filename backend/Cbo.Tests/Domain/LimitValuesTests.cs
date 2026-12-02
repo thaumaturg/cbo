@@ -66,7 +66,7 @@ public class LimitValuesTests
     {
         Assert.Equal(3, Limits.Accounts.UsernameLengthMin);
         Assert.Equal(16, Limits.Accounts.UsernameLengthMax);
-        Assert.Equal(8, Limits.Accounts.PasswordLengthMin);
+        Assert.Equal(4, Limits.Accounts.PasswordLengthMin);
         Assert.Equal(64, Limits.Accounts.PasswordLengthMax);
         Assert.Equal(2, Limits.Accounts.FullNameLengthMin);
         Assert.Equal(64, Limits.Accounts.FullNameLengthMax);

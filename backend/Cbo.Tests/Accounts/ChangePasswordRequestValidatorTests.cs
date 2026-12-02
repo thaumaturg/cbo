@@ -113,7 +113,7 @@ public class ChangePasswordRequestValidatorTests
     [Fact]
     public void A_short_new_password_equal_to_the_current_one_gets_only_the_length_error()
     {
-        _validator.TestValidate(new ChangePasswordRequest { CurrentPassword = "short", NewPassword = "short" })
+        _validator.TestValidate(new ChangePasswordRequest { CurrentPassword = "abc", NewPassword = "abc" })
             .ShouldHaveValidationErrorFor("newPassword").WithErrorMessage(PasswordLengthMessage).Only();
     }
 

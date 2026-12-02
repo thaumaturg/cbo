@@ -125,7 +125,7 @@ public static class Limits
         public const int EmailLengthMax = 256;
 
         /// <summary>Fewest characters in a password.</summary>
-        public const int PasswordLengthMin = 8;
+        public const int PasswordLengthMin = 4;
 
         /// <summary>Most characters in a password.</summary>
         public const int PasswordLengthMax = 64;
