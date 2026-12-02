@@ -1,6 +1,5 @@
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
-using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cbo.Core.Playoffs;
@@ -14,21 +13,6 @@ namespace Cbo.Core.Playoffs;
 /// <param name="DeletedMatchIds">The matches Reopen deletes, with their rounds.</param>
 internal sealed record PlayoffReopening(Guid SettledMatchId, IReadOnlySet<Guid> DeletedMatchIds)
 {
-    /// <summary>Why the match can't be reopened, or null when it can.</summary>
-    public static Failure? Check(Tournament tournament, Match match)
-    {
-        if (tournament.CurrentStage != TournamentStage.Playoff)
-            return PlayoffFailures.NotInPlayoff("reopened");
-
-        if (match.Type == MatchType.Qualification)
-            return PlayoffFailures.QualificationMatch("reopened");
-
-        if (match.ConfirmedAt is null)
-            return Failure.Conflict("Only a confirmed match can be reopened.");
-
-        return null;
-    }
-
     /// <summary>What reopening the match changes, from the bracket template and the matches that exist.</summary>
     /// <param name="match">A playoff match, shootout or Final of the tournament.</param>
     public static async Task<PlayoffReopening> PlanAsync(

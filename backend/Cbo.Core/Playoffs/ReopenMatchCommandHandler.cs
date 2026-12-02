@@ -33,7 +33,7 @@ public sealed class ReopenMatchCommandHandler(
         if (match is null)
             return MatchFailures.MatchNotFound();
 
-        Failure? failure = PlayoffReopening.Check(tournament, match);
+        Failure? failure = MatchConfirmation.CheckReopen(tournament.CurrentStage, match.Type, match.ConfirmedAt);
         if (failure is not null)
             return failure;
 

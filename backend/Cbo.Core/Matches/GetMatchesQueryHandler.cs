@@ -42,6 +42,8 @@ public sealed class GetMatchesQueryHandler(
                 TournamentId = m.TournamentId,
                 ConfirmedAt = m.ConfirmedAt,
                 IsLocked = MatchLock.IsLocked(m.Type, m.ConfirmedAt, stage),
+                CanConfirm = MatchConfirmation.CanConfirm(stage, m.Type, m.ConfirmedAt),
+                CanReopen = MatchConfirmation.CanReopen(stage, m.Type, m.ConfirmedAt),
                 BracketPosition = m.BracketPosition,
                 SettledMatchId = m.SettledMatchId,
                 ShootoutNumber = m.ShootoutNumber,

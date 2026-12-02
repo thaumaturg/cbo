@@ -14,6 +14,15 @@ public record MatchDetailResponse
     public DateTime? ConfirmedAt { get; set; }
     public required bool IsLocked { get; set; }
 
+    /// <summary>
+    /// Whether the match can be confirmed once it is finished: a playoff match, shootout or Final in the Playoff stage
+    /// that isn't confirmed yet. Only the Creator can confirm it.
+    /// </summary>
+    public required bool CanConfirm { get; set; }
+
+    /// <summary>Whether the match can be reopened: it is confirmed and the tournament is in the Playoff stage. Only the Creator can reopen it.</summary>
+    public required bool CanReopen { get; set; }
+
     /// <summary>Where a playoff match or the Final sits in the bracket. Null for other kinds of match.</summary>
     public BracketPosition? BracketPosition { get; set; }
 

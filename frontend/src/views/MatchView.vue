@@ -7,7 +7,6 @@ import { tournamentService } from "@/services/tournament-service.js";
 import {
   confirmationFollowUp,
   isMatchFinished,
-  isQualificationMatch,
   matchTitle,
   outcomeLabel,
   outcomeTagSeverity,
@@ -15,7 +14,6 @@ import {
   reopenDeletionTitle,
 } from "@/utils/match.js";
 import { useNotify } from "@/utils/notify.js";
-import { isPlayoffStage } from "@/utils/tournament.js";
 import Accordion from "primevue/accordion";
 import AccordionContent from "primevue/accordioncontent";
 import AccordionHeader from "primevue/accordionheader";
@@ -41,7 +39,6 @@ const canEdit = computed(() => isCreator.value && match.value?.isLocked === fals
 const match = ref(null);
 const matches = ref([]);
 const currentUserRole = ref(null);
-const stage = ref(null);
 const availableTopics = ref([]);
 const isLoading = ref(true);
 const loadError = ref(null);
@@ -71,22 +68,15 @@ const isFinished = computed(
 );
 const hasUnsavedRounds = computed(() => roundStates.value.some((round) => round.hasChanges));
 
-const showConfirm = computed(
-  () =>
-    isCreator.value &&
-    isPlayoffStage(stage.value) &&
-    match.value != null &&
-    !isQualificationMatch(match.value) &&
-    !match.value.confirmedAt,
-);
-const canConfirm = computed(() => isFinished.value && !hasUnsavedRounds.value);
+const showConfirm = computed(() => isCreator.value && !!match.value?.canConfirm);
+const isReadyToConfirm = computed(() => isFinished.value && !hasUnsavedRounds.value);
 const confirmHint = computed(() => {
   if (!isFinished.value) return `Play all ${roundsPerMatch.value} rounds before confirming.`;
   if (hasUnsavedRounds.value) return "Save the changed rounds before confirming.";
   return "";
 });
 
-const showReopen = computed(() => isCreator.value && isPlayoffStage(stage.value) && !!match.value?.confirmedAt);
+const showReopen = computed(() => isCreator.value && !!match.value?.canReopen);
 
 const followUp = computed(() => (match.value ? confirmationFollowUp(match.value, matches.value) : null));
 const matchRoute = (other) => ({
@@ -120,7 +110,6 @@ const fetchData = async () => {
       return;
     }
     currentUserRole.value = tournamentResult.data.currentUserRole;
-    stage.value = tournamentResult.data.currentStage;
 
     if (!matchResult.success) {
       loadError.value = matchResult.message;
@@ -486,14 +475,14 @@ watch(
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
         <span
           v-if="!isLoading && showConfirm"
-          v-tooltip.top="{ value: confirmHint, disabled: canConfirm }"
+          v-tooltip.top="{ value: confirmHint, disabled: isReadyToConfirm }"
           class="inline-flex"
         >
           <Button
             label="Confirm"
             icon="pi pi-check"
             severity="success"
-            :disabled="!canConfirm || isProcessing"
+            :disabled="!isReadyToConfirm || isProcessing"
             @click="handleConfirm"
           />
         </span>

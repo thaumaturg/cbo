@@ -32,7 +32,7 @@ public sealed class GetReopenDeletionsQueryHandler(
         if (match is null)
             return MatchFailures.MatchNotFound();
 
-        Failure? failure = PlayoffReopening.Check(access.Value, match);
+        Failure? failure = MatchConfirmation.CheckReopen(access.Value.CurrentStage, match.Type, match.ConfirmedAt);
         if (failure is not null)
             return failure;
 

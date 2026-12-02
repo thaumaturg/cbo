@@ -21,7 +21,7 @@ public static class MatchLock
         if (confirmedAt is not null)
             return MatchLockReason.Confirmed;
 
-        if (type == MatchType.Qualification && stage is TournamentStage.Playoff or TournamentStage.Ended)
+        if (!type.UsesConfirm() && stage is TournamentStage.Playoff or TournamentStage.Ended)
             return MatchLockReason.PlayoffStarted;
 
         return null;

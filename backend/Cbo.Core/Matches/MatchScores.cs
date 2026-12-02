@@ -23,7 +23,7 @@ public static class MatchScores
             participant.PositiveScoreSum = scores.PositiveScore;
         }
 
-        if (match.Type == MatchType.Qualification && match.Type.IsFinished(match.Rounds.Count))
+        if (match.Type.AwardsPoints() && match.Type.IsFinished(match.Rounds.Count))
         {
             CalculatePoints(match.MatchParticipants.ToList());
         }

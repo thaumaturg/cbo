@@ -23,10 +23,14 @@ public class ConfirmMatchTests(ApiFactory api)
 
         Assert.NotNull(confirmed.ConfirmedAt);
         Assert.True(confirmed.IsLocked);
+        Assert.False(confirmed.CanConfirm);
+        Assert.True(confirmed.CanReopen);
         Assert.All(confirmed.MatchParticipants, p => Assert.Null(p.Outcome));
 
         List<MatchResponse> matches = await tournament.MatchesAsync();
         MatchResponse shootout = Assert.Single(matches, m => m.Type == MatchType.Shootout);
+        Assert.True(shootout.CanConfirm);
+        Assert.False(shootout.CanReopen);
         Assert.Equal(confirmed.Id, shootout.SettledMatchId);
         Assert.Equal(1, shootout.ShootoutNumber);
         Assert.Null(shootout.BracketPosition);
@@ -121,6 +125,8 @@ public class ConfirmMatchTests(ApiFactory api)
     {
         TestTournament tournament = await InPlayoffAsync();
         MatchResponse playoff1 = await tournament.MatchAsync(BracketPosition.Playoff1);
+        // Confirm applies to the match, but only once it is finished
+        Assert.True(playoff1.CanConfirm);
 
         HttpResponseMessage response = await tournament.ConfirmAsync(playoff1.Id);
 
@@ -146,6 +152,7 @@ public class ConfirmMatchTests(ApiFactory api)
     {
         TestTournament tournament = await InPlayoffAsync();
         MatchResponse qualification = (await tournament.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
+        Assert.False(qualification.CanConfirm);
 
         HttpResponseMessage response = await tournament.ConfirmAsync(qualification.Id);
 

@@ -3473,6 +3473,8 @@
           "type",
           "tournamentId",
           "isLocked",
+          "canConfirm",
+          "canReopen",
           "matchParticipants",
           "rounds"
         ],
@@ -3516,6 +3518,12 @@
             "format": "date-time"
           },
           "isLocked": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "canReopen": {
             "type": "boolean"
           },
           "bracketPosition": {
@@ -3634,6 +3642,8 @@
           "type",
           "tournamentId",
           "isLocked",
+          "canConfirm",
+          "canReopen",
           "matchParticipants",
           "roundsCount"
         ],
@@ -3677,6 +3687,12 @@
             "format": "date-time"
           },
           "isLocked": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "canReopen": {
             "type": "boolean"
           },
           "bracketPosition": {

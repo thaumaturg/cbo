@@ -34,6 +34,8 @@ public class ReopenMatchTests(ApiFactory api)
 
         Assert.Null(reopened.ConfirmedAt);
         Assert.False(reopened.IsLocked);
+        Assert.True(reopened.CanConfirm);
+        Assert.False(reopened.CanReopen);
         Assert.Equal(4, reopened.Rounds.Count);
         Assert.All(reopened.MatchParticipants, p => Assert.Null(p.Outcome));
         List<MatchResponse> matches = await tournament.MatchesAsync();
@@ -145,6 +147,7 @@ public class ReopenMatchTests(ApiFactory api)
         await tournament.PlayOutPlayoffAsync();
         await TestTournament.Succeeded(await tournament.ChangeStageAsync(TournamentStage.Ended));
         MatchResponse final = await tournament.MatchAsync(BracketPosition.Final);
+        Assert.False(final.CanReopen);
 
         HttpResponseMessage response = await tournament.ReopenAsync(final.Id);
 
