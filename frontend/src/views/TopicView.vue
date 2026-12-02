@@ -4,10 +4,11 @@ import { LIMITS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
 import { topicService } from "@/services/topic-service.js";
 import { useAuthStore } from "@/stores/auth.js";
+import { parseClipboardTable } from "@/utils/clipboard-parser.js";
 import { toFormErrors, toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
-import { parseClipboardTable } from "@/utils/clipboard-parser.js";
+import { parseTopicBlocks } from "@/utils/topic-import-parser.js";
 import { useUnsavedChangesGuard } from "@/utils/unsaved-changes.js";
 import { byUsername, sameUsername } from "@/utils/username.js";
 import Button from "primevue/button";
@@ -241,9 +242,15 @@ const totalCostError = computed(() =>
     : null,
 );
 
+const questionCountError = computed(() =>
+  questions.value.length > LIMITS.topics.questionsMax
+    ? `A topic can have at most ${LIMITS.topics.questionsMax} questions (currently ${questions.value.length}).`
+    : null,
+);
+
 const validateAllQuestions = () => {
   const allErrors = {};
-  let hasAnyError = !!totalCostError.value;
+  let hasAnyError = !!totalCostError.value || !!questionCountError.value;
 
   questions.value.forEach((q, index) => {
     const errors = validateQuestion(q, index);
@@ -388,57 +395,27 @@ watch(
   { immediate: true },
 );
 
+// A whole topic, in the bulk import's format: title row, header row with the description, then question rows
 const handlePaste = (event) => {
   if (readOnly.value || !event.clipboardData) return;
 
-  const rows = parseClipboardTable(event.clipboardData);
-
-  // Expected format: cost, question, answer, comment (4 columns)
-  // Or: question, answer, comment (3 columns minimum)
-  if (rows.length === 0) return;
-
-  const firstRowCols = rows[0].length;
-
-  if (firstRowCols !== 4 && firstRowCols !== 3) return;
-
-  const maxQuestions = LIMITS.topics.questionsMax;
-  const rowsToProcess = rows.slice(0, maxQuestions);
-
-  questions.value = rowsToProcess.map((row, index) => {
-    const existingId = questions.value[index]?.id || null;
-    const questionNumber = index + 1;
-
-    if (firstRowCols === 4) {
-      // Full format: cost, question, answer, comment
-      return {
-        id: existingId,
-        questionNumber,
-        cost: parseInt(row[0]) || defaultCost(questionNumber),
-        text: row[1]?.trim() || "",
-        answer: row[2]?.trim() || "",
-        comment: row[3]?.trim() || "",
-      };
-    }
-
-    // Minimal format: question, answer, comment
-    return {
-      id: existingId,
-      questionNumber,
-      cost: defaultCost(questionNumber),
-      text: row[0]?.trim() || "",
-      answer: row[1]?.trim() || "",
-      comment: row[2]?.trim() || "",
-    };
-  });
-
-  questionErrors.value = {};
+  const rows = parseClipboardTable(event.clipboardData, { keepBlankRows: true });
+  const [pasted] = parseTopicBlocks(rows).topics;
+  // Not a topic, such as plain text pasted into the title, so let the browser paste it
+  if (!pasted) return;
   event.preventDefault();
 
-  if (rows.length > maxQuestions) {
-    notify.warn("Too Many Rows", `Only the first ${maxQuestions} rows were imported.`);
-  } else {
-    notify.success("Questions imported", "Questions were pasted from the clipboard.");
-  }
+  formData.value.title = pasted.title;
+  formData.value.description = pasted.description ?? "";
+  // Keeps the ids of the rows the pasted questions land on
+  questions.value = pasted.questions.map((question, index) => ({
+    ...question,
+    id: questions.value[index]?.id || null,
+    comment: question.comment ?? "",
+  }));
+  questionErrors.value = {};
+
+  notify.success("Topic pasted", "The title, description and questions were pasted from the clipboard.");
 };
 
 const onInvalidSubmit = () => {
@@ -556,9 +533,26 @@ const handleDelete = () => {
 
     <!-- Form -->
     <VeeForm v-else ref="formRef" @submit="onSubmit" @invalid-submit="onInvalidSubmit" class="space-y-8">
-      <!-- Basic Information Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Topic Card: title, description and questions, pasted together -->
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6" @paste="handlePaste">
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-6">
+          <i class="pi pi-book text-blue-500"></i>
+          Topic
+        </h2>
+
+        <div
+          v-if="!readOnly"
+          class="mb-6 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800"
+        >
+          <p class="text-sm text-blue-700 dark:text-blue-300">
+            <strong>Paste Format:</strong> Copy a whole topic from Google Sheets, as for Import Topics: a title row, a
+            header row (column A can hold the topic's description), then one row per question with Cost, Question,
+            Answer and Comment in columns A-D. Paste it anywhere in this section to replace the title, description and
+            questions.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <!-- Title -->
           <div class="flex flex-col gap-2">
             <label for="title" class="font-semibold text-gray-700 dark:text-gray-300">Title *</label>
@@ -605,34 +599,12 @@ const handleDelete = () => {
               <Message severity="error" variant="simple">{{ message }}</Message>
             </ErrorMessage>
           </div>
-
-          <!-- Checkbox -->
-          <div class="flex items-center gap-3 md:col-span-2">
-            <Checkbox v-model="formData.isAuthor" inputId="isAuthor" :binary="true" :disabled="inputsDisabled" />
-            <label for="isAuthor" class="cursor-pointer text-gray-700 dark:text-gray-300">
-              <span class="font-medium">I am the Author</span>
-              <span class="block text-sm text-gray-500">Check if you authored this topic's questions</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Questions Table Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6" @paste="handlePaste">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <i class="pi pi-list text-blue-500"></i>
-            Questions
-          </h2>
         </div>
 
-        <div v-if="!readOnly" class="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-          <p class="text-sm text-blue-700 dark:text-blue-300">
-            <strong>Paste Format:</strong> Select cells in Google Sheets containing your questions (4 columns: Cost,
-            Question, Answer, Comment) and paste here. Alternatively, use 3 columns: Question, Answer, Comment - costs
-            will be auto-generated. Pasting replaces the whole table (up to {{ LIMITS.topics.questionsMax }} rows).
-          </p>
-        </div>
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-4">
+          <i class="pi pi-list text-blue-500"></i>
+          Questions
+        </h3>
 
         <DataTable
           :value="questions"
@@ -760,15 +732,30 @@ const handleDelete = () => {
             @click="addQuestion"
           />
           <span class="ml-auto text-sm text-gray-500 dark:text-gray-400">
-            {{ questions.length }} / {{ LIMITS.topics.questionsMax }} questions ·
+            <span :class="{ 'text-red-500 font-medium': questionCountError }">
+              {{ questions.length }} / {{ LIMITS.topics.questionsMax }} questions
+            </span>
+            ·
             <span :class="{ 'text-red-500 font-medium': totalCostError }">
               total cost {{ totalCost }} / {{ LIMITS.topics.questionsCostTotalMax }}
             </span>
           </span>
         </div>
+        <Message v-if="questionCountError && !readOnly" severity="error" variant="simple" class="mt-2">
+          {{ questionCountError }}
+        </Message>
         <Message v-if="totalCostError && !readOnly" severity="error" variant="simple" class="mt-2">
           {{ totalCostError }}
         </Message>
+      </div>
+
+      <!-- Authorship, kept out of the Topic card since a paste doesn't set it -->
+      <div class="flex items-center gap-3 px-6">
+        <Checkbox v-model="formData.isAuthor" inputId="isAuthor" :binary="true" :disabled="inputsDisabled" />
+        <label for="isAuthor" class="cursor-pointer text-gray-700 dark:text-gray-300">
+          <span class="font-medium">I am the Author</span>
+          <span class="block text-sm text-gray-500">Check if you authored this topic's questions</span>
+        </label>
       </div>
 
       <!-- Authors Card -->
