@@ -34,7 +34,7 @@ public sealed class RollBackCommandHandler(
                 $"A tournament can only be rolled back to an earlier stage. This one is in {tournament.CurrentStage}.");
         }
 
-        // Rolling back past a stage wipes what was played in it, the latest stage first. See A10 in docs/specs/playoff.md
+        // Rolling back past a stage wipes what was played in it, the latest stage first
         tournament.EndedAt = null;
         if (command.Stage < TournamentStage.Playoff)
             await WipePlayoffAsync(tournament, cancellationToken);

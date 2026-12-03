@@ -17,7 +17,7 @@ _Avoid_: Contact, buddy, follower, connection
 ### Settings and limits
 
 **Tournament settings**:
-The choices a Creator makes for one tournament: its **Format**, the minimum number of topics each participant should bring, and the maximum they may bring. The minimum is only a recommendation; the maximum is enforced. A new tournament starts from the defaults, and the Creator can change them.
+The choices a Creator makes for one tournament: its **Tournament size**, its **Qualification layout**, the minimum number of topics each participant should bring, and the maximum they may bring. The minimum is only a recommendation; the maximum is enforced. A new tournament starts from the defaults, and the Creator can change them.
 _Avoid_: Default settings (for the whole set), config
 
 **Default**:
@@ -27,13 +27,17 @@ The value a tournament setting has until the Creator changes it.
 A rule the organizer applies to everyone in every tournament, which no Creator can change, such as the highest question cost or the number of rounds in a match.
 _Avoid_: Default, setting, config
 
-**Format**:
-One of the fixed shapes a tournament can take, chosen by the Creator: a **Tournament size** together with its qualification layout and, where one exists, its **Playoff** bracket. One size can have several formats, such as a short and a long one.
-_Avoid_: Size (for the whole shape), mode, type
-
 **Tournament size**:
-How many players a tournament has, given by its **Format**.
+How many players a tournament has, chosen by the Creator from the sizes that have a **Playoff** bracket.
 _Avoid_: Players per tournament, player count
+
+**Qualification layout**:
+A tournament's list of qualification matches, each naming the **Seeds** that play in it, chosen by the Creator to fit the **Tournament size**.
+_Avoid_: Mask, table, schedule, pairings, format
+
+**Preset layout**:
+A ready-made **Qualification layout** for one **Tournament size**, such as Short or Long, that a Creator can copy into a tournament and change from there.
+_Avoid_: Template, format, default layout
 
 ### Tournament lifecycle
 
@@ -92,7 +96,7 @@ What a player earns from a finished qualification match for where they finish in
 _Avoid_: Score
 
 **Seed**:
-A player's order in a tournament, set by the Creator during Preparations, which decides their place in the qualification layout.
+A player's order in a tournament, set by the Creator during Preparations, which decides their place in the **Qualification layout**.
 _Avoid_: Qualification place, rank
 
 **Qualification place**:
