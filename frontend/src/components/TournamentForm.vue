@@ -1,11 +1,10 @@
 <script setup>
-import { LIMITS, QUALIFICATION_LAYOUT_PRESETS, TOURNAMENT_DEFAULTS, TOURNAMENT_FORMAT_SIZES } from "@/domain/limits.js";
+import { LIMITS, QUALIFICATION_LAYOUT_PRESETS, TOURNAMENT_DEFAULTS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
 import { tournamentService } from "@/services/tournament-service.js";
 import { toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { stringifyQualificationLayout, parseQualificationLayout } from "@/utils/qualification-layout.js";
-import { formatLabel } from "@/utils/tournament.js";
 import Button from "primevue/button";
 import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
@@ -33,7 +32,7 @@ const props = defineProps({
 const emit = defineEmits(["saved", "update:dirty"]);
 
 const {
-  selectableFormats,
+  selectableTournamentSizes,
   titleLengthMin,
   titleLengthMax,
   descriptionLengthMax,
@@ -52,7 +51,7 @@ const QUALIFICATION_LAYOUT_RULES = (text) => parseQualificationLayout(text).erro
 const toFormValues = (tournament) => ({
   title: tournament?.title || "",
   description: tournament?.description || "",
-  format: tournament?.format ?? TOURNAMENT_DEFAULTS.format,
+  tournamentSize: tournament?.tournamentSize ?? TOURNAMENT_DEFAULTS.tournamentSize,
   topicsPerParticipantMax: tournament?.topicsPerParticipantMax ?? TOURNAMENT_DEFAULTS.topicsPerParticipantMax,
   topicsPerParticipantMin: tournament?.topicsPerParticipantMin ?? TOURNAMENT_DEFAULTS.topicsPerParticipantMin,
   qualificationLayout: stringifyQualificationLayout(tournament?.qualificationLayout ?? []),
@@ -64,18 +63,9 @@ const FORM_FIELDS = Object.keys(initialValues);
 
 const isCreate = computed(() => !props.tournament);
 
-// A tournament keeps a format that can no longer be chosen (Format 14) until the Creator picks another, so show it too.
-const formatOptions = computed(() => {
-  const options = selectableFormats.map((format) => ({ value: format, label: formatLabel(format) }));
-  const current = props.tournament?.format;
-  if (current && !selectableFormats.includes(current)) {
-    const label = props.readOnly ? formatLabel(current) : `${formatLabel(current)} (can't be chosen)`;
-    options.unshift({ value: current, label, disabled: true });
-  }
-  return options;
-});
+const tournamentSizeOptions = selectableTournamentSizes.map((size) => ({ value: size, label: `${size} players` }));
 
-const presetsFor = (format) => QUALIFICATION_LAYOUT_PRESETS[TOURNAMENT_FORMAT_SIZES[format]] ?? [];
+const presetsFor = (tournamentSize) => QUALIFICATION_LAYOUT_PRESETS[tournamentSize] ?? [];
 
 // The select only triggers a load: it shows the picked preset for a moment, then clears.
 const pickedPreset = ref(null);
@@ -123,7 +113,7 @@ const onSubmit = async (values, { setErrors }) => {
     const tournamentData = {
       title: values.title,
       description: values.description || null,
-      format: values.format,
+      tournamentSize: values.tournamentSize,
       topicsPerParticipantMax: values.topicsPerParticipantMax,
       topicsPerParticipantMin: values.topicsPerParticipantMin,
       qualificationLayout: parseQualificationLayout(values.qualificationLayout).layout,
@@ -216,21 +206,20 @@ defineExpose({ reset, dirty });
           <h3 class="text-lg font-semibold mb-4">Tournament Settings</h3>
 
           <div class="grid grid-cols-2 gap-4">
-            <!-- Format -->
+            <!-- Tournament Size -->
             <div class="flex flex-col gap-1">
-              <label for="format" class="font-semibold text-sm">Format</label>
-              <VeeField name="format" label="Format" v-slot="slot">
+              <label for="tournamentSize" class="font-semibold text-sm">Tournament Size</label>
+              <VeeField name="tournamentSize" label="Tournament size" v-slot="slot">
                 <Select
                   v-bind="eager(slot)"
-                  labelId="format"
-                  :options="formatOptions"
+                  labelId="tournamentSize"
+                  :options="tournamentSizeOptions"
                   optionLabel="label"
                   optionValue="value"
-                  optionDisabled="disabled"
-                  :disabled="readOnly || formatOptions.length === 1"
+                  :disabled="readOnly || tournamentSizeOptions.length === 1"
                 />
               </VeeField>
-              <ErrorMessage name="format" v-slot="{ message }">
+              <ErrorMessage name="tournamentSize" v-slot="{ message }">
                 <Message severity="error" variant="simple">{{ message }}</Message>
               </ErrorMessage>
             </div>
@@ -290,10 +279,12 @@ defineExpose({ reset, dirty });
               <Select
                 :modelValue="pickedPreset"
                 labelId="loadPreset"
-                :options="presetsFor(values.format)"
+                :options="presetsFor(values.tournamentSize)"
                 optionLabel="name"
-                :placeholder="presetsFor(values.format).length > 0 ? 'Pick a preset layout' : 'No preset layouts'"
-                :disabled="readOnly || presetsFor(values.format).length === 0"
+                :placeholder="
+                  presetsFor(values.tournamentSize).length > 0 ? 'Pick a preset layout' : 'No preset layouts'
+                "
+                :disabled="readOnly || presetsFor(values.tournamentSize).length === 0"
                 @update:modelValue="loadPreset($event, setFieldValue)"
               />
               <Message severity="secondary" variant="simple" size="small"> Replaces the qualification layout. </Message>

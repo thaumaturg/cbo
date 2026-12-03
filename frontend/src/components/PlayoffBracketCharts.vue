@@ -9,8 +9,8 @@ const props = defineProps({
     type: String,
     required: true,
   },
-  format: {
-    type: String,
+  tournamentSize: {
+    type: Number,
     required: true,
   },
   matches: {
@@ -19,7 +19,7 @@ const props = defineProps({
   },
 });
 
-const root = computed(() => playoffBracketChart(props.format, props.matches));
+const root = computed(() => playoffBracketChart(props.tournamentSize, props.matches));
 </script>
 
 <template>
