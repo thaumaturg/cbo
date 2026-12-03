@@ -1,6 +1,6 @@
 <script setup>
 import { LIMITS } from "@/domain/limits.js";
-import { isQualificationMatch, outcomeLabel, outcomeTagSeverity } from "@/utils/match.js";
+import { isQualificationMatch, outcomeLabel, outcomeTagClass, outcomeTagSeverity } from "@/utils/match.js";
 import Tag from "primevue/tag";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
@@ -68,6 +68,7 @@ const matchRoute = computed(() => ({
             v-if="outcomeLabel(player)"
             :value="outcomeLabel(player)"
             :severity="outcomeTagSeverity(player)"
+            :class="outcomeTagClass(player)"
             class="text-xs"
           />
         </span>

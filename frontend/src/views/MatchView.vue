@@ -9,6 +9,7 @@ import {
   isMatchFinished,
   matchTitle,
   outcomeLabel,
+  outcomeTagClass,
   outcomeTagSeverity,
   playersByOutcome,
   reopenDeletionTitle,
@@ -564,7 +565,12 @@ watch(
               :key="player.id"
               class="flex items-center gap-3"
             >
-              <Tag :value="outcomeLabel(player)" :severity="outcomeTagSeverity(player)" class="text-xs min-w-24" />
+              <Tag
+                :value="outcomeLabel(player)"
+                :severity="outcomeTagSeverity(player)"
+                :class="outcomeTagClass(player)"
+                class="text-xs min-w-24"
+              />
               <span class="font-medium text-gray-800 dark:text-gray-200">{{ player.username }}</span>
             </li>
           </ul>

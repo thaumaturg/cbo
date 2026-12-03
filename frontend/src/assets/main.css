@@ -14,3 +14,29 @@ body {
     "Segoe UI",
     sans-serif;
 }
+
+/* Final place tags (see `outcomeTagClass`): medal colors for the top three, violet for 4th */
+.p-tag.place-tag-gold {
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #713f12;
+}
+
+.p-tag.place-tag-silver {
+  background: linear-gradient(135deg, #f1f5f9, #94a3b8);
+  color: #1e293b;
+}
+
+.p-tag.place-tag-bronze {
+  background: linear-gradient(135deg, #fdba74, #b45309);
+  color: #431407;
+}
+
+.p-tag.place-tag-fourth {
+  background: var(--p-violet-100);
+  color: var(--p-violet-700);
+}
+
+.app-dark .p-tag.place-tag-fourth {
+  background: color-mix(in srgb, var(--p-violet-500), transparent 84%);
+  color: var(--p-violet-300);
+}

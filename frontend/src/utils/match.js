@@ -124,15 +124,25 @@ const OUTCOME_TAG_SEVERITIES = {
   FirstWinner: "success",
   SecondWinner: "success",
   Loser: "warn",
-  FirstPlace: "success",
-  SecondPlace: "info",
-  ThirdPlace: "info",
-  FourthPlace: "secondary",
 };
 
 /**
- * PrimeVue Tag severity for a player's outcome, matching {@link outcomeLabel}.
+ * PrimeVue Tag severity for a player's outcome, matching {@link outcomeLabel}. Places get colors from {@link outcomeTagClass} instead.
  * @param {Object} player - A match participant from the API, with `outcome` and `isEliminated`
  * @returns {string|undefined}
  */
 export const outcomeTagSeverity = (player) => (player.isEliminated ? "danger" : OUTCOME_TAG_SEVERITIES[player.outcome]);
+
+const OUTCOME_TAG_CLASSES = {
+  FirstPlace: "place-tag-gold",
+  SecondPlace: "place-tag-silver",
+  ThirdPlace: "place-tag-bronze",
+  FourthPlace: "place-tag-fourth",
+};
+
+/**
+ * Tag class coloring a Final place: gold, silver, bronze, then violet for 4th. See `main.css`.
+ * @param {Object} player - A match participant from the API, with `outcome` and `isEliminated`
+ * @returns {string|undefined}
+ */
+export const outcomeTagClass = (player) => (player.isEliminated ? undefined : OUTCOME_TAG_CLASSES[player.outcome]);
