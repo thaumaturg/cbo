@@ -37,6 +37,7 @@ public class LimitValuesTests
         Assert.Equal(500, Limits.Tournaments.DescriptionLengthMax);
         Assert.Equal(0, Limits.Tournaments.TopicsPerParticipantFloor);
         Assert.Equal(50, Limits.Tournaments.TopicsPerParticipantCeiling);
+        Assert.Equal(2, Limits.Tournaments.QualificationMatchesPerSizeMax);
     }
 
     [Fact]

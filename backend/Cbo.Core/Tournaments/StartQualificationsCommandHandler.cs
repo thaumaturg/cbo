@@ -18,6 +18,10 @@ public sealed class StartQualificationsCommandHandler(
 {
     private const string StartForbiddenMessage = "You don't have permission to start the qualifications of this tournament.";
     private const string AlreadyStartedMessage = "The tournament has already started. Only a tournament in the Preparations stage can start the qualifications.";
+    private const string CantStartMessage = "The qualifications can't start until every problem is fixed.";
+    private const string PlayersField = "players";
+    private const string QualificationLayoutField = "qualificationLayout";
+    private const string TopicsField = "topics";
 
     private readonly ITournamentAccessService _tournamentAccessService = tournamentAccessService;
     private readonly IMatchGenerationService _matchGenerationService = matchGenerationService;
@@ -48,12 +52,16 @@ public sealed class StartQualificationsCommandHandler(
             .ToList();
 
         int tournamentSize = tournament.Format.TournamentSize();
-        if (players.Count != tournamentSize)
-            return Failure.Conflict($"The tournament needs exactly {tournamentSize} players to start the qualifications. It has {players.Count}.");
 
-        Result topicCountCheck = CheckTopicCounts(tournament, participants);
-        if (topicCountCheck.IsFailure)
-            return topicCountCheck.Failure;
+        List<FieldError> problems =
+        [
+            .. PlayerCountProblems(players.Count, tournamentSize),
+            .. QualificationLayoutProblems.Of(tournament.QualificationLayout, tournamentSize)
+                .Select(problem => new FieldError(QualificationLayoutField, problem)),
+            .. TopicCountProblems(tournament, participants),
+        ];
+        if (problems.Count > 0)
+            return Failure.Conflict(CantStartMessage, problems);
 
         List<Match> matches = _matchGenerationService.GenerateQualificationMatches(tournament, players);
         DbContext.Matches.AddRange(matches);
@@ -73,23 +81,33 @@ public sealed class StartQualificationsCommandHandler(
         return null;
     }
 
+    private static IEnumerable<FieldError> PlayerCountProblems(int playerCount, int tournamentSize)
+    {
+        if (playerCount != tournamentSize)
+        {
+            yield return new FieldError(
+                PlayersField,
+                $"The tournament needs exactly {tournamentSize} players to start the qualifications. It has {playerCount}.");
+        }
+    }
+
     /// <summary>
-    /// No participant may have more than the maximum number of topics.
+    /// No participant may have more than the maximum number of topics, reported by username.
     /// The minimum is informational (ADR-0007), so a player with fewer topics doesn't block Start Qualifications.
     /// </summary>
-    private static Result CheckTopicCounts(Tournament tournament, List<TournamentParticipant> participants)
+    private static IEnumerable<FieldError> TopicCountProblems(Tournament tournament, List<TournamentParticipant> participants)
     {
-        foreach (TournamentParticipant participant in participants)
+        foreach (TournamentParticipant participant in participants.OrderBy(p => p.ApplicationUser?.UserName, StringComparer.Ordinal))
         {
             int topicCount = participant.TournamentTopics.Count;
 
             if (topicCount > tournament.TopicsPerParticipantMax)
             {
                 string name = participant.ApplicationUser?.UserName ?? participant.Id.ToString();
-                return Failure.Conflict($"Participant '{name}' has {topicCount} topics, but the maximum is {tournament.TopicsPerParticipantMax}.");
+                yield return new FieldError(
+                    TopicsField,
+                    $"Participant '{name}' has {topicCount} topics, but the maximum is {tournament.TopicsPerParticipantMax}.");
             }
         }
-
-        return Result.Success();
     }
 }
