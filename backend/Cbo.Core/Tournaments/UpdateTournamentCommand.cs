@@ -9,4 +9,5 @@ public sealed record UpdateTournamentCommand(
     string? Description,
     TournamentFormat? Format,
     int? TopicsPerParticipantMax,
-    int? TopicsPerParticipantMin) : ICommand;
+    int? TopicsPerParticipantMin,
+    int[][] QualificationLayout) : ICommand;

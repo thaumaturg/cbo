@@ -1,14 +1,15 @@
 namespace Cbo.Core.Domain;
 
 /// <summary>
-/// The size a tournament is created with and the preset layout copied onto it as its qualification layout.
+/// The size a tournament is created with. Short and Long no longer name its qualification layout, which the Creator
+/// gives the tournament separately.
 /// </summary>
 public enum TournamentFormat
 {
-    /// <summary>12 players, the Short preset layout.</summary>
+    /// <summary>12 players.</summary>
     TwelveShort,
 
-    /// <summary>12 players, the Long preset layout.</summary>
+    /// <summary>12 players.</summary>
     TwelveLong,
 }
 
@@ -20,17 +21,4 @@ public static class TournamentFormatExtensions
         TournamentFormat.TwelveShort or TournamentFormat.TwelveLong => 12,
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown tournament format."),
     };
-
-    /// <summary>The preset layout a tournament of this format is given as its qualification layout.</summary>
-    public static PresetLayout PresetLayout(this TournamentFormat format)
-    {
-        string name = format switch
-        {
-            TournamentFormat.TwelveShort => "Short",
-            TournamentFormat.TwelveLong => "Long",
-            _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown tournament format."),
-        };
-
-        return QualificationLayoutPresets.BySize[format.TournamentSize()].Single(preset => preset.Name == name);
-    }
 }

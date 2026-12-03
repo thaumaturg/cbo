@@ -52,11 +52,10 @@ internal sealed class TestTournament
     public HttpClient Player { get; }
 
     /// <summary>
-    /// Sets up a tournament in Preparations with these players, seeded in this order. Player names must be at most
-    /// 10 characters, letters and digits only.
+    /// Sets up a tournament in Preparations with these players, seeded in this order, and the Short preset layout.
+    /// Player names must be at most 10 characters, letters and digits only.
     /// </summary>
-    public static async Task<TestTournament> CreateAsync(
-        ApiFactory api, IReadOnlyList<string> playersBySeed, TournamentFormat format = TournamentFormat.TwelveShort)
+    public static async Task<TestTournament> CreateAsync(ApiFactory api, IReadOnlyList<string> playersBySeed)
     {
         api.SkipUnlessAvailable();
 
@@ -74,8 +73,8 @@ internal sealed class TestTournament
         {
             Title = $"Playoff {suffix}",
             CurrentStage = TournamentStage.Preparations,
-            Format = format,
-            QualificationLayout = format.PresetLayout().ToQualificationLayout(),
+            Format = TournamentFormat.TwelveShort,
+            QualificationLayout = Preset("Short"),
             TopicsPerParticipantMax = StaffTopicCount,
             TopicsPerParticipantMin = 0,
         };
@@ -121,6 +120,23 @@ internal sealed class TestTournament
 
     /// <summary>The name a player was created with.</summary>
     public static string NameOf(MatchParticipantResponse participant) => participant.Username[..participant.Username.LastIndexOf('_')];
+
+    /// <summary>A copy of the preset layout of this name for 12 players.</summary>
+    public static int[][] Preset(string name) =>
+        QualificationLayoutPresets.BySize[12].Single(preset => preset.Name == name).ToQualificationLayout();
+
+    /// <summary>Saves the settings as the Creator, with this qualification layout and enough room for the staff's topics.</summary>
+    public Task<HttpResponseMessage> UpdateAsync(int[][] qualificationLayout, string title = "Edited") =>
+        Creator.PutAsJsonAsync(
+            $"/api/Tournaments/{Id}",
+            new UpdateTournamentRequest
+            {
+                Title = title,
+                TopicsPerParticipantMax = StaffTopicCount,
+                TopicsPerParticipantMin = 0,
+                QualificationLayout = qualificationLayout,
+            },
+            JsonOptions);
 
     public Task<HttpResponseMessage> ChangeStageAsync(TournamentStage stage, HttpClient? client = null) =>
         (client ?? Creator).PatchAsJsonAsync($"/api/Tournaments/{Id}", new { stage }, JsonOptions);
@@ -306,6 +322,16 @@ internal sealed class TestTournament
         string body = await response.Content.ReadAsStringAsync();
         Assert.True(response.StatusCode == status, $"Expected {(int)status}, got {(int)response.StatusCode}: {body}");
         return JsonDocument.Parse(body).RootElement.TryGetProperty("detail", out JsonElement detail) ? detail.GetString() ?? string.Empty : string.Empty;
+    }
+
+    /// <summary>Asserts the request failed with this status, and returns the problem's errors by field.</summary>
+    public static async Task<Dictionary<string, string[]>> FieldErrorsAsync(HttpStatusCode status, HttpResponseMessage response)
+    {
+        await FailedWith(status, response);
+        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return problem.RootElement.TryGetProperty("errors", out JsonElement errors)
+            ? errors.Deserialize<Dictionary<string, string[]>>()!
+            : [];
     }
 
     private static ApplicationUser Account(string userName) => new()

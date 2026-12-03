@@ -117,11 +117,7 @@ public class RollBackTests(ApiFactory api)
         await tournament.StartQualificationsAsync();
         await tournament.RolledBackAsync(TournamentStage.Preparations);
 
-        HttpResponseMessage edited = await tournament.Creator.PutAsJsonAsync(
-            $"/api/Tournaments/{tournament.Id}",
-            new { title = "Rolled back", format = TournamentFormat.TwelveLong, topicsPerParticipantMax = TestTournament.StaffTopicCount, topicsPerParticipantMin = 0 },
-            TestTournament.JsonOptions,
-            TestContext.Current.CancellationToken);
+        HttpResponseMessage edited = await tournament.UpdateAsync(TestTournament.Preset("Long"), "Rolled back");
         await TestTournament.Succeeded(edited);
         await tournament.StartQualificationsAsync();
 

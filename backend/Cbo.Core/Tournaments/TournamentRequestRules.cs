@@ -1,5 +1,6 @@
 using Cbo.Core.Domain;
 using FluentValidation;
+using FluentValidation.Results;
 
 namespace Cbo.Core.Tournaments;
 
@@ -29,6 +30,23 @@ internal static class TournamentRequestRules
         rule
             .Must(format => Limits.Tournaments.SelectableFormats.Contains(format ?? TournamentDefaults.Format))
             .WithMessage($"The format must be one of: {string.Join(", ", Limits.Tournaments.SelectableFormats)}.");
+
+    /// <summary>
+    /// Checks only what keeps an oversized layout out, at the size of the format, with the default filled in. The
+    /// rest waits for Start Qualifications.
+    /// </summary>
+    public static IRuleBuilderOptionsConditions<T, int[][]?> QualificationLayout<T>(
+        this IRuleBuilder<T, int[][]?> rule, Func<T, TournamentFormat?> format) =>
+        rule
+            .NotNull().WithMessage("The qualification layout is required.")
+            .Custom((layout, context) =>
+            {
+                TournamentFormat resolvedFormat = format(context.InstanceToValidate) ?? TournamentDefaults.Format;
+                int? size = Enum.IsDefined(resolvedFormat) ? resolvedFormat.TournamentSize() : null;
+
+                foreach (string problem in QualificationLayoutProblems.OnSave(layout!, size))
+                    context.AddFailure(new ValidationFailure(context.PropertyPath, problem));
+            });
 
     /// <summary>
     /// The minimum is only a recommendation (ADR 0007), so it has no ceiling of its own. The maximum bounds it.

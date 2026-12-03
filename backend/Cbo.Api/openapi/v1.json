@@ -3309,6 +3309,23 @@
               "string"
             ],
             "format": "int32"
+          },
+          "qualificationLayout": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "format": "int32"
+              }
+            }
           }
         }
       },
@@ -4737,6 +4754,23 @@
               "string"
             ],
             "format": "int32"
+          },
+          "qualificationLayout": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "array",
+              "items": {
+                "pattern": "^-?(?:0|[1-9]\\d*)$",
+                "type": [
+                  "integer",
+                  "string"
+                ],
+                "format": "int32"
+              }
+            }
           }
         }
       }

@@ -42,7 +42,7 @@ public class TournamentRequestTrimmingTests
     public void A_padded_title_is_checked_at_its_trimmed_length()
     {
         string shortTitle = new('t', Limits.Tournaments.TitleLengthMin - 1);
-        CreateTournamentRequest request = Read<CreateTournamentRequest>($$"""{ "title": "  {{shortTitle}}   " }""");
+        CreateTournamentRequest request = Read<CreateTournamentRequest>($$"""{ "title": "  {{shortTitle}}   ", "qualificationLayout": [] }""");
 
         new CreateTournamentRequestValidator().TestValidate(request)
             .ShouldHaveValidationErrorFor("title")

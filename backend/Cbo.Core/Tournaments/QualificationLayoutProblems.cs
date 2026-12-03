@@ -3,21 +3,19 @@ using Cbo.Core.Domain;
 namespace Cbo.Core.Tournaments;
 
 /// <summary>
-/// What stops a tournament of a given size from playing its qualification layout. Matches are numbered from 1.
+/// What is wrong with a qualification layout, when it is saved and when Qualifications start. Matches are numbered
+/// from 1.
 /// </summary>
 internal static class QualificationLayoutProblems
 {
+    /// <summary>What stops a tournament of this size from playing the layout when Qualifications start.</summary>
     public static IEnumerable<string> Of(int[][] layout, int tournamentSize)
     {
         if (layout.Length == 0)
             yield return "The qualification layout has no matches.";
 
-        int matchesMax = tournamentSize * Limits.Tournaments.QualificationMatchesPerSizeMax;
-        if (layout.Length > matchesMax)
-        {
-            yield return
-                $"The qualification layout has {layout.Length} matches, but a tournament of {tournamentSize} players can have at most {matchesMax}.";
-        }
+        if (layout.Length > MatchesMax(tournamentSize))
+            yield return TooManyMatches(layout.Length, tournamentSize);
 
         for (int index = 0; index < layout.Length; index++)
         {
@@ -45,4 +43,33 @@ internal static class QualificationLayoutProblems
             }
         }
     }
+
+    /// <summary>
+    /// What saving a layout rejects: a match that isn't a list, and a layout too big to store. Whether it fits the
+    /// size and players waits for <see cref="Of"/>, so the Creator can change them in any order. Without a known size
+    /// the number of matches goes unchecked.
+    /// </summary>
+    public static IEnumerable<string> OnSave(int[]?[] layout, int? tournamentSize)
+    {
+        if (tournamentSize is int size && layout.Length > MatchesMax(size))
+            yield return TooManyMatches(layout.Length, size);
+
+        for (int index = 0; index < layout.Length; index++)
+        {
+            int matchNumber = index + 1;
+            int[]? seeds = layout[index];
+
+            // JSON reads a null match without complaint, unlike a null seed
+            if (seeds is null)
+                yield return $"Match {matchNumber} isn't a list of seeds.";
+            else if (seeds.Length > Limits.Matches.ParticipantsMax)
+                yield return $"Match {matchNumber} has {seeds.Length} seeds, but a match can have at most {Limits.Matches.ParticipantsMax}.";
+        }
+    }
+
+    private static int MatchesMax(int tournamentSize) =>
+        tournamentSize * Limits.Tournaments.QualificationMatchesPerSizeMax;
+
+    private static string TooManyMatches(int matchCount, int tournamentSize) =>
+        $"The qualification layout has {matchCount} matches, but a tournament of {tournamentSize} players can have at most {MatchesMax(tournamentSize)}.";
 }
