@@ -4,7 +4,7 @@ import { tournamentParticipantsService } from "@/services/tournament-participant
 import { toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
-import { roleTagSeverity } from "@/utils/tournament.js";
+import { isPreparationsStage, roleTagSeverity } from "@/utils/tournament.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -81,6 +81,13 @@ const isRoleSelectDisabled = computed(() => isChangingRole.value || isSavingSeed
 const organizerCount = computed(() => participants.value.filter((p) => p.role === "Organizer").length);
 
 const topicsLabel = (participant) => `${participant.topicsCount} / ${props.tournament.topicsPerParticipantMax}`;
+
+// No topic can be played before Qualifications start
+const showPlayedTopics = computed(() => !isPreparationsStage(props.tournament.currentStage));
+const playedTopicsLabel = (participant) => `${participant.playedTopicsCount} / ${participant.topicsCount}`;
+
+const totalTopicsCount = computed(() => participants.value.reduce((sum, p) => sum + p.topicsCount, 0));
+const totalPlayedTopicsCount = computed(() => participants.value.reduce((sum, p) => sum + p.playedTopicsCount, 0));
 
 // Participants, whom the friend picker doesn't suggest
 const participantUsernames = computed(() => participants.value.map((p) => p.username));
@@ -332,8 +339,9 @@ watch([pickedFriend, newUsername, newRole], () => {
     <h3 class="text-lg font-semibold">
       <template v-if="loadError || (isLoading && participants.length === 0)">Participants</template>
       <template v-else>
-        Participants: {{ organizerCount }} Organizers, {{ players.length }} of
-        {{ tournament.tournamentSize }} Players
+        Participants: {{ organizerCount }} Organizers, {{ players.length }} of {{ tournament.tournamentSize }} Players,
+        {{ totalTopicsCount }} Topics
+        <template v-if="showPlayedTopics">({{ totalPlayedTopicsCount }} played)</template>
       </template>
     </h3>
 
@@ -369,6 +377,9 @@ watch([pickedFriend, newUsername, newRole], () => {
           </Column>
           <Column header="Topics">
             <template #body="{ data }">{{ topicsLabel(data) }}</template>
+          </Column>
+          <Column v-if="showPlayedTopics" header="Played">
+            <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
           <Column v-if="!readOnly" style="width: 4rem" class="text-center">
             <template #body="{ data }">
@@ -424,6 +435,9 @@ watch([pickedFriend, newUsername, newRole], () => {
           </Column>
           <Column header="Topics">
             <template #body="{ data }">{{ topicsLabel(data) }}</template>
+          </Column>
+          <Column v-if="showPlayedTopics" header="Played">
+            <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
           <Column v-if="!readOnly" style="width: 4rem" class="text-center">
             <template #body="{ data }">
