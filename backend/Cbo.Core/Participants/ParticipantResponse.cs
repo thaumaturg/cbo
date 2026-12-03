@@ -12,6 +12,7 @@ public record ParticipantResponse
     public int? PositiveScoreSum { get; set; }
     public decimal? PointsSum { get; set; }
     public required int TopicsCount { get; set; }
+    public required int PlayedTopicsCount { get; set; }
     public required Guid TournamentId { get; set; }
     public required Guid ApplicationUserId { get; set; }
 }

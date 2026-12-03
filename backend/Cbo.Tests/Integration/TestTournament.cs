@@ -252,6 +252,9 @@ internal sealed class TestTournament
     public async Task<List<ParticipantResponse>> PlayersAsync() =>
         (await Creator.GetFromJsonAsync<List<ParticipantResponse>>($"/api/Tournaments/{Id}/participants?role=Player", JsonOptions))!;
 
+    public async Task<List<ParticipantResponse>> ParticipantsAsync() =>
+        (await Creator.GetFromJsonAsync<List<ParticipantResponse>>($"/api/Tournaments/{Id}/participants", JsonOptions))!;
+
     public Task<HttpResponseMessage> ConfirmAsync(Guid matchId, HttpClient? client = null) =>
         (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/matches/{matchId}/confirm", content: null);
 

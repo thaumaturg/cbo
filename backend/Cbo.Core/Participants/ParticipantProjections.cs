@@ -18,6 +18,7 @@ public static class ParticipantProjections
             PositiveScoreSum = tp.PositiveScoreSum,
             PointsSum = tp.PointsSum,
             TopicsCount = tp.TournamentTopics.Count,
+            PlayedTopicsCount = tp.TournamentTopics.Count(tt => tt.Topic!.Rounds.Any(r => r.Match!.TournamentId == tp.TournamentId)),
             TournamentId = tp.TournamentId,
             ApplicationUserId = tp.ApplicationUserId,
         };

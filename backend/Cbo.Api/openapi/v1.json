@@ -3845,6 +3845,7 @@
           "username",
           "role",
           "topicsCount",
+          "playedTopicsCount",
           "tournamentId",
           "applicationUserId"
         ],
@@ -3897,6 +3898,14 @@
             "format": "double"
           },
           "topicsCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "playedTopicsCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
