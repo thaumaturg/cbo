@@ -82,7 +82,7 @@ public class BroughtTopicsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_topic_played_in_another_tournament_stays_hidden_until_played_in_this_one()
+    public async Task A_topic_played_in_a_tournament_the_player_didnt_take_part_in_stays_hidden_until_played_in_this_one()
     {
         TestTournament other = await TestTournament.CreateAsync(api, s_playersBySeed);
         await other.StartQualificationsAsync();
@@ -99,6 +99,29 @@ public class BroughtTopicsTests(ApiFactory api)
         Assert.False(played.IsPlayedInTournament);
         Assert.False(played.CanView);
         Assert.Null(played.TopicTitle);
+    }
+
+    [Fact]
+    public async Task A_player_who_saw_a_topic_played_in_another_tournament_sees_and_opens_it_before_it_is_played_here()
+    {
+        TestTournament other = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await other.StartQualificationsAsync();
+        MatchResponse match = (await other.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
+        (Guid playedTopicId, _) = other.TakeUnplayedTopic();
+        await TestTournament.Succeeded(await other.AddRoundAsync(match.Id, 1, playedTopicId));
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        string organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer).Username;
+        string player = (await tournament.PlayersAsync())[0].Username;
+        await tournament.BringAsync(api, organizer, playedTopicId, priorityIndex: TestTournament.StaffTopicCount);
+        await TestTournament.Succeeded(await other.AddParticipantAsync(player, TournamentParticipantRole.Guest));
+
+        List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
+
+        TournamentTopicListItemResponse seen = Assert.Single(topics, tt => tt.CanView);
+        Assert.Equal(playedTopicId, seen.TopicId);
+        Assert.False(seen.IsPlayedInTournament);
+        Assert.NotNull(seen.TopicTitle);
+        await TestTournament.Succeeded(await OpenAsync(tournament.Player, tournament, playedTopicId));
     }
 
     [Fact]
