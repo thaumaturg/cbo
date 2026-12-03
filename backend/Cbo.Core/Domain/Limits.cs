@@ -65,6 +65,12 @@ public static class Limits
         /// </summary>
         public const int QualificationMatchesPerSizeMax = 2;
 
+        /// <summary>
+        /// Most participants a tournament can have, of every role together, for each player of the tournament size: a
+        /// tournament of 12 players can have at most 60.
+        /// </summary>
+        public const int ParticipantsPerSizeMax = 5;
+
         /// <summary>Fewest characters in a tournament title.</summary>
         public const int TitleLengthMin = 3;
 

@@ -23,6 +23,10 @@ internal static class ParticipantFailures
     public static Failure Locked() =>
         Failure.Conflict("Participants can only be changed during the Preparations stage.");
 
+    public static Failure Full(int tournamentSize, int participantsMax) =>
+        Failure.Conflict(
+            $"A tournament of {tournamentSize} players can have at most {participantsMax} participants of all roles together, and this one is full.");
+
     public static Failure AlreadyAParticipant(string username) =>
         Failure.Conflict($"'{username}' is already a participant in this tournament.");
 }

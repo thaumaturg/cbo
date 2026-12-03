@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -9,6 +10,23 @@ namespace Cbo.Tests.Integration;
 public class ManageParticipantsTests(ApiFactory api)
 {
     private static readonly string[] s_playersBySeed = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"];
+
+    [Fact]
+    public async Task A_tournament_takes_at_most_five_participants_per_player_of_its_size()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        int room = 12 * Limits.Tournaments.ParticipantsPerSizeMax - (await tournament.ParticipantsAsync()).Count;
+        List<string> usernames = await TestTournament.CreateAccountsAsync(api, "guest", room + 1);
+
+        foreach (string username in usernames.Take(room))
+            await TestTournament.Succeeded(await tournament.AddParticipantAsync(username, TournamentParticipantRole.Guest));
+        HttpResponseMessage response = await tournament.AddParticipantAsync(usernames[^1], TournamentParticipantRole.Organizer);
+
+        Assert.Equal(
+            "A tournament of 12 players can have at most 60 participants of all roles together, and this one is full.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+        Assert.Equal(60, (await tournament.ParticipantsAsync()).Count);
+    }
 
     [Fact]
     public async Task A_guest_can_view_the_tournament_but_not_all_of_its_topics()

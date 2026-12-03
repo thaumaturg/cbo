@@ -42,6 +42,7 @@
     },
     "tournaments": {
       "descriptionLengthMax": 500,
+      "participantsPerSizeMax": 5,
       "qualificationMatchesPerSizeMax": 2,
       "selectableTournamentSizes": [
         12

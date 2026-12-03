@@ -1,5 +1,6 @@
 <script setup>
 import FriendPicker from "@/components/FriendPicker.vue";
+import { LIMITS } from "@/domain/limits.js";
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
 import { toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
@@ -82,6 +83,7 @@ const isRoleSelectDisabled = computed(() => isChangingRole.value || isSavingSeed
 
 const organizerCount = computed(() => participants.value.filter((p) => p.role === "Organizer").length);
 const guestCount = computed(() => participants.value.filter((p) => p.role === "Guest").length);
+const participantsMax = computed(() => props.tournament.tournamentSize * LIMITS.tournaments.participantsPerSizeMax);
 
 const topicsLabel = (participant) => `${participant.topicsCount} / ${props.tournament.topicsPerParticipantMax}`;
 
@@ -342,8 +344,9 @@ watch([pickedFriend, newUsername, newRole], () => {
     <h3 class="text-lg font-semibold">
       <template v-if="loadError || (isLoading && participants.length === 0)">Participants</template>
       <template v-else>
-        Participants: {{ organizerCount }} Organizers, {{ guestCount }} Guests, {{ players.length }} of
-        {{ tournament.tournamentSize }} Players, {{ totalTopicsCount }} Topics
+        Participants ({{ participants.length }} of {{ participantsMax }}): {{ organizerCount }} Organizers,
+        {{ guestCount }} Guests, {{ players.length }} of {{ tournament.tournamentSize }} Players,
+        {{ totalTopicsCount }} Topics
         <template v-if="showPlayedTopics">({{ totalPlayedTopicsCount }} played)</template>
       </template>
     </h3>
