@@ -8,8 +8,8 @@ internal static class TournamentTopicListItems
     /// <summary>
     /// Lists the tournament topics in the order given. The current user can view a topic if they can view all of the
     /// tournament's topics, if a round of this tournament has played it, if a round has played it in any tournament
-    /// they take part in, or if they own it. Otherwise its title and author count are left out. Its topic id stays, so
-    /// a topic seen played in another tournament can be recognised.
+    /// they take part in, or if they own or co-author it. Otherwise its title and author count are left out. Its topic
+    /// id stays, so a topic seen played in another tournament can be recognised.
     /// </summary>
     public static async Task<List<TournamentTopicListItemResponse>> ToListItemsAsync(
         this IQueryable<TournamentTopic> tournamentTopics,
@@ -27,7 +27,8 @@ internal static class TournamentTopicListItems
                 ParticipantUsername = tt.TournamentParticipant!.ApplicationUser!.UserName ?? string.Empty,
                 IsPlayedInTournament = tt.Topic!.Rounds.Any(r => r.Match!.TournamentId == tt.TournamentId),
                 IsSeenPlayed = tt.Topic.Rounds.Any(r => r.Match!.Tournament!.TournamentParticipants.Any(tp => tp.ApplicationUserId == currentUserId)),
-                IsOwner = tt.Topic.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner),
+                // Matches who may open the topic from Topics, so a co-author isn't kept from what they can read there
+                IsTopicAuthor = tt.Topic.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId),
                 tt.Topic.Title,
                 AuthorCount = tt.Topic.TopicAuthors.Count,
             })
@@ -35,7 +36,7 @@ internal static class TournamentTopicListItems
 
         return [.. rows.Select(row =>
         {
-            bool canView = canViewAllTopics || row.IsPlayedInTournament || row.IsSeenPlayed || row.IsOwner;
+            bool canView = canViewAllTopics || row.IsPlayedInTournament || row.IsSeenPlayed || row.IsTopicAuthor;
             return new TournamentTopicListItemResponse
             {
                 Id = row.Id,

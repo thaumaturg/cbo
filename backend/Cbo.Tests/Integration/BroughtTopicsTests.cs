@@ -125,7 +125,7 @@ public class BroughtTopicsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_player_who_co_authored_a_topic_they_dont_own_cant_see_it_before_it_is_played()
+    public async Task A_player_who_co_authored_a_topic_they_dont_own_can_see_it_before_it_is_played()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
         string player = (await tournament.PlayersAsync())[0].Username;
@@ -134,8 +134,10 @@ public class BroughtTopicsTests(ApiFactory api)
 
         List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
 
-        Assert.All(topics, tt => Assert.False(tt.CanView));
-        await TestTournament.FailedWith(HttpStatusCode.Forbidden, await OpenAsync(tournament.Player, tournament, topicId));
+        TournamentTopicListItemResponse seen = Assert.Single(topics, tt => tt.CanView);
+        Assert.Equal(topicId, seen.TopicId);
+        Assert.NotNull(seen.TopicTitle);
+        await TestTournament.Succeeded(await OpenAsync(tournament.Player, tournament, topicId));
     }
 
     [Fact]
