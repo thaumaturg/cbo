@@ -4473,6 +4473,7 @@
         "required": [
           "id",
           "priorityIndex",
+          "topicId",
           "tournamentParticipantId",
           "participantUsername",
           "isPlayedInTournament",
@@ -4493,10 +4494,7 @@
             "format": "int32"
           },
           "topicId": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "format": "uuid"
           },
           "tournamentParticipantId": {

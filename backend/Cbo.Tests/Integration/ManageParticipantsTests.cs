@@ -81,7 +81,7 @@ public class ManageParticipantsTests(ApiFactory api)
         ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
         TournamentTopicListItemResponse organizerTopic = (await AllTopicsAsync(tournament)).First(tt => tt.TournamentParticipantId == organizer.Id);
         MatchResponse match = (await tournament.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
-        await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, organizerTopic.TopicId!.Value));
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, organizerTopic.TopicId));
 
         HttpResponseMessage response = await tournament.RemoveParticipantAsync(organizer.Id);
 

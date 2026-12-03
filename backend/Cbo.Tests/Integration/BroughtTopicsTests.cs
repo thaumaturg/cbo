@@ -37,7 +37,6 @@ public class BroughtTopicsTests(ApiFactory api)
         Assert.All(topics.Where(tt => tt.TopicId != playedTopicId), tt =>
         {
             Assert.False(tt.IsPlayedInTournament);
-            Assert.Null(tt.TopicId);
             Assert.Null(tt.TopicTitle);
             Assert.Null(tt.AuthorCount);
             Assert.NotEmpty(tt.ParticipantUsername);
@@ -96,8 +95,7 @@ public class BroughtTopicsTests(ApiFactory api)
 
         List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
 
-        TournamentTopicListItemResponse played = Assert.Single(
-            topics, tt => tt.ParticipantUsername == organizer && tt.PriorityIndex == TestTournament.StaffTopicCount);
+        TournamentTopicListItemResponse played = Assert.Single(topics, tt => tt.TopicId == playedTopicId);
         Assert.False(played.IsPlayedInTournament);
         Assert.False(played.CanView);
         Assert.Null(played.TopicTitle);
