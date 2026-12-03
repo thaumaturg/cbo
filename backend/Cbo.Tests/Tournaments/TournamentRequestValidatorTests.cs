@@ -115,16 +115,6 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         Validate(ValidTournament with { Format = format }).ShouldNotHaveAnyValidationErrors();
     }
 
-    // Format 14 has a qualification table but no playoff bracket yet
-    [Fact]
-    public void Format_14_fails_on_format_and_lists_the_selectable_formats()
-    {
-        Validate(ValidTournament with { Format = TournamentFormat.Fourteen })
-            .ShouldHaveValidationErrorFor("format")
-            .WithErrorMessage(FormatMessage)
-            .Only();
-    }
-
     [Fact]
     public void An_undefined_format_fails_on_format_and_lists_the_selectable_formats()
     {
@@ -288,7 +278,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         TestValidationResult<TRequest> result = Validate(new TournamentData(
             Title: "",
             Description: new string('d', Limits.Tournaments.DescriptionLengthMax + 1),
-            Format: TournamentFormat.Fourteen,
+            Format: (TournamentFormat)99,
             TopicsPerParticipantMax: 3,
             TopicsPerParticipantMin: -1));
 

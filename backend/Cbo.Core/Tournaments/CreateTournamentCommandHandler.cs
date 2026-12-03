@@ -32,6 +32,7 @@ public sealed class CreateTournamentCommandHandler(
             Description = command.Description,
             CurrentStage = TournamentStage.Preparations,
             Format = settings.Format,
+            QualificationLayout = settings.Format.PresetLayout().ToQualificationLayout(),
             TopicsPerParticipantMax = settings.TopicsPerParticipantMax,
             TopicsPerParticipantMin = settings.TopicsPerParticipantMin,
         };

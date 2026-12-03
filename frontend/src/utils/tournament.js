@@ -34,7 +34,6 @@ export const rollBackWipes = (stage) => ROLL_BACK_WIPES[stage] ?? "";
 const FORMAT_LABELS = {
   TwelveShort: "12 players · Short",
   TwelveLong: "12 players · Long",
-  Fourteen: "14 players",
 };
 
 /**

@@ -105,20 +105,6 @@ public class StartPlayoffTests(ApiFactory api)
         await TestTournament.FailedWith(HttpStatusCode.Forbidden, response);
     }
 
-    [Fact]
-    public async Task A_format_without_a_playoff_bracket_cant_start_the_playoff()
-    {
-        string[] fourteen = [.. Enumerable.Range(1, 14).Select(seed => $"S{seed}")];
-        TestTournament tournament = await TestTournament.CreateAsync(api, fourteen, TournamentFormat.Fourteen);
-        await tournament.StartQualificationsAsync();
-        await tournament.PlayQualificationsAsync();
-
-        HttpResponseMessage response = await tournament.ChangeStageAsync(TournamentStage.Playoff);
-
-        string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, response);
-        Assert.Contains("bracket", detail);
-    }
-
     private static Dictionary<string, string?> SourceLabels(MatchResponse match) =>
         match.MatchParticipants.ToDictionary(TestTournament.NameOf, p => p.SourceLabel);
 }

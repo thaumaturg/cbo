@@ -33,6 +33,7 @@ public sealed class UpdateTournamentCommandHandler(
         tournament.Title = command.Title;
         tournament.Description = command.Description;
         tournament.Format = settings.Format;
+        tournament.QualificationLayout = settings.Format.PresetLayout().ToQualificationLayout();
         tournament.TopicsPerParticipantMax = settings.TopicsPerParticipantMax;
         tournament.TopicsPerParticipantMin = settings.TopicsPerParticipantMin;
 
