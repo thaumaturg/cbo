@@ -11,9 +11,9 @@ namespace Cbo.Core.Participants;
 internal static class ParticipantRules
 {
     /// <summary>
-    /// A participant of this role can be added or removed at this stage: anyone during Preparations, then only
-    /// Organizers and Guests until the tournament has Ended. Players are fixed once the matches exist. Null when they
-    /// can.
+    /// A participant of this role can be added or removed, or given this role or another one, at this stage: anyone
+    /// during Preparations, then only Organizers and Guests until the tournament has Ended. Players are fixed once
+    /// the matches exist. Null when they can.
     /// </summary>
     public static Failure? CheckCanChange(TournamentStage stage, TournamentParticipantRole role) =>
         stage switch

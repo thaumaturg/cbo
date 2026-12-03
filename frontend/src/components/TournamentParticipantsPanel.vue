@@ -25,7 +25,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  // Only Organizers and Guests can be added and removed: the tournament has started
+  // Only Organizers and Guests can be added, removed or switched between the two: the tournament has started
   staffOnly: {
     type: Boolean,
     default: false,
@@ -379,10 +379,10 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column header="Role">
             <template #body="{ data }">
               <Select
-                v-if="canManagePlayers && data.role !== 'Creator'"
+                v-if="!readOnly && data.role !== 'Creator'"
                 :key="`${data.id}-${roleSelectsVersion}`"
                 :modelValue="data.role"
-                :options="roleOptions"
+                :options="assignableRoleOptions"
                 optionLabel="label"
                 optionValue="value"
                 :aria-label="`Role of ${data.username}`"

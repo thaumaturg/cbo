@@ -9,7 +9,8 @@ namespace Cbo.Core.Participants;
 
 /// <summary>
 /// Changes a participant's role. A new player gets the next seed; a player who leaves the role loses their seed and
-/// the remaining players are renumbered.
+/// the remaining players are renumbered. Once the tournament has started, only an Organizer or Guest can change, and
+/// only to the other of the two.
 /// </summary>
 public sealed class UpdateParticipantCommandHandler(
     CboDbContext dbContext,
@@ -34,8 +35,10 @@ public sealed class UpdateParticipantCommandHandler(
         if (participant.Role == TournamentParticipantRole.Creator)
             return Failure.Invalid("The tournament's creator can't be given another role.");
 
-        if (access.Value.CurrentStage != TournamentStage.Preparations)
-            return ParticipantFailures.Locked();
+        TournamentStage stage = access.Value.CurrentStage;
+        Failure? stageFailure = ParticipantRules.CheckCanChange(stage, participant.Role) ?? ParticipantRules.CheckCanChange(stage, command.Role);
+        if (stageFailure is not null)
+            return stageFailure;
 
         bool becomesPlayer = command.Role == TournamentParticipantRole.Player && participant.Role != TournamentParticipantRole.Player;
         bool leavesPlayerRole = command.Role != TournamentParticipantRole.Player && participant.Role == TournamentParticipantRole.Player;

@@ -39,7 +39,7 @@ public class ManageParticipantsTests(ApiFactory api)
         HttpResponseMessage response = await tournament.AddParticipantAsync(username, TournamentParticipantRole.Player);
 
         Assert.Equal(
-            "Players can only be added or removed during the Preparations stage.",
+            "Players can only be added or removed, and roles can only change to or from Player, during the Preparations stage.",
             await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
     }
 
@@ -100,7 +100,54 @@ public class ManageParticipantsTests(ApiFactory api)
         HttpResponseMessage response = await tournament.RemoveParticipantAsync(player.Id);
 
         Assert.Equal(
-            "Players can only be added or removed during the Preparations stage.",
+            "Players can only be added or removed, and roles can only change to or from Player, during the Preparations stage.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+    }
+
+    [Fact]
+    public async Task An_organizer_and_a_guest_can_swap_roles_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        string username = (await TestTournament.CreateAccountsAsync(api, "guest", 1)).Single();
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(username, TournamentParticipantRole.Guest));
+        await tournament.StartQualificationsAsync();
+        List<ParticipantResponse> participants = await tournament.ParticipantsAsync();
+        ParticipantResponse organizer = participants.Single(p => p.Role == TournamentParticipantRole.Organizer);
+        ParticipantResponse guest = participants.Single(p => p.Username == username);
+
+        await TestTournament.Succeeded(await tournament.ChangeRoleAsync(organizer.Id, TournamentParticipantRole.Guest));
+        await TestTournament.Succeeded(await tournament.ChangeRoleAsync(guest.Id, TournamentParticipantRole.Organizer));
+
+        participants = await tournament.ParticipantsAsync();
+        Assert.Equal(TournamentParticipantRole.Guest, participants.Single(p => p.Id == organizer.Id).Role);
+        Assert.Equal(TournamentParticipantRole.Organizer, participants.Single(p => p.Id == guest.Id).Role);
+    }
+
+    [Fact]
+    public async Task Nobody_can_become_a_player_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
+
+        HttpResponseMessage response = await tournament.ChangeRoleAsync(organizer.Id, TournamentParticipantRole.Player);
+
+        Assert.Equal(
+            "Players can only be added or removed, and roles can only change to or from Player, during the Preparations stage.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+    }
+
+    [Fact]
+    public async Task A_player_cant_change_role_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        ParticipantResponse player = (await tournament.PlayersAsync())[0];
+
+        HttpResponseMessage response = await tournament.ChangeRoleAsync(player.Id, TournamentParticipantRole.Guest);
+
+        Assert.Equal(
+            "Players can only be added or removed, and roles can only change to or from Player, during the Preparations stage.",
             await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
     }
 

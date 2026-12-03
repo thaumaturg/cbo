@@ -20,11 +20,8 @@ internal static class ParticipantFailures
     public static Failure NotFound() =>
         Failure.NotFound("Participant not found in this tournament.");
 
-    public static Failure Locked() =>
-        Failure.Conflict("Participants can only be changed during the Preparations stage.");
-
     public static Failure PlayersLocked() =>
-        Failure.Conflict("Players can only be added or removed during the Preparations stage.");
+        Failure.Conflict("Players can only be added or removed, and roles can only change to or from Player, during the Preparations stage.");
 
     public static Failure Ended() =>
         Failure.Conflict("Participants can't be changed once the tournament has ended.");
