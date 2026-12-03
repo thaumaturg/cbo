@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -65,8 +66,38 @@ public class DomainLimitsExportTests
             ["limits"] = limits,
             ["paging"] = ReadConstAndReadonlyFields(typeof(PagingDefaults)),
             ["playoffBrackets"] = PlayoffBrackets(),
+            ["qualificationLayoutPresets"] = QualificationLayoutPresetsBySize(),
             ["tournamentDefaults"] = ReadConstAndReadonlyFields(typeof(TournamentDefaults)),
+            ["tournamentFormatSizes"] = TournamentFormatSizes(),
         };
+    }
+
+    /// <summary>How many players a tournament of each format has.</summary>
+    private static SortedDictionary<string, object> TournamentFormatSizes()
+    {
+        var sizes = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        foreach (TournamentFormat format in Enum.GetValues<TournamentFormat>())
+            sizes[format.ToString()] = format.TournamentSize();
+
+        return sizes;
+    }
+
+    /// <summary>Each tournament size's preset layouts, in the order they are offered, with 1-based seeds.</summary>
+    private static SortedDictionary<string, object> QualificationLayoutPresetsBySize()
+    {
+        var presets = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        foreach ((int size, ImmutableArray<PresetLayout> sizePresets) in QualificationLayoutPresets.BySize)
+        {
+            presets[size.ToString(CultureInfo.InvariantCulture)] = sizePresets
+                .Select(preset => new SortedDictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["matches"] = preset.Matches,
+                    ["name"] = preset.Name,
+                })
+                .ToList();
+        }
+
+        return presets;
     }
 
     /// <summary>
