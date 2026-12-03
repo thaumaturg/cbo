@@ -458,7 +458,8 @@ onMounted(async () => {
             <TournamentTopicsPanel :tournament="tournament" :read-only="topicsReadOnly" />
           </TabPanel>
           <TabPanel value="brought-topics">
-            <TournamentBroughtTopicsPanel :tournament="tournament" />
+            <!-- Mounted only while open, so it reloads each time and shows topics played since -->
+            <TournamentBroughtTopicsPanel v-if="managementTab === 'brought-topics'" :tournament="tournament" />
           </TabPanel>
           <TabPanel value="settings">
             <TournamentStagePanel :tournament="tournament" @rolled-back="handleRolledBack" />

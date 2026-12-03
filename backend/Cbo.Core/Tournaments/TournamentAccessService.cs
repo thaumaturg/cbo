@@ -83,8 +83,7 @@ public class TournamentAccessService(
         if (tournament is null)
             return Failure.NotFound("Tournament not found.");
 
-        AuthorizationResult authResult = await _authorizationService.AuthorizeAsync(_currentUserService.GetRequiredCurrentUser(), tournament, operation);
-        if (!authResult.Succeeded)
+        if (!await HasAccessAsync(tournament, operation))
             return Failure.Forbidden(forbiddenMessage);
 
         return tournament;

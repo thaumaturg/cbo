@@ -51,7 +51,7 @@ const backRoute = computed(() =>
 // The topic as last loaded or saved; null on /topics/new
 const topic = ref(null);
 
-// A played topic can't be changed or deleted, so every control reads this one flag
+// A played topic can't be changed or deleted, nor can a tournament topic here, so every control reads this one flag
 const readOnly = computed(() => isTournamentTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
 
 const pageTitle = computed(() => {

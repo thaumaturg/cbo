@@ -37,6 +37,7 @@ public class BroughtTopicsTests(ApiFactory api)
         Assert.All(topics.Where(tt => tt.TopicId != playedTopicId), tt =>
         {
             Assert.False(tt.IsPlayedInTournament);
+            Assert.Null(tt.TopicId);
             Assert.Null(tt.TopicTitle);
             Assert.Null(tt.AuthorCount);
             Assert.NotEmpty(tt.ParticipantUsername);
@@ -95,10 +96,25 @@ public class BroughtTopicsTests(ApiFactory api)
 
         List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
 
-        TournamentTopicListItemResponse played = Assert.Single(topics, tt => tt.TopicId == playedTopicId);
+        TournamentTopicListItemResponse played = Assert.Single(
+            topics, tt => tt.ParticipantUsername == organizer && tt.PriorityIndex == TestTournament.StaffTopicCount);
         Assert.False(played.IsPlayedInTournament);
         Assert.False(played.CanView);
         Assert.Null(played.TopicTitle);
+    }
+
+    [Fact]
+    public async Task A_player_who_co_authored_a_topic_they_dont_own_cant_see_it_before_it_is_played()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        string player = (await tournament.PlayersAsync())[0].Username;
+        (Guid topicId, _) = tournament.TakeUnplayedTopic();
+        await TestTournament.AddCoAuthorAsync(api, player, topicId);
+
+        List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
+
+        Assert.All(topics, tt => Assert.False(tt.CanView));
+        await TestTournament.FailedWith(HttpStatusCode.Forbidden, await OpenAsync(tournament.Player, tournament, topicId));
     }
 
     [Fact]

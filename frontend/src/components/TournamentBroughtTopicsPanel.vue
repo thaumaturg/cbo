@@ -39,7 +39,8 @@ const shownRows = computed(() =>
   isFiltered.value ? rows.value.filter((row) => selectedUsernames.value.includes(row.participantUsername)) : rows.value,
 );
 
-// The owner edits their topic on its own page; anyone else views it through the tournament
+// Only a topic's owner can bring it, so the one who brought it edits it on its own page; anyone else views it
+// through the tournament
 const topicRoute = (row) =>
   sameUsername(row.participantUsername, authStore.userName)
     ? { name: "topic-edit", params: { id: row.topicId } }
@@ -78,8 +79,8 @@ watch(() => [props.tournament.id, props.tournament.currentStage], load, { immedi
       <MultiSelect
         v-model="selectedUsernames"
         :options="usernameOptions"
-        placeholder="All authors"
-        aria-label="Author"
+        placeholder="All participants"
+        aria-label="Brought by"
         filter
         showClear
         class="w-64"

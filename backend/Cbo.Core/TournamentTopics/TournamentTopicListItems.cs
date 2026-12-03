@@ -7,8 +7,8 @@ internal static class TournamentTopicListItems
 {
     /// <summary>
     /// Lists the tournament topics in the order given. The current user can view a topic if they can view all of the
-    /// tournament's topics, if a round of this tournament has played it, or if they own or wrote it. Otherwise its
-    /// title and author count are left out.
+    /// tournament's topics, if a round of this tournament has played it, or if they own it. Otherwise its topic id,
+    /// title and author count are left out, since the id would tell a topic seen in another tournament.
     /// </summary>
     public static async Task<List<TournamentTopicListItemResponse>> ToListItemsAsync(
         this IQueryable<TournamentTopic> tournamentTopics,
@@ -25,7 +25,7 @@ internal static class TournamentTopicListItems
                 tt.TournamentParticipantId,
                 ParticipantUsername = tt.TournamentParticipant!.ApplicationUser!.UserName ?? string.Empty,
                 IsPlayedInTournament = tt.Topic!.Rounds.Any(r => r.Match!.TournamentId == tt.TournamentId),
-                IsOwnerOrAuthor = tt.Topic.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId),
+                IsOwner = tt.Topic.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner),
                 tt.Topic.Title,
                 AuthorCount = tt.Topic.TopicAuthors.Count,
             })
@@ -33,12 +33,12 @@ internal static class TournamentTopicListItems
 
         return [.. rows.Select(row =>
         {
-            bool canView = canViewAllTopics || row.IsPlayedInTournament || row.IsOwnerOrAuthor;
+            bool canView = canViewAllTopics || row.IsPlayedInTournament || row.IsOwner;
             return new TournamentTopicListItemResponse
             {
                 Id = row.Id,
                 PriorityIndex = row.PriorityIndex,
-                TopicId = row.TopicId,
+                TopicId = canView ? row.TopicId : null,
                 TournamentParticipantId = row.TournamentParticipantId,
                 ParticipantUsername = row.ParticipantUsername,
                 IsPlayedInTournament = row.IsPlayedInTournament,

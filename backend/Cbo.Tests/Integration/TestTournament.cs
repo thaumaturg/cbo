@@ -310,6 +310,17 @@ internal sealed class TestTournament
         return topic.Id;
     }
 
+    /// <summary>Makes the account with this username a co-author of the topic, set up in the database.</summary>
+    public static async Task AddCoAuthorAsync(ApiFactory api, string username, Guid topicId)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        ApplicationUser coAuthor = dbContext.Users.Single(u => u.UserName == username);
+
+        dbContext.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = coAuthor.Id, TopicId = topicId, IsOwner = false, IsAuthor = true });
+        await dbContext.SaveChangesAsync();
+    }
+
     /// <summary>
     /// Has the participant with this username bring this existing topic at this priority, set up in the database
     /// without checking that they own it.

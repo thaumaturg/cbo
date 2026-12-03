@@ -15,7 +15,7 @@ public sealed class GetTournamentTopicQueryHandler(
     ICurrentUserService currentUserService) : IQueryHandler<GetTournamentTopicQuery, TopicResponse>
 {
     private const string ReadForbiddenMessage = "You don't have permission to view this tournament.";
-    private const string ViewTopicForbiddenMessage = "You can only view this topic once it has been played in this tournament.";
+    private const string ViewTopicForbiddenMessage = "This topic can't be viewed until it's played in this tournament.";
     private const string NotFoundMessage = "Topic is not part of this tournament.";
 
     private readonly CboDbContext _dbContext = dbContext;
