@@ -66,7 +66,7 @@ public class QualificationTablesTests
             group => Assert.Equal(matchesPerPlayer, group.Count()));
     }
 
-    // Copied from docs/specs/playoff.md (A1), where seeds are 1-based
+    // Seeds are 1-based here
     [Fact]
     public void The_12_short_table_matches_the_spec()
     {
@@ -86,7 +86,7 @@ public class QualificationTablesTests
         AssertTableMatchesSpec(spec, MatchGenerationService.s_qualificationTables[TournamentFormat.TwelveShort]);
     }
 
-    // Copied from docs/specs/playoff.md (A1), where seeds are 1-based
+    // Seeds are 1-based here
     [Fact]
     public void The_12_long_table_matches_the_spec()
     {
