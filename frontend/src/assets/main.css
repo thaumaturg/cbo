@@ -15,6 +15,11 @@ body {
     sans-serif;
 }
 
+/* Toast details keep their line breaks, so a list of problems shows one per line */
+.p-toast-detail {
+  white-space: pre-line;
+}
+
 /* Final place tags (see `outcomeTagClass`): medal colors for the top three, violet for 4th */
 .p-tag.place-tag-gold {
   background: linear-gradient(135deg, #fde68a, #f59e0b);
