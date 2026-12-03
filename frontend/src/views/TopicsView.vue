@@ -27,6 +27,7 @@ const defaults = {
   search: undefined,
   played: undefined,
   isAuthor: undefined,
+  isOwner: undefined,
 };
 
 const parse = (query) => ({
@@ -36,6 +37,7 @@ const parse = (query) => ({
   search: parseText(query.search),
   played: parseBoolean(query.played),
   isAuthor: parseBoolean(query.isAuthor),
+  isOwner: parseBoolean(query.isOwner),
 });
 
 const playedOptions = [
@@ -46,11 +48,15 @@ const isAuthorOptions = [
   { label: "I'm an author: yes", value: true },
   { label: "I'm an author: no", value: false },
 ];
+const isOwnerOptions = [
+  { label: "I'm the owner", value: true },
+  { label: "I'm not the owner", value: false },
+];
 
 const listQuery = useListQuery({
   parse,
   defaults,
-  filterKeys: ["search", "played", "isAuthor"],
+  filterKeys: ["search", "played", "isAuthor", "isOwner"],
 });
 const { params, update, isFiltered } = listQuery;
 const {
@@ -70,6 +76,10 @@ const handlePlayedChange = (played) => {
 
 const handleIsAuthorChange = (isAuthor) => {
   update({ isAuthor: isAuthor ?? undefined }, { resetPage: true });
+};
+
+const handleIsOwnerChange = (isOwner) => {
+  update({ isOwner: isOwner ?? undefined }, { resetPage: true });
 };
 </script>
 
@@ -124,6 +134,17 @@ const handleIsAuthorChange = (isAuthor) => {
         class="w-56"
         @update:modelValue="handleIsAuthorChange"
       />
+      <Select
+        :modelValue="params.isOwner"
+        :options="isOwnerOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All topics"
+        aria-label="Owner"
+        showClear
+        class="w-52"
+        @update:modelValue="handleIsOwnerChange"
+      />
       <Button
         icon="pi pi-filter-slash"
         label="Clear filters"
@@ -139,6 +160,7 @@ const handleIsAuthorChange = (isAuthor) => {
       :loading="isLoading"
       :paging="paging"
       :filtered="isFiltered"
+      :columns="['owner', 'questionCount', 'authorCount', 'isAuthor', 'isPlayed']"
       @page="handlePage"
       @sort="handleSort"
     />

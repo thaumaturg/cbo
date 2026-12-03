@@ -8,6 +8,8 @@ public record TopicListItemResponse
     public required int QuestionCount { get; set; }
     public required int AuthorCount { get; set; }
     public required bool IsAuthor { get; set; }
+    public required bool IsOwner { get; set; }
+    public required string OwnerUsername { get; set; }
     public required bool IsPlayed { get; set; }
     public required DateTime CreatedAt { get; set; }
 }

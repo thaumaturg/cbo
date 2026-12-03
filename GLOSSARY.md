@@ -180,7 +180,7 @@ An account credited with writing a topic's questions. The owner is an author onl
 _Avoid_: Co-owner, contributor
 
 **Co-author**:
-An author of a topic who isn't its owner. The owner decides who the co-authors are.
+An author of a topic who isn't its owner. The owner decides who the co-authors are. A co-author sees the topic among their topics and can view it, but not change or delete it.
 _Avoid_: Contributor
 
 **Played**:

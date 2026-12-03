@@ -16,11 +16,12 @@ public class TopicListFilterTests
         string? sort = null,
         string? search = null,
         bool? played = null,
-        bool? isAuthor = null) =>
-        new(PagingDefaults.FirstPage, PagingDefaults.DefaultPageSize, sort, search, played, isAuthor);
+        bool? isAuthor = null,
+        bool? isOwner = null) =>
+        new(PagingDefaults.FirstPage, PagingDefaults.DefaultPageSize, sort, search, played, isAuthor, isOwner);
 
     private static GetTopicsQuery EveryFilterSet(string? sort = null) =>
-        Query(sort, search: "50%_off\\", played: false, isAuthor: true);
+        Query(sort, search: "50%_off\\", played: false, isAuthor: true, isOwner: true);
 
     // Builds the SQL of the items query the way ToPageAsync runs it, without opening a connection
     private static string ItemsSql(GetTopicsQuery query)
@@ -61,13 +62,31 @@ public class TopicListFilterTests
     }
 
     [Fact]
-    public void Only_topics_the_current_user_owns_are_listed()
+    public void Topics_the_current_user_owns_or_co_authors_are_listed()
     {
         string sql = FilterSql(Query());
 
-        Assert.Contains(".is_owner", sql);
+        Assert.Matches(@"EXISTS \(\s+SELECT 1\s+FROM topic_authors", sql);
+        Assert.DoesNotContain(".is_owner", sql);
         Assert.DoesNotContain("rounds", sql);
         Assert.DoesNotContain(".is_author", sql);
+    }
+
+    [Fact]
+    public void The_is_owner_filter_keeps_topics_the_current_user_owns()
+    {
+        string sql = FilterSql(Query(isOwner: true));
+
+        Assert.Matches(@"EXISTS \(\s+SELECT 1\s+FROM topic_authors AS \w+\s+WHERE [^)]*\.is_owner\)", sql);
+        Assert.DoesNotMatch(@"NOT EXISTS \(\s+SELECT 1\s+FROM topic_authors", sql);
+    }
+
+    [Fact]
+    public void The_not_owner_filter_keeps_topics_the_current_user_does_not_own()
+    {
+        string sql = FilterSql(Query(isOwner: false));
+
+        Assert.Matches(@"NOT EXISTS \(\s+SELECT 1\s+FROM topic_authors AS \w+\s+WHERE [^)]*\.is_owner\)", sql);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ import { apiFailure } from "@/utils/error.js";
 
 export const topicService = {
   /**
-   * Get one page of the topics the current user owns
+   * Get one page of the topics the current user owns or co-authors
    * @param {Object} [params] - List params, named as in the API (see `useListQuery`)
    * @param {number} [params.page] - Page number, from `PAGING.firstPage`
    * @param {number} [params.pageSize] - Rows per page, from 1 to `PAGING.maxPageSize`
@@ -11,10 +11,11 @@ export const topicService = {
    * @param {string} [params.search] - Text the title contains
    * @param {boolean} [params.played] - Whether the topic has been played
    * @param {boolean} [params.isAuthor] - Whether the current user is an author of the topic
+   * @param {boolean} [params.isOwner] - Whether the current user owns the topic, rather than co-authors it
    * @param {Object} [options] - Request options
    * @param {AbortSignal} [options.signal] - Cancels the request
    * @returns {Promise} - API response with a page: `{ items, page, pageSize, totalCount }`, where each item is
-   *   `{ id, title, questionCount, authorCount, isAuthor, isPlayed, createdAt }`
+   *   `{ id, title, questionCount, authorCount, isAuthor, isOwner, ownerUsername, isPlayed, createdAt }`
    */
   async getTopics(params = {}, { signal } = {}) {
     try {

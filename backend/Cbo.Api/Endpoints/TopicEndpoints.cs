@@ -76,7 +76,8 @@ public static class TopicEndpoints
             getTopicsRequest.Sort,
             getTopicsRequest.Search,
             getTopicsRequest.Played,
-            getTopicsRequest.IsAuthor);
+            getTopicsRequest.IsAuthor,
+            getTopicsRequest.IsOwner);
 
         Result<PageResponse<TopicListItemResponse>> result = await getTopics.HandleAsync(query, cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Failure.ToProblem();

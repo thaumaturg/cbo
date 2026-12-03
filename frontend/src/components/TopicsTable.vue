@@ -174,6 +174,12 @@ const handleSort = (event) => {
         </RouterLink>
       </template>
     </Column>
+    <Column v-if="showsColumn('owner')" header="Owner">
+      <template #body="{ data }">
+        <Tag v-if="data.isOwner" value="Me" severity="contrast" />
+        <span v-else>{{ data.ownerUsername }}</span>
+      </template>
+    </Column>
     <Column v-if="showsColumn('questionCount')" header="Questions" :sortable="isPaged" sortField="questionCount">
       <template #body="{ data }">{{ data.questionCount }}</template>
     </Column>

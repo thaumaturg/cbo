@@ -415,6 +415,13 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "isOwner",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -4273,6 +4280,8 @@
           "questionCount",
           "authorCount",
           "isAuthor",
+          "isOwner",
+          "ownerUsername",
           "isPlayed",
           "createdAt"
         ],
@@ -4303,6 +4312,12 @@
           },
           "isAuthor": {
             "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          },
+          "ownerUsername": {
+            "type": "string"
           },
           "isPlayed": {
             "type": "boolean"
@@ -4338,6 +4353,9 @@
             "type": "boolean"
           },
           "isAuthor": {
+            "type": "boolean"
+          },
+          "isOwner": {
             "type": "boolean"
           },
           "questions": {

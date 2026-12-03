@@ -4,8 +4,9 @@ using Cbo.Core.Paging;
 namespace Cbo.Core.Topics;
 
 /// <summary>
-/// One page of the topics the current user owns.
-/// A null <paramref name="Search"/>, <paramref name="Played"/> or <paramref name="IsAuthor"/> means no filter.
+/// One page of the topics the current user owns or co-authors.
+/// A null <paramref name="Search"/>, <paramref name="Played"/>, <paramref name="IsAuthor"/> or <paramref name="IsOwner"/>
+/// means no filter.
 /// </summary>
 public sealed record GetTopicsQuery(
     int Page,
@@ -13,4 +14,5 @@ public sealed record GetTopicsQuery(
     string? Sort,
     string? Search,
     bool? Played,
-    bool? IsAuthor) : IQuery<PageResponse<TopicListItemResponse>>;
+    bool? IsAuthor,
+    bool? IsOwner) : IQuery<PageResponse<TopicListItemResponse>>;

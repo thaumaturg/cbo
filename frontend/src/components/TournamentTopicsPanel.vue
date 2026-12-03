@@ -78,7 +78,7 @@ const load = async () => {
     // Loads one page of owned topics at the server's maximum page size, and suggests only those (ADR-0008)
     const [myResult, ownedResult] = await Promise.all([
       tournamentTopicsService.getMyTopics(props.tournament.id),
-      topicService.getTopics({ pageSize: PAGING.maxPageSize }),
+      topicService.getTopics({ pageSize: PAGING.maxPageSize, isOwner: true }),
     ]);
     const failed = [myResult, ownedResult].find((result) => !result.success);
     if (failed) {

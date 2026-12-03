@@ -18,13 +18,13 @@ public static class TopicListFilter
         .Add("questionCount", t => t.Questions.Count)
         .Add("createdAt", t => t.CreatedAt);
 
-    /// <summary>Limits the topics to those the current user owns, then applies the query's filters.</summary>
+    /// <summary>Limits the topics to those the current user owns or co-authors, then applies the query's filters.</summary>
     public static IQueryable<Topic> Apply(IQueryable<Topic> topics, GetTopicsQuery query, Guid currentUserId)
     {
         ArgumentNullException.ThrowIfNull(topics);
         ArgumentNullException.ThrowIfNull(query);
 
-        IQueryable<Topic> filtered = topics.Where(t => t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner));
+        IQueryable<Topic> filtered = topics.Where(t => t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId));
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
@@ -43,6 +43,13 @@ public static class TopicListFilter
         {
             true => filtered.Where(t => t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsAuthor)),
             false => filtered.Where(t => !t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsAuthor)),
+            null => filtered,
+        };
+
+        filtered = query.IsOwner switch
+        {
+            true => filtered.Where(t => t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner)),
+            false => filtered.Where(t => !t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner)),
             null => filtered,
         };
 

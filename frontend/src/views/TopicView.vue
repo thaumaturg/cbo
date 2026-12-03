@@ -54,8 +54,13 @@ const backRoute = computed(() => {
 // The topic as last loaded or saved; null on /topics/new
 const topic = ref(null);
 
-// A played topic can't be changed or deleted, nor can a tournament topic here, so every control reads this one flag
-const readOnly = computed(() => isTournamentTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
+// A topic the current user co-authors but doesn't own: only its owner may change it
+const isCoAuthoredTopic = computed(() => !isTournamentTopic.value && !!topic.value && !topic.value.isOwner);
+// Someone else's topic, so the authorship checkbox and Delete aren't the current user's to use
+const isOthersTopic = computed(() => isTournamentTopic.value || isCoAuthoredTopic.value);
+
+// A played topic can't be changed or deleted, nor can someone else's topic, so every control reads this one flag
+const readOnly = computed(() => isOthersTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
 
 const pageTitle = computed(() => {
   if (readOnly.value) return "View Topic";
@@ -113,10 +118,8 @@ const canAddCoAuthor = computed(() => coAuthors.value.length < LIMITS.topics.coA
 const ownerAuthor = computed(() => topic.value?.authors.find((author) => author.isOwner));
 const ownerUsername = computed(() => ownerAuthor.value?.username ?? authStore.userName);
 
-// The form's flag is the current user's, which is the owner's everywhere but on a tournament topic
-const ownerIsAuthor = computed(() =>
-  isTournamentTopic.value ? !!ownerAuthor.value?.isAuthor : formData.value.isAuthor,
-);
+// The form's flag is the current user's, which is the owner's everywhere but on someone else's topic
+const ownerIsAuthor = computed(() => (isOthersTopic.value ? !!ownerAuthor.value?.isAuthor : formData.value.isAuthor));
 
 // Co-authors are listed by username, which is also how the server orders them
 const authorRows = computed(() => [
@@ -540,6 +543,9 @@ const handleDelete = () => {
     <Message v-if="isTournamentTopic && !isLoading" severity="info" class="mb-8">
       You're viewing this topic as part of the tournament, so it can't be changed here.
     </Message>
+    <Message v-else-if="isCoAuthoredTopic && !isLoading" severity="info" class="mb-8">
+      You're a co-author of this topic, so only its owner, {{ ownerUsername }}, can change or delete it.
+    </Message>
     <Message v-else-if="readOnly && !isLoading" severity="info" class="mb-8">
       This topic has been played, so it can't be changed or deleted.
     </Message>
@@ -771,7 +777,7 @@ const handleDelete = () => {
       </div>
 
       <!-- Authorship, kept out of the Topic card since a paste doesn't set it -->
-      <div v-if="!isTournamentTopic" class="flex items-center gap-3 px-6">
+      <div v-if="!isOthersTopic" class="flex items-center gap-3 px-6">
         <Checkbox v-model="formData.isAuthor" inputId="isAuthor" :binary="true" :disabled="inputsDisabled" />
         <label for="isAuthor" class="cursor-pointer text-gray-700 dark:text-gray-300">
           <span class="font-medium">I am the Author</span>
@@ -888,10 +894,7 @@ const handleDelete = () => {
       <!-- Action Buttons -->
       <div class="flex items-center gap-4 pt-4">
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
-        <span
-          v-if="isEditMode && !isTournamentTopic"
-          v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !readOnly }"
-        >
+        <span v-if="isEditMode && !isOthersTopic" v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !readOnly }">
           <Button
             type="button"
             label="Delete Topic"

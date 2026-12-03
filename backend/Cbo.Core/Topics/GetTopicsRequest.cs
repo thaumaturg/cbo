@@ -40,4 +40,7 @@ public record GetTopicsRequest
 
     [FromQuery(Name = "isAuthor")]
     public bool? IsAuthor { get; set; }
+
+    [FromQuery(Name = "isOwner")]
+    public bool? IsOwner { get; set; }
 }

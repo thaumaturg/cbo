@@ -24,8 +24,15 @@ public class TopicAuthorizationHandler(
             .AsNoTracking()
             .FirstOrDefaultAsync(ta => ta.ApplicationUserId == userId && ta.TopicId == resource.Id);
 
-        if (requirement.Name == TopicOperations.Read.Name ||
-            requirement.Name == TopicOperations.Update.Name ||
+        // Every author row may read the topic, so co-authors can view what they're credited with
+        if (requirement.Name == TopicOperations.Read.Name)
+        {
+            if (topicAuthor is not null)
+            {
+                context.Succeed(requirement);
+            }
+        }
+        else if (requirement.Name == TopicOperations.Update.Name ||
             requirement.Name == TopicOperations.Delete.Name)
         {
             if (topicAuthor is not null && topicAuthor.IsOwner)
