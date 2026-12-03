@@ -22,27 +22,25 @@ internal static class TournamentRequestRules
             .MaximumLength(Limits.Tournaments.DescriptionLengthMax)
             .WithMessage($"The description can be at most {Limits.Tournaments.DescriptionLengthMax} characters.");
 
-    /// <summary>
-    /// Also rejects formats that exist but can't be chosen, and unknown names, which the request reads as undefined
-    /// values.
-    /// </summary>
-    public static IRuleBuilderOptions<T, TournamentFormat?> SelectableFormat<T>(this IRuleBuilder<T, TournamentFormat?> rule) =>
+    public static IRuleBuilderOptions<T, int?> SelectableTournamentSize<T>(this IRuleBuilder<T, int?> rule) =>
         rule
-            .Must(format => Limits.Tournaments.SelectableFormats.Contains(format ?? TournamentDefaults.Format))
-            .WithMessage($"The format must be one of: {string.Join(", ", Limits.Tournaments.SelectableFormats)}.");
+            .Must(size => IsSelectable(ResolveTournamentSize(size)))
+            .WithMessage(
+                "The tournament size must be one of: "
+                + $"{string.Join(", ", Limits.Tournaments.SelectableTournamentSizes)}.");
 
     /// <summary>
-    /// Checks only what keeps an oversized layout out, at the size of the format, with the default filled in. The
-    /// rest waits for Start Qualifications.
+    /// Checks only what keeps an oversized layout out, at the requested tournament size with the default filled in.
+    /// The rest waits for Start Qualifications. A size that can't be chosen gives no match cap.
     /// </summary>
     public static IRuleBuilderOptionsConditions<T, int[][]?> QualificationLayout<T>(
-        this IRuleBuilder<T, int[][]?> rule, Func<T, TournamentFormat?> format) =>
+        this IRuleBuilder<T, int[][]?> rule, Func<T, int?> tournamentSize) =>
         rule
             .NotNull().WithMessage("The qualification layout is required.")
             .Custom((layout, context) =>
             {
-                TournamentFormat resolvedFormat = format(context.InstanceToValidate) ?? TournamentDefaults.Format;
-                int? size = Enum.IsDefined(resolvedFormat) ? resolvedFormat.TournamentSize() : null;
+                int resolvedSize = ResolveTournamentSize(tournamentSize(context.InstanceToValidate));
+                int? size = IsSelectable(resolvedSize) ? resolvedSize : null;
 
                 foreach (string problem in QualificationLayoutProblems.OnSave(layout!, size))
                     context.AddFailure(new ValidationFailure(context.PropertyPath, problem));
@@ -67,6 +65,10 @@ internal static class TournamentRequestRules
             .Must((request, max) => ResolveMax(max) >= ResolveMin(topicsPerParticipantMin(request)))
             .WithMessage((request, _) =>
                 $"The maximum number of topics can't be less than the minimum ({ResolveMin(topicsPerParticipantMin(request))}).");
+
+    private static int ResolveTournamentSize(int? size) => size ?? TournamentDefaults.TournamentSize;
+
+    private static bool IsSelectable(int size) => Limits.Tournaments.SelectableTournamentSizes.Contains(size);
 
     private static int ResolveMin(int? min) => min ?? TournamentDefaults.TopicsPerParticipantMin;
 

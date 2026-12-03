@@ -73,7 +73,7 @@ internal sealed class TestTournament
         {
             Title = $"Playoff {suffix}",
             CurrentStage = TournamentStage.Preparations,
-            Format = TournamentFormat.TwelveShort,
+            TournamentSize = 12,
             QualificationLayout = Preset("Short"),
             TopicsPerParticipantMax = StaffTopicCount,
             TopicsPerParticipantMin = 0,

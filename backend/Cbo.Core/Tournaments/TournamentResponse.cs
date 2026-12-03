@@ -11,10 +11,7 @@ public record TournamentResponse
     public required DateTime CreatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? EndedAt { get; set; }
-    public required TournamentFormat Format { get; set; }
-
-    /// <summary>How many players the tournament has, given by its <see cref="Format"/>.</summary>
-    public int TournamentSize => Format.TournamentSize();
+    public required int TournamentSize { get; set; }
 
     /// <summary>The qualification matches, in match order, each listing the 1-based seeds that play in it.</summary>
     public required int[][] QualificationLayout { get; set; }

@@ -26,13 +26,13 @@ public sealed class UpdateTournamentCommandHandler(
             return Failure.Conflict("A tournament can only be edited during the Preparations stage.");
 
         TournamentSettings settings = TournamentSettings.Resolve(
-            command.Format,
+            command.TournamentSize,
             command.TopicsPerParticipantMax,
             command.TopicsPerParticipantMin);
 
         tournament.Title = command.Title;
         tournament.Description = command.Description;
-        tournament.Format = settings.Format;
+        tournament.TournamentSize = settings.TournamentSize;
         tournament.QualificationLayout = command.QualificationLayout;
         tournament.TopicsPerParticipantMax = settings.TopicsPerParticipantMax;
         tournament.TopicsPerParticipantMin = settings.TopicsPerParticipantMin;

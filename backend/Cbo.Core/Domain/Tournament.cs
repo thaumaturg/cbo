@@ -10,7 +10,7 @@ public class Tournament : IAuditable
     public DateTime? UpdatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
     public DateTime? EndedAt { get; set; }
-    public required TournamentFormat Format { get; set; }
+    public required int TournamentSize { get; set; }
 
     /// <summary>
     /// The qualification matches, in match order. Each lists the 1-based seeds that play in it, in seat order.

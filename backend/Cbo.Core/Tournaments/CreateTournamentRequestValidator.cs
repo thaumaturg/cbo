@@ -9,10 +9,10 @@ public sealed class CreateTournamentRequestValidator : RequestValidator<CreateTo
     {
         RuleFor(t => t.Title).TournamentTitle();
         RuleFor(t => t.Description).TournamentDescription();
-        RuleFor(t => t.Format).SelectableFormat();
+        RuleFor(t => t.TournamentSize).SelectableTournamentSize();
         RuleFor(t => t.TopicsPerParticipantMin).TopicsPerParticipantMin();
         RuleFor(t => t.TopicsPerParticipantMax).TopicsPerParticipantMax(t => t.TopicsPerParticipantMin);
-        RuleFor(t => t.QualificationLayout).QualificationLayout(t => t.Format);
+        RuleFor(t => t.QualificationLayout).QualificationLayout(t => t.TournamentSize);
     }
 
     public override string InvalidMessage => TournamentFailures.InvalidMessage;
