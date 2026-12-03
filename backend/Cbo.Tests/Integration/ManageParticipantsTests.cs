@@ -11,6 +11,34 @@ public class ManageParticipantsTests(ApiFactory api)
 {
     private static readonly string[] s_playersBySeed = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"];
 
+    [Theory]
+    [InlineData(TournamentParticipantRole.Organizer)]
+    [InlineData(TournamentParticipantRole.Guest)]
+    public async Task An_organizer_or_guest_can_be_added_once_the_tournament_has_started(TournamentParticipantRole role)
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        string username = (await TestTournament.CreateAccountsAsync(api, "late", 1)).Single();
+
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(username, role));
+
+        Assert.Contains(await tournament.ParticipantsAsync(), p => p.Username == username && p.Role == role);
+    }
+
+    [Fact]
+    public async Task A_player_cant_be_added_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        string username = (await TestTournament.CreateAccountsAsync(api, "late", 1)).Single();
+
+        HttpResponseMessage response = await tournament.AddParticipantAsync(username, TournamentParticipantRole.Player);
+
+        Assert.Equal(
+            "Players can only be added during the Preparations stage.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+    }
+
     [Fact]
     public async Task A_tournament_takes_at_most_five_participants_per_player_of_its_size()
     {

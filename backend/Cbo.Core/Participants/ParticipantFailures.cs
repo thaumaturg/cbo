@@ -23,6 +23,12 @@ internal static class ParticipantFailures
     public static Failure Locked() =>
         Failure.Conflict("Participants can only be changed during the Preparations stage.");
 
+    public static Failure PlayersLocked() =>
+        Failure.Conflict("Players can only be added during the Preparations stage.");
+
+    public static Failure Ended() =>
+        Failure.Conflict("Participants can't be changed once the tournament has ended.");
+
     public static Failure Full(int tournamentSize, int participantsMax) =>
         Failure.Conflict(
             $"A tournament of {tournamentSize} players can have at most {participantsMax} participants of all roles together, and this one is full.");

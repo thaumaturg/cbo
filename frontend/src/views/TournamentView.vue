@@ -55,7 +55,10 @@ const isCreator = computed(() => tournament.value?.currentUserRole === "Creator"
 // Only the Creator can change the tournament, and only before Start Qualifications
 const canManage = computed(() => isCreator.value && isInPreparations.value);
 
-const participantsReadOnly = computed(() => !canManage.value);
+// Once started and until it has ended, the Creator can still add Organizers and Guests
+const canManageStaffOnly = computed(() => isCreator.value && !isInPreparations.value && stage.value !== "Ended");
+
+const participantsReadOnly = computed(() => !canManage.value && !canManageStaffOnly.value);
 const topicsReadOnly = computed(() => !isInPreparations.value);
 const settingsReadOnly = computed(() => !canManage.value);
 
@@ -441,7 +444,11 @@ onMounted(async () => {
         </TabList>
         <TabPanels>
           <TabPanel value="participants">
-            <TournamentParticipantsPanel :tournament="tournament" :read-only="participantsReadOnly" />
+            <TournamentParticipantsPanel
+              :tournament="tournament"
+              :read-only="participantsReadOnly"
+              :staff-only="canManageStaffOnly"
+            />
           </TabPanel>
           <TabPanel value="my-topics">
             <TournamentTopicsPanel :tournament="tournament" :read-only="topicsReadOnly" />

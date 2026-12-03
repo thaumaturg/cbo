@@ -25,19 +25,30 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Only Organizers and Guests can be added: the tournament has started
+  staffOnly: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const notify = useNotify();
 const confirm = useConfirm();
 
-const pickedFriend = ref(null);
-const newUsername = ref("");
-const newRole = ref("Player");
 const roleOptions = [
   { label: "Organizer", value: "Organizer" },
   { label: "Guest", value: "Guest" },
   { label: "Player", value: "Player" },
 ];
+// Players are fixed once the tournament has started
+const assignableRoleOptions = computed(() =>
+  props.staffOnly ? roleOptions.filter((option) => option.value !== "Player") : roleOptions,
+);
+const defaultNewRole = () => (props.staffOnly ? "Organizer" : "Player");
+
+const pickedFriend = ref(null);
+const newUsername = ref("");
+const newRole = ref(defaultNewRole());
 
 const participants = ref([]);
 const isLoading = ref(false);
@@ -78,7 +89,8 @@ const players = computed(() => {
     });
 });
 
-const canReorderPlayers = computed(() => !props.readOnly && players.value.length > 1);
+const canManagePlayers = computed(() => !props.readOnly && !props.staffOnly);
+const canReorderPlayers = computed(() => canManagePlayers.value && players.value.length > 1);
 const isRoleSelectDisabled = computed(() => isChangingRole.value || isSavingSeeding.value);
 
 const organizerCount = computed(() => participants.value.filter((p) => p.role === "Organizer").length);
@@ -105,7 +117,7 @@ const typedUsernameError = computed(() => (lastAddWasPicked.value ? null : addFi
 const resetAddForm = () => {
   pickedFriend.value = null;
   newUsername.value = "";
-  newRole.value = "Player";
+  newRole.value = defaultNewRole();
   addError.value = null;
   addFieldErrors.value = {};
 };
@@ -254,12 +266,8 @@ const handleRowReorder = async (event) => {
 // Starting the tournament changes what can be managed, so reload with the stage too
 watch(() => [props.tournament.id, props.tournament.currentStage], fetchParticipants, { immediate: true });
 
-watch(
-  () => props.readOnly,
-  (readOnly) => {
-    if (readOnly) resetAddForm();
-  },
-);
+// The roles that can be added follow the stage, so start the form over
+watch(() => [props.readOnly, props.staffOnly], resetAddForm);
 
 // Picking a friend clears the typed username, and typing a username unpicks the friend
 watch(pickedFriend, (friend) => {
@@ -316,7 +324,7 @@ watch([pickedFriend, newUsername, newRole], () => {
         <div class="w-40 flex flex-col gap-1">
           <Select
             v-model="newRole"
-            :options="roleOptions"
+            :options="assignableRoleOptions"
             optionLabel="label"
             optionValue="value"
             aria-label="Role"
@@ -366,7 +374,7 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column header="Role">
             <template #body="{ data }">
               <Select
-                v-if="!readOnly && data.role !== 'Creator'"
+                v-if="canManagePlayers && data.role !== 'Creator'"
                 :key="`${data.id}-${roleSelectsVersion}`"
                 :modelValue="data.role"
                 :options="roleOptions"
@@ -387,7 +395,7 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column v-if="showPlayedTopics" header="Played">
             <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
-          <Column v-if="!readOnly" style="width: 4rem" class="text-center">
+          <Column v-if="canManagePlayers" style="width: 4rem" class="text-center">
             <template #body="{ data }">
               <Button
                 v-if="data.role !== 'Creator'"
@@ -423,7 +431,7 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column v-if="canReorderPlayers" rowReorder style="width: 3rem" />
           <Column field="seed" header="Seed" style="width: 4rem" />
           <Column field="username" header="Player" />
-          <Column v-if="!readOnly" header="Role">
+          <Column v-if="canManagePlayers" header="Role">
             <template #body="{ data }">
               <Select
                 :key="`${data.id}-${roleSelectsVersion}`"
@@ -445,7 +453,7 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column v-if="showPlayedTopics" header="Played">
             <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
-          <Column v-if="!readOnly" style="width: 4rem" class="text-center">
+          <Column v-if="canManagePlayers" style="width: 4rem" class="text-center">
             <template #body="{ data }">
               <Button
                 icon="pi pi-trash"

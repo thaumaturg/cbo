@@ -1,14 +1,28 @@
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
+using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cbo.Core.Participants;
 
 /// <summary>
-/// Player seeding rules shared by the participant command handlers. Reads and stages only.
+/// Rules shared by the participant command handlers. Reads and stages only.
 /// </summary>
 internal static class ParticipantRules
 {
+    /// <summary>
+    /// A participant of this role can be added at this stage: anyone during Preparations, then only Organizers and
+    /// Guests until the tournament has Ended. Players are fixed once the matches exist. Null when they can.
+    /// </summary>
+    public static Failure? CheckCanChange(TournamentStage stage, TournamentParticipantRole role) =>
+        stage switch
+        {
+            TournamentStage.Preparations => null,
+            TournamentStage.Ended => ParticipantFailures.Ended(),
+            _ when role == TournamentParticipantRole.Player => ParticipantFailures.PlayersLocked(),
+            _ => null,
+        };
+
     /// <summary>
     /// Returns the seed for a newly added player: one past the highest seed currently taken.
     /// </summary>

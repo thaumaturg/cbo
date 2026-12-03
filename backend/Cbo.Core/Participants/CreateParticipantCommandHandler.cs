@@ -33,8 +33,8 @@ public sealed class CreateParticipantCommandHandler(
         if (user is null)
             return ParticipantFailures.InvalidField("username", $"There's no account with the username '{command.Username}'.");
 
-        if (tournament.CurrentStage != TournamentStage.Preparations)
-            return ParticipantFailures.Locked();
+        if (ParticipantRules.CheckCanChange(tournament.CurrentStage, command.Role) is Failure stageFailure)
+            return stageFailure;
 
         bool isAlreadyAParticipant = await DbContext.TournamentParticipants
             .AnyAsync(tp => tp.ApplicationUserId == user.Id && tp.TournamentId == command.TournamentId, cancellationToken);
