@@ -273,7 +273,8 @@ const handleStartQualifications = () => {
           await refreshTournament();
           await Promise.all([fetchMatches(), fetchParticipants()]);
         } else {
-          notify.error("Start Qualifications Failed", result.message);
+          const problems = Object.values(result.errors).flat();
+          notify.error("Start Qualifications Failed", problems.length > 0 ? problems.join("\n") : result.error);
         }
       } catch (error) {
         console.error("Error starting Qualifications:", error);
