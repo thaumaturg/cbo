@@ -74,7 +74,7 @@ public class GetTournamentsRequestValidatorTests : PagingRequestRulesTests<GetTo
 
         Validator.TestValidate(request)
             .ShouldHaveValidationErrorFor("role")
-            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator.")
+            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator, Guest.")
             .Only();
     }
 

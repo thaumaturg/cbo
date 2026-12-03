@@ -4,5 +4,6 @@ public enum TournamentParticipantRole
 {
     Player,
     Organizer,
-    Creator
+    Creator,
+    Guest
 }

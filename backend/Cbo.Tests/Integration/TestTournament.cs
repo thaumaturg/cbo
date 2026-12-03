@@ -121,6 +121,33 @@ internal sealed class TestTournament
     /// <summary>The name a player was created with.</summary>
     public static string NameOf(MatchParticipantResponse participant) => participant.Username[..participant.Username.LastIndexOf('_')];
 
+    /// <summary>
+    /// Creates this many accounts that take part in no tournament and returns their usernames. The prefix must be at
+    /// most 6 characters, letters and digits only.
+    /// </summary>
+    public static async Task<List<string>> CreateAccountsAsync(ApiFactory api, string prefix, int count)
+    {
+        string suffix = Guid.NewGuid().ToString("N")[..5];
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+
+        List<ApplicationUser> accounts = [.. Enumerable.Range(1, count).Select(index => Account($"{prefix}{index}_{suffix}"))];
+        dbContext.Users.AddRange(accounts);
+        await dbContext.SaveChangesAsync();
+
+        return [.. accounts.Select(account => account.UserName!)];
+    }
+
+    /// <summary>A client signed in as the account with this username.</summary>
+    public static HttpClient ClientFor(ApiFactory api, string username)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        IJwtTokenService tokens = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+
+        return Client(api, tokens.CreateToken(dbContext.Users.Single(u => u.UserName == username)));
+    }
+
     /// <summary>A copy of the preset layout of this name for 12 players.</summary>
     public static int[][] Preset(string name) =>
         QualificationLayoutPresets.BySize[12].Single(preset => preset.Name == name).ToQualificationLayout();
@@ -271,6 +298,9 @@ internal sealed class TestTournament
 
     public async Task<List<ParticipantResponse>> ParticipantsAsync() =>
         (await Creator.GetFromJsonAsync<List<ParticipantResponse>>($"/api/Tournaments/{Id}/participants", JsonOptions))!;
+
+    public Task<HttpResponseMessage> AddParticipantAsync(string username, TournamentParticipantRole role) =>
+        Creator.PostAsJsonAsync($"/api/Tournaments/{Id}/participants", new CreateParticipantRequest { Username = username, Role = role }, JsonOptions);
 
     public Task<HttpResponseMessage> ConfirmAsync(Guid matchId, HttpClient? client = null) =>
         (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/matches/{matchId}/confirm", content: null);

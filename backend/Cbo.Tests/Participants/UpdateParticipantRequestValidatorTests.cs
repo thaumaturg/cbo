@@ -18,7 +18,8 @@ public class UpdateParticipantRequestValidatorTests
     [Theory]
     [InlineData(TournamentParticipantRole.Player)]
     [InlineData(TournamentParticipantRole.Organizer)]
-    public void A_player_or_organizer_is_valid(TournamentParticipantRole role)
+    [InlineData(TournamentParticipantRole.Guest)]
+    public void A_player_organizer_or_guest_is_valid(TournamentParticipantRole role)
     {
         _validator.TestValidate(new UpdateParticipantRequest { Role = role }).ShouldNotHaveAnyValidationErrors();
     }
@@ -28,7 +29,7 @@ public class UpdateParticipantRequestValidatorTests
     {
         _validator.TestValidate(new UpdateParticipantRequest { Role = (TournamentParticipantRole)(-1) })
             .ShouldHaveValidationErrorFor("role")
-            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator.")
+            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator, Guest.")
             .Only();
     }
 
@@ -48,7 +49,7 @@ public class UpdateParticipantRequestValidatorTests
 
         _validator.TestValidate(request)
             .ShouldHaveValidationErrorFor("role")
-            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator.")
+            .WithErrorMessage("Unknown role. Allowed: Player, Organizer, Creator, Guest.")
             .Only();
     }
 }

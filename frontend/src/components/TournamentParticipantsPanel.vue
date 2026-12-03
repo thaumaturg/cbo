@@ -34,6 +34,7 @@ const newUsername = ref("");
 const newRole = ref("Player");
 const roleOptions = [
   { label: "Organizer", value: "Organizer" },
+  { label: "Guest", value: "Guest" },
   { label: "Player", value: "Player" },
 ];
 
@@ -54,6 +55,7 @@ const addForm = ref(null);
 const roleOrder = {
   Creator: 0,
   Organizer: 1,
+  Guest: 2,
 };
 
 const staff = computed(() => {
@@ -79,6 +81,7 @@ const canReorderPlayers = computed(() => !props.readOnly && players.value.length
 const isRoleSelectDisabled = computed(() => isChangingRole.value || isSavingSeeding.value);
 
 const organizerCount = computed(() => participants.value.filter((p) => p.role === "Organizer").length);
+const guestCount = computed(() => participants.value.filter((p) => p.role === "Guest").length);
 
 const topicsLabel = (participant) => `${participant.topicsCount} / ${props.tournament.topicsPerParticipantMax}`;
 
@@ -339,8 +342,8 @@ watch([pickedFriend, newUsername, newRole], () => {
     <h3 class="text-lg font-semibold">
       <template v-if="loadError || (isLoading && participants.length === 0)">Participants</template>
       <template v-else>
-        Participants: {{ organizerCount }} Organizers, {{ players.length }} of {{ tournament.tournamentSize }} Players,
-        {{ totalTopicsCount }} Topics
+        Participants: {{ organizerCount }} Organizers, {{ guestCount }} Guests, {{ players.length }} of
+        {{ tournament.tournamentSize }} Players, {{ totalTopicsCount }} Topics
         <template v-if="showPlayedTopics">({{ totalPlayedTopicsCount }} played)</template>
       </template>
     </h3>

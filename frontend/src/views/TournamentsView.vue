@@ -25,7 +25,7 @@ import { useRouter } from "vue-router";
 
 const SORT_KEYS = ["title", "stage", "createdAt"];
 const STAGES = ["Preparations", "Qualifications", "Playoff", "Ended"];
-const ROLES = ["Creator", "Organizer", "Player"];
+const ROLES = ["Creator", "Organizer", "Guest", "Player"];
 
 const defaults = {
   page: FIRST_PAGE,

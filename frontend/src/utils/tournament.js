@@ -62,6 +62,8 @@ export const roleTagSeverity = (role) => {
       return "contrast";
     case "Organizer":
       return "info";
+    case "Guest":
+      return "secondary";
     case "Player":
       return "success";
     default:

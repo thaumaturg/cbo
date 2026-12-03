@@ -10,7 +10,7 @@ export const tournamentService = {
    * @param {string} [params.sort] - `title`, `stage` or `createdAt`, with an optional leading `-` for descending
    * @param {string} [params.search] - Text the title contains
    * @param {"Preparations" | "Qualifications" | "Playoff" | "Ended"} [params.stage] - Stage filter
-   * @param {Array<"Creator" | "Organizer" | "Player">} [params.role] - The current user's role is one of these
+   * @param {Array<"Creator" | "Organizer" | "Guest" | "Player">} [params.role] - The current user's role is one of these
    * @param {Object} [options] - Request options
    * @param {AbortSignal} [options.signal] - Cancels the request
    * @returns {Promise} - API response with a page: `{ items, page, pageSize, totalCount }`
