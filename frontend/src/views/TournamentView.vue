@@ -422,7 +422,12 @@ onMounted(async () => {
             </div>
 
             <!-- Bracket Charts -->
-            <PlayoffBracketCharts v-else :tournamentId="tournamentId" :format="tournament.format" :matches="matches" />
+            <PlayoffBracketCharts
+              v-else
+              :tournamentId="tournamentId"
+              :tournamentSize="tournament.tournamentSize"
+              :matches="matches"
+            />
           </TabPanel>
         </TabPanels>
       </Tabs>

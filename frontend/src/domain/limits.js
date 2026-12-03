@@ -17,8 +17,7 @@ const deepFreeze = (value) => {
   return value;
 };
 
-const { limits, tournamentDefaults, paging, playoffBrackets, qualificationLayoutPresets, tournamentFormatSizes } =
-  deepFreeze(domainLimits);
+const { limits, tournamentDefaults, paging, playoffBrackets, qualificationLayoutPresets } = deepFreeze(domainLimits);
 
 /** Limits, grouped by area as in the backend's `Limits` class. */
 export const LIMITS = limits;
@@ -30,8 +29,8 @@ export const TOURNAMENT_DEFAULTS = tournamentDefaults;
 export const PAGING = paging;
 
 /**
- * Each format's playoff bracket template, by format and then bracket position: the seats of every playoff match and
- * the Final, and where its winners and losers go. Formats without a bracket are missing.
+ * Each tournament size's playoff bracket template, by size and then bracket position: the seats of every playoff match
+ * and the Final, and where its winners and losers go. Sizes without a bracket are missing.
  */
 export const PLAYOFF_BRACKETS = playoffBrackets;
 
@@ -40,6 +39,3 @@ export const PLAYOFF_BRACKETS = playoffBrackets;
  * in seat order. Sizes without presets are missing.
  */
 export const QUALIFICATION_LAYOUT_PRESETS = qualificationLayoutPresets;
-
-/** How many players a tournament of each format has, by format. */
-export const TOURNAMENT_FORMAT_SIZES = tournamentFormatSizes;

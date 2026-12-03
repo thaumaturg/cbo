@@ -44,7 +44,8 @@ export const tournamentService = {
    * @param {Object} tournamentData - Tournament data
    * @param {string} tournamentData.title - Tournament title
    * @param {string} [tournamentData.description] - Tournament description (optional)
-   * @param {string} [tournamentData.format] - Tournament format, one of `LIMITS.tournaments.selectableFormats` (optional)
+   * @param {number} [tournamentData.tournamentSize] - Tournament size, one of
+   *   `LIMITS.tournaments.selectableTournamentSizes` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
    * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
    * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
@@ -55,7 +56,7 @@ export const tournamentService = {
       const response = await api.post("/Tournaments", {
         title: tournamentData.title,
         description: tournamentData.description,
-        format: tournamentData.format,
+        tournamentSize: tournamentData.tournamentSize,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
         topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
         qualificationLayout: tournamentData.qualificationLayout,
@@ -72,7 +73,8 @@ export const tournamentService = {
    * @param {Object} tournamentData - Updated tournament data
    * @param {string} tournamentData.title - Tournament title
    * @param {string} [tournamentData.description] - Tournament description (optional)
-   * @param {string} [tournamentData.format] - Tournament format, one of `LIMITS.tournaments.selectableFormats` (optional)
+   * @param {number} [tournamentData.tournamentSize] - Tournament size, one of
+   *   `LIMITS.tournaments.selectableTournamentSizes` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
    * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
    * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
@@ -83,7 +85,7 @@ export const tournamentService = {
       const response = await api.put(`/Tournaments/${tournamentId}`, {
         title: tournamentData.title,
         description: tournamentData.description,
-        format: tournamentData.format,
+        tournamentSize: tournamentData.tournamentSize,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
         topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
         qualificationLayout: tournamentData.qualificationLayout,

@@ -27,12 +27,12 @@ const LAYOUT = {
  * A match that exists is a node with `data.match`; one that doesn't exist yet is a placeholder with `data.slotLabels`, the
  * template's labels for its players. A match's shootouts sit above it in play order, the last one linking to the
  * match it feeds.
- * @param {string} format - The tournament's format
+ * @param {number} tournamentSize - The tournament's size
  * @param {Array<Object>} matches - The tournament's matches from the API
- * @returns {Object|null} The tree's root, or null when the format has no bracket
+ * @returns {Object|null} The tree's root, or null when the size has no bracket
  */
-export const playoffBracketChart = (format, matches) => {
-  const bracket = PLAYOFF_BRACKETS[format];
+export const playoffBracketChart = (tournamentSize, matches) => {
+  const bracket = PLAYOFF_BRACKETS[tournamentSize];
   if (!bracket) return null;
 
   const matchesByPosition = new Map();
