@@ -20,6 +20,7 @@ public static class TournamentProjections
             StartedAt = t.StartedAt,
             EndedAt = t.EndedAt,
             Format = t.Format,
+            QualificationLayout = t.QualificationLayout,
             TopicsPerParticipantMax = t.TopicsPerParticipantMax,
             TopicsPerParticipantMin = t.TopicsPerParticipantMin,
             CurrentUserRole = t.TournamentParticipants

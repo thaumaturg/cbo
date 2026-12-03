@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Cbo.Core.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Cbo.Core.Data.Configuration;
@@ -25,6 +27,19 @@ public class TournamentConfiguration : IEntityTypeConfiguration<Tournament>
         entity.Property(e => e.Format)
             .IsRequired()
             .HasConversion<string>();
+
+        entity.Property(e => e.QualificationLayout)
+            .IsRequired()
+            .HasColumnType("jsonb")
+            .HasConversion(
+                layout => JsonSerializer.Serialize(layout, (JsonSerializerOptions?)null),
+                json => JsonSerializer.Deserialize<int[][]>(json, (JsonSerializerOptions?)null)!,
+                new ValueComparer<int[][]>(
+                    (left, right) => left!.Length == right!.Length
+                        && left.Zip(right, (leftMatch, rightMatch) => leftMatch.SequenceEqual(rightMatch)).All(equal => equal),
+                    layout => layout.Aggregate(
+                        0, (hash, match) => HashCode.Combine(hash, match.Aggregate(0, (matchHash, seed) => HashCode.Combine(matchHash, seed)))),
+                    layout => layout.Select(match => match.ToArray()).ToArray()));
 
         entity.Property(e => e.TopicsPerParticipantMax)
             .IsRequired();

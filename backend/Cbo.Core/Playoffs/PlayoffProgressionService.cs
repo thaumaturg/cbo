@@ -85,7 +85,7 @@ public class PlayoffProgressionService(CboDbContext dbContext) : IPlayoffProgres
 
         List<BracketPosition> existing = [.. playoffMatchesAndFinal.Select(m => m.BracketPosition!.Value)];
 
-        int qualificationMatches = MatchGenerationService.QualificationMatchCount(tournament.Format);
+        int qualificationMatches = tournament.QualificationLayout.Length;
         foreach (NextMatch<Guid> next in bracket.NextMatches(playersInPlaceOrder, decided, existing))
         {
             int numberInStage = (int)next.Position;
@@ -115,7 +115,7 @@ public class PlayoffProgressionService(CboDbContext dbContext) : IPlayoffProgres
         Match shootout = NewMatch(
             tournament,
             MatchType.Shootout,
-            MatchGenerationService.QualificationMatchCount(tournament.Format) + numberInStage,
+            tournament.QualificationLayout.Length + numberInStage,
             numberInStage,
             players);
         shootout.SettledMatchId = settled.Id;

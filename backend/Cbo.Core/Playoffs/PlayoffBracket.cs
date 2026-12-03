@@ -53,7 +53,6 @@ public sealed class PlayoffBracket
     public static PlayoffBracket? For(TournamentFormat format) => format switch
     {
         TournamentFormat.TwelveShort or TournamentFormat.TwelveLong => s_twelve,
-        TournamentFormat.Fourteen => null,
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown tournament format."),
     };
 

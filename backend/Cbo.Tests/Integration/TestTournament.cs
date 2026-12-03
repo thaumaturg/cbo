@@ -75,6 +75,7 @@ internal sealed class TestTournament
             Title = $"Playoff {suffix}",
             CurrentStage = TournamentStage.Preparations,
             Format = format,
+            QualificationLayout = format.PresetLayout().ToQualificationLayout(),
             TopicsPerParticipantMax = StaffTopicCount,
             TopicsPerParticipantMin = 0,
         };

@@ -16,6 +16,9 @@ public record TournamentResponse
     /// <summary>How many players the tournament has, given by its <see cref="Format"/>.</summary>
     public int TournamentSize => Format.TournamentSize();
 
+    /// <summary>The qualification matches, in match order, each listing the 1-based seeds that play in it.</summary>
+    public required int[][] QualificationLayout { get; set; }
+
     public required int TopicsPerParticipantMax { get; set; }
     public required int TopicsPerParticipantMin { get; set; }
     public TournamentParticipantRole? CurrentUserRole { get; set; }

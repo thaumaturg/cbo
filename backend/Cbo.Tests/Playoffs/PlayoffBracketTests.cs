@@ -134,12 +134,6 @@ public class PlayoffBracketTests
     }
 
     [Fact]
-    public void Format_14_has_no_bracket_yet()
-    {
-        Assert.Null(PlayoffBracket.For(TournamentFormat.Fourteen));
-    }
-
-    [Fact]
     public void Each_player_is_labelled_with_where_they_came_from()
     {
         Dictionary<BracketPosition, IReadOnlyDictionary<string, Outcome>> decided = new()
