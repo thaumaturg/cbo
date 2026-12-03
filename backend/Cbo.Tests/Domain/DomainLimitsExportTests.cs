@@ -68,18 +68,7 @@ public class DomainLimitsExportTests
             ["playoffBrackets"] = PlayoffBrackets(),
             ["qualificationLayoutPresets"] = QualificationLayoutPresetsBySize(),
             ["tournamentDefaults"] = ReadConstAndReadonlyFields(typeof(TournamentDefaults)),
-            ["tournamentFormatSizes"] = TournamentFormatSizes(),
         };
-    }
-
-    /// <summary>How many players a tournament of each format has.</summary>
-    private static SortedDictionary<string, object> TournamentFormatSizes()
-    {
-        var sizes = new SortedDictionary<string, object>(StringComparer.Ordinal);
-        foreach (TournamentFormat format in Enum.GetValues<TournamentFormat>())
-            sizes[format.ToString()] = format.TournamentSize();
-
-        return sizes;
     }
 
     /// <summary>Each tournament size's preset layouts, in the order they are offered, with 1-based seeds.</summary>
@@ -101,18 +90,15 @@ public class DomainLimitsExportTests
     }
 
     /// <summary>
-    /// Each format's playoff bracket template: every playoff match's and the Final's seats, and where its winners and
-    /// losers go. Formats without a bracket are left out.
+    /// Each tournament size's playoff bracket template: every playoff match's and the Final's seats, and where its
+    /// winners and losers go.
     /// </summary>
     private static SortedDictionary<string, object> PlayoffBrackets()
     {
         var brackets = new SortedDictionary<string, object>(StringComparer.Ordinal);
-        foreach (TournamentFormat format in Enum.GetValues<TournamentFormat>())
+        foreach (int size in PlayoffBracket.Sizes)
         {
-            if (PlayoffBracket.For(format) is not PlayoffBracket bracket)
-            {
-                continue;
-            }
+            PlayoffBracket bracket = PlayoffBracket.For(size)!;
 
             var matches = new SortedDictionary<string, object>(StringComparer.Ordinal);
             foreach ((BracketPosition position, ImmutableArray<BracketSlot> slots) in bracket.Matches)
@@ -126,7 +112,7 @@ public class DomainLimitsExportTests
                 };
             }
 
-            brackets[format.ToString()] = matches;
+            brackets[size.ToString(CultureInfo.InvariantCulture)] = matches;
         }
 
         return brackets;

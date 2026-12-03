@@ -15,7 +15,7 @@ public class CreateTournamentRequestValidatorTests : TournamentRequestValidatorT
         {
             Title = tournament.Title,
             Description = tournament.Description,
-            Format = tournament.Format,
+            TournamentSize = tournament.TournamentSize,
             TopicsPerParticipantMax = tournament.TopicsPerParticipantMax,
             TopicsPerParticipantMin = tournament.TopicsPerParticipantMin,
             QualificationLayout = tournament.QualificationLayout,

@@ -96,7 +96,7 @@ public static class TournamentEndpoints
         var command = new CreateTournamentCommand(
             createTournamentRequest.Title,
             createTournamentRequest.Description,
-            createTournamentRequest.Format,
+            createTournamentRequest.TournamentSize,
             createTournamentRequest.TopicsPerParticipantMax,
             createTournamentRequest.TopicsPerParticipantMin,
             // The validation filter has rejected a missing layout
@@ -124,7 +124,7 @@ public static class TournamentEndpoints
             id,
             updateTournamentRequest.Title,
             updateTournamentRequest.Description,
-            updateTournamentRequest.Format,
+            updateTournamentRequest.TournamentSize,
             updateTournamentRequest.TopicsPerParticipantMax,
             updateTournamentRequest.TopicsPerParticipantMin,
             // The validation filter has rejected a missing layout

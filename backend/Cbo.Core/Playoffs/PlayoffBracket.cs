@@ -19,7 +19,8 @@ public sealed record BracketDestinations(ImmutableArray<BracketPosition> Winners
 public sealed record ReopenDeletion(ImmutableArray<int> Shootouts, ImmutableArray<BracketPosition> Positions);
 
 /// <summary>
-/// A format's playoff bracket template: the seats of each playoff match and the Final, and so how they connect.
+/// A tournament size's playoff bracket template: the seats of each playoff match and the Final, and so how they
+/// connect.
 /// Nothing about the connections is stored; everything here follows from the template and the Outcomes of Decided
 /// matches, see docs/adr/0012-playoff-results-are-confirmed-and-corrected-by-reopening.md.
 /// </summary>
@@ -39,6 +40,9 @@ public sealed class PlayoffBracket
         [BracketPosition.Final] = [.. Winners(BracketPosition.Playoff8), .. Winners(BracketPosition.Playoff9)],
     });
 
+    private static readonly ImmutableSortedDictionary<int, PlayoffBracket> s_bySize =
+        ImmutableSortedDictionary.CreateRange([KeyValuePair.Create(12, s_twelve)]);
+
     private PlayoffBracket(Dictionary<BracketPosition, BracketSlot[]> matches)
     {
         Matches = matches.ToImmutableSortedDictionary(
@@ -49,17 +53,17 @@ public sealed class PlayoffBracket
     /// <summary>The seats of each playoff match and the Final, in seat order.</summary>
     public ImmutableSortedDictionary<BracketPosition, ImmutableArray<BracketSlot>> Matches { get; }
 
-    /// <summary>The format's playoff bracket, or null when the format has none yet.</summary>
-    public static PlayoffBracket? For(TournamentFormat format) => format switch
-    {
-        TournamentFormat.TwelveShort or TournamentFormat.TwelveLong => s_twelve,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown tournament format."),
-    };
+    /// <summary>The tournament sizes that have a playoff bracket, smallest first.</summary>
+    public static ImmutableArray<int> Sizes { get; } = [.. s_bySize.Keys];
 
-    /// <summary>The bracket of a tournament whose Playoff has started, which Start Playoff ensures its format has.</summary>
+    /// <summary>The playoff bracket of this tournament size, or null when the size has none.</summary>
+    public static PlayoffBracket? For(int tournamentSize) => s_bySize.GetValueOrDefault(tournamentSize);
+
+    /// <summary>The bracket of a tournament whose Playoff has started, which Start Playoff ensures its size has.</summary>
     public static PlayoffBracket Of(Tournament tournament) =>
-        For(tournament.Format)
-            ?? throw new InvalidOperationException($"Format {tournament.Format} has no playoff bracket.");
+        For(tournament.TournamentSize)
+            ?? throw new InvalidOperationException(
+                $"A tournament of {tournament.TournamentSize} players has no playoff bracket.");
 
     /// <summary>Where the match sends its winners and its losers.</summary>
     public BracketDestinations Destinations(BracketPosition position) =>

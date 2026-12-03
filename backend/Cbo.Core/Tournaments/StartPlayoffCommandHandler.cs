@@ -37,8 +37,12 @@ public sealed class StartPlayoffCommandHandler(
         if (tournament.CurrentStage != TournamentStage.Qualifications)
             return Failure.Conflict(NotInQualificationsMessage);
 
-        if (PlayoffBracket.For(tournament.Format) is null)
-            return Failure.Conflict("This tournament's format has no playoff bracket yet, so its Playoff can't start.");
+        if (PlayoffBracket.For(tournament.TournamentSize) is null)
+        {
+            return Failure.Conflict(
+                $"A tournament of {tournament.TournamentSize} players has no playoff bracket yet, "
+                + "so its Playoff can't start.");
+        }
 
         List<int> roundsPlayed = await DbContext.Matches
             .Where(m => m.TournamentId == tournament.Id && m.Type == MatchType.Qualification)

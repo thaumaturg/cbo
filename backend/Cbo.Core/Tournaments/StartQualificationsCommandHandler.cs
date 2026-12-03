@@ -51,7 +51,7 @@ public sealed class StartQualificationsCommandHandler(
             .ThenBy(p => p.Id)
             .ToList();
 
-        int tournamentSize = tournament.Format.TournamentSize();
+        int tournamentSize = tournament.TournamentSize;
 
         List<FieldError> problems =
         [

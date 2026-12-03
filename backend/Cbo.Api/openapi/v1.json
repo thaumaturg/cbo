@@ -3282,15 +3282,14 @@
               "string"
             ]
           },
-          "format": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TournamentFormat"
-              }
-            ]
+          "tournamentSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "topicsPerParticipantMax": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -4355,12 +4354,6 @@
           }
         }
       },
-      "TournamentFormat": {
-        "enum": [
-          "TwelveShort",
-          "TwelveLong"
-        ]
-      },
       "TournamentParticipantRole": {
         "enum": [
           "Player",
@@ -4375,7 +4368,7 @@
           "title",
           "currentStage",
           "createdAt",
-          "format",
+          "tournamentSize",
           "qualificationLayout",
           "topicsPerParticipantMax",
           "topicsPerParticipantMin"
@@ -4415,9 +4408,6 @@
               "string"
             ],
             "format": "date-time"
-          },
-          "format": {
-            "$ref": "#/components/schemas/TournamentFormat"
           },
           "tournamentSize": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -4727,15 +4717,14 @@
               "string"
             ]
           },
-          "format": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TournamentFormat"
-              }
-            ]
+          "tournamentSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "topicsPerParticipantMax": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

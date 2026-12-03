@@ -24,7 +24,7 @@ internal sealed class PlayoffSeating
     public static async Task<PlayoffSeating> LoadAsync(
         CboDbContext dbContext, Tournament tournament, CancellationToken cancellationToken)
     {
-        PlayoffBracket? bracket = PlayoffBracket.For(tournament.Format);
+        PlayoffBracket? bracket = PlayoffBracket.For(tournament.TournamentSize);
         if (bracket is null)
             return s_empty;
 

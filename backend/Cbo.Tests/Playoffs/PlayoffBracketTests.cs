@@ -9,7 +9,7 @@ namespace Cbo.Tests.Playoffs;
 
 public class PlayoffBracketTests
 {
-    private static readonly PlayoffBracket s_bracket = PlayoffBracket.For(TournamentFormat.TwelveShort)!;
+    private static readonly PlayoffBracket s_bracket = PlayoffBracket.For(12)!;
 
     // Q1 to Q12.
     private static readonly string[] s_playersInPlaceOrder =
@@ -107,12 +107,29 @@ public class PlayoffBracketTests
         Assert.Equal(losers, destinations.Losers);
     }
 
-    [Theory]
-    [InlineData(TournamentFormat.TwelveShort)]
-    [InlineData(TournamentFormat.TwelveLong)]
-    public void Every_qualification_place_enters_the_bracket_once(TournamentFormat format)
+    public static TheoryData<int> Sizes => new(PlayoffBracket.Sizes);
+
+    [Fact]
+    public void Only_12_players_have_a_bracket()
     {
-        PlayoffBracket bracket = PlayoffBracket.For(format)!;
+        Assert.Equal([12], PlayoffBracket.Sizes);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    [InlineData(13)]
+    [InlineData(16)]
+    public void A_size_without_a_bracket_has_none(int size)
+    {
+        Assert.Null(PlayoffBracket.For(size));
+    }
+
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public void Every_qualification_place_enters_the_bracket_once(int size)
+    {
+        PlayoffBracket bracket = PlayoffBracket.For(size)!;
 
         IEnumerable<int> places = bracket.Matches.Values
             .SelectMany(slots => slots)
@@ -120,15 +137,14 @@ public class PlayoffBracketTests
             .Select(slot => slot.Place)
             .Order();
 
-        Assert.Equal(Enumerable.Range(1, format.TournamentSize()), places);
+        Assert.Equal(Enumerable.Range(1, size), places);
     }
 
     [Theory]
-    [InlineData(TournamentFormat.TwelveShort)]
-    [InlineData(TournamentFormat.TwelveLong)]
-    public void Every_match_in_the_bracket_has_the_most_players_a_match_can_have(TournamentFormat format)
+    [MemberData(nameof(Sizes))]
+    public void Every_match_in_the_bracket_has_the_most_players_a_match_can_have(int size)
     {
-        PlayoffBracket bracket = PlayoffBracket.For(format)!;
+        PlayoffBracket bracket = PlayoffBracket.For(size)!;
 
         Assert.All(bracket.Matches.Values, slots => Assert.Equal(Limits.Matches.ParticipantsMax, slots.Length));
     }

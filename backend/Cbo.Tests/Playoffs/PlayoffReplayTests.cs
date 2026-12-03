@@ -74,7 +74,7 @@ public class PlayoffReplayTests
     public void The_example_plays_through_to_the_final()
     {
         List<string> playersInPlaceOrder = PlayersInPlaceOrder();
-        PlayoffBracket bracket = PlayoffBracket.For(TournamentFormat.TwelveShort)!;
+        PlayoffBracket bracket = PlayoffBracket.For(12)!;
         Dictionary<BracketPosition, IReadOnlyDictionary<string, Outcome>> decided = [];
         List<BracketPosition> created = [];
 

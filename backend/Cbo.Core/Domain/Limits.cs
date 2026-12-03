@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Cbo.Core.Playoffs;
 
 namespace Cbo.Core.Domain;
 
@@ -55,9 +56,8 @@ public static class Limits
 
     public static class Tournaments
     {
-        /// <summary>Formats a Creator may choose: those with a playoff bracket.</summary>
-        public static readonly ImmutableArray<TournamentFormat> SelectableFormats =
-            [TournamentFormat.TwelveShort, TournamentFormat.TwelveLong];
+        /// <summary>Tournament sizes a Creator may choose: those with a playoff bracket.</summary>
+        public static readonly ImmutableArray<int> SelectableTournamentSizes = PlayoffBracket.Sizes;
 
         /// <summary>
         /// Most matches a qualification layout can have for each player of the tournament size: a tournament of 12

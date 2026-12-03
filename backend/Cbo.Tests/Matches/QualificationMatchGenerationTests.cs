@@ -42,7 +42,7 @@ public class QualificationMatchGenerationTests
         Id = Guid.NewGuid(),
         Title = "Spring cup",
         CurrentStage = TournamentStage.Preparations,
-        Format = TournamentFormat.TwelveShort,
+        TournamentSize = 12,
         QualificationLayout = qualificationLayout,
         TopicsPerParticipantMax = 10,
         TopicsPerParticipantMin = 0,

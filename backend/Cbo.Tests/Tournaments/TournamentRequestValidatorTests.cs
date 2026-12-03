@@ -15,12 +15,14 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     protected sealed record TournamentData(
         string Title,
         string? Description = null,
-        TournamentFormat? Format = null,
+        int? TournamentSize = null,
         int? TopicsPerParticipantMax = null,
         int? TopicsPerParticipantMin = null,
         int[][]? QualificationLayout = null);
 
-    public static TheoryData<TournamentFormat> SelectableFormats => new(Limits.Tournaments.SelectableFormats);
+    public static TheoryData<int> SelectableTournamentSizes => new(Limits.Tournaments.SelectableTournamentSizes);
+
+    public static TheoryData<int> TournamentSizesWithoutABracket => new(0, -12, 11, 13, int.MaxValue);
 
     protected static TournamentData ValidTournament => new("Spring cup", "Played every April", QualificationLayout: []);
 
@@ -113,44 +115,26 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     }
 
     [Theory]
-    [MemberData(nameof(SelectableFormats))]
-    public void A_selectable_format_is_valid(TournamentFormat format)
+    [MemberData(nameof(SelectableTournamentSizes))]
+    public void A_selectable_tournament_size_is_valid(int size)
     {
-        Validate(ValidTournament with { Format = format }).ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void An_undefined_format_fails_on_format_and_lists_the_selectable_formats()
-    {
-        Validate(ValidTournament with { Format = (TournamentFormat)99 })
-            .ShouldHaveValidationErrorFor("format")
-            .WithErrorMessage(FormatMessage)
-            .Only();
+        Validate(ValidTournament with { TournamentSize = size }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
-    [MemberData(nameof(SelectableFormats))]
-    public void A_selectable_format_is_read_by_name_in_any_case(TournamentFormat format)
+    [MemberData(nameof(TournamentSizesWithoutABracket))]
+    public void A_tournament_size_without_a_playoff_bracket_fails_on_the_size_and_lists_the_selectable_sizes(int size)
     {
-        string name = format.ToString().ToLowerInvariant();
-
-        ValidateJson($$"""{ "title": "Spring cup", "format": "{{name}}", "qualificationLayout": [] }""").ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void A_null_format_is_left_out()
-    {
-        ValidateJson("""{ "title": "Spring cup", "format": null, "qualificationLayout": [] }""").ShouldNotHaveAnyValidationErrors();
-    }
-
-    // The API reads enums by name, so an unknown name must reach the validator instead of failing as the body is read
-    [Fact]
-    public void An_unknown_format_name_fails_on_format_and_lists_the_selectable_formats()
-    {
-        ValidateJson("""{ "title": "Spring cup", "format": "Sixteen", "qualificationLayout": [] }""")
-            .ShouldHaveValidationErrorFor("format")
-            .WithErrorMessage(FormatMessage)
+        Validate(ValidTournament with { TournamentSize = size })
+            .ShouldHaveValidationErrorFor("tournamentSize")
+            .WithErrorMessage(TournamentSizeMessage)
             .Only();
+    }
+
+    [Fact]
+    public void A_null_tournament_size_is_left_out()
+    {
+        ValidateJson("""{ "title": "Spring cup", "tournamentSize": null, "qualificationLayout": [] }""").ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -181,21 +165,20 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     }
 
     [Theory]
-    [MemberData(nameof(SelectableFormats))]
-    public void A_qualification_layout_can_have_as_many_matches_as_the_tournament_size_allows(TournamentFormat format)
+    [MemberData(nameof(SelectableTournamentSizes))]
+    public void A_qualification_layout_can_have_as_many_matches_as_the_tournament_size_allows(int size)
     {
-        Validate(ValidTournament with { Format = format, QualificationLayout = Matches(MatchesMaxOf(format)) })
+        Validate(ValidTournament with { TournamentSize = size, QualificationLayout = Matches(MatchesMaxOf(size)) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
-    [MemberData(nameof(SelectableFormats))]
-    public void A_qualification_layout_one_match_over_what_the_tournament_size_allows_has_too_many(TournamentFormat format)
+    [MemberData(nameof(SelectableTournamentSizes))]
+    public void A_qualification_layout_one_match_over_what_the_tournament_size_allows_has_too_many(int size)
     {
-        int size = format.TournamentSize();
-        int matchesMax = MatchesMaxOf(format);
+        int matchesMax = MatchesMaxOf(size);
 
-        Validate(ValidTournament with { Format = format, QualificationLayout = Matches(matchesMax + 1) })
+        Validate(ValidTournament with { TournamentSize = size, QualificationLayout = Matches(matchesMax + 1) })
             .ShouldHaveValidationErrorFor("qualificationLayout")
             .WithErrorMessage(
                 $"The qualification layout has {matchesMax + 1} matches, but a tournament of {size} players can have at most {matchesMax}.")
@@ -203,20 +186,21 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     }
 
     [Fact]
-    public void A_qualification_layout_left_with_the_default_format_is_held_to_its_size()
+    public void A_qualification_layout_left_with_the_default_tournament_size_is_held_to_it()
     {
-        int matchesMax = MatchesMaxOf(TournamentDefaults.Format);
+        int matchesMax = MatchesMaxOf(TournamentDefaults.TournamentSize);
 
         Validate(ValidTournament with { QualificationLayout = Matches(matchesMax + 1) })
             .ShouldHaveValidationErrorFor("qualificationLayout");
     }
 
-    // Without a known size there is no match cap to check, and the format is reported already
-    [Fact]
-    public void An_undefined_format_leaves_the_number_of_matches_unchecked()
+    // A size that can't be chosen gives no match cap to check, and the size is reported already
+    [Theory]
+    [MemberData(nameof(TournamentSizesWithoutABracket))]
+    public void A_tournament_size_without_a_playoff_bracket_leaves_the_number_of_matches_unchecked(int size)
     {
-        Validate(ValidTournament with { Format = (TournamentFormat)99, QualificationLayout = Matches(1000) })
-            .ShouldHaveValidationErrorFor("format")
+        Validate(ValidTournament with { TournamentSize = size, QualificationLayout = Matches(1000) })
+            .ShouldHaveValidationErrorFor("tournamentSize")
             .Only();
     }
 
@@ -253,7 +237,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     public void Every_qualification_layout_problem_is_reported()
     {
         int[] tooManySeeds = [.. Enumerable.Range(1, Limits.Matches.ParticipantsMax + 1)];
-        int[][] layout = [tooManySeeds, .. Matches(MatchesMaxOf(TournamentDefaults.Format)), tooManySeeds];
+        int[][] layout = [tooManySeeds, .. Matches(MatchesMaxOf(TournamentDefaults.TournamentSize)), tooManySeeds];
 
         TestValidationResult<TRequest> result = Validate(ValidTournament with { QualificationLayout = layout });
 
@@ -273,19 +257,19 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         Validate(ValidTournament with { QualificationLayout = layout }).ShouldNotHaveAnyValidationErrors();
     }
 
-    public static TheoryData<TournamentFormat, string> Presets => new(
-        Limits.Tournaments.SelectableFormats.SelectMany(format =>
-            QualificationLayoutPresets.BySize[format.TournamentSize()].Select(preset => (format, preset.Name))));
+    public static TheoryData<int, string> Presets => new(
+        Limits.Tournaments.SelectableTournamentSizes.SelectMany(size =>
+            QualificationLayoutPresets.BySize[size].Select(preset => (size, preset.Name))));
 
     [Theory]
     [MemberData(nameof(Presets))]
-    public void A_preset_layout_can_be_saved(TournamentFormat format, string presetName)
+    public void A_preset_layout_can_be_saved(int size, string presetName)
     {
-        int[][] layout = QualificationLayoutPresets.BySize[format.TournamentSize()]
+        int[][] layout = QualificationLayoutPresets.BySize[size]
             .Single(preset => preset.Name == presetName)
             .ToQualificationLayout();
 
-        Validate(ValidTournament with { Format = format, QualificationLayout = layout }).ShouldNotHaveAnyValidationErrors();
+        Validate(ValidTournament with { TournamentSize = size, QualificationLayout = layout }).ShouldNotHaveAnyValidationErrors();
     }
 
     // The API reads the body with the same settings, so these fail before the validator runs
@@ -428,24 +412,23 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         TestValidationResult<TRequest> result = Validate(new TournamentData(
             Title: "",
             Description: new string('d', Limits.Tournaments.DescriptionLengthMax + 1),
-            Format: (TournamentFormat)99,
+            TournamentSize: 13,
             TopicsPerParticipantMax: 3,
             TopicsPerParticipantMin: -1,
             QualificationLayout: null));
 
         result.ShouldHaveValidationErrorFor("title");
         result.ShouldHaveValidationErrorFor("description");
-        result.ShouldHaveValidationErrorFor("format");
+        result.ShouldHaveValidationErrorFor("tournamentSize");
         result.ShouldHaveValidationErrorFor("topicsPerParticipantMin");
         result.ShouldHaveValidationErrorFor("qualificationLayout");
         Assert.Equal(5, result.Errors.Count);
     }
 
-    private static string FormatMessage =>
-        $"The format must be one of: {string.Join(", ", Limits.Tournaments.SelectableFormats)}.";
+    private static string TournamentSizeMessage =>
+        $"The tournament size must be one of: {string.Join(", ", Limits.Tournaments.SelectableTournamentSizes)}.";
 
-    private static int MatchesMaxOf(TournamentFormat format) =>
-        format.TournamentSize() * Limits.Tournaments.QualificationMatchesPerSizeMax;
+    private static int MatchesMaxOf(int size) => size * Limits.Tournaments.QualificationMatchesPerSizeMax;
 
     /// <summary>A layout of this many matches, each between seeds 1 and 2.</summary>
     private static int[][] Matches(int count) => [.. Enumerable.Repeat<int[]>([1, 2], count)];
