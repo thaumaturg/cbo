@@ -64,9 +64,10 @@ const props = defineProps({
     type: Function,
     default: (topic) => ({ name: "topic-edit", params: { id: topic.topicId ?? topic.id } }),
   },
-  // A row field to group rows by under a subheader; rows must already be in group order
+  // Groups rows into one first column, whose cell spans each run of rows with the same value: { field, header }.
+  // Rows must already be in group order.
   groupBy: {
-    type: String,
+    type: Object,
     default: undefined,
   },
 });
@@ -76,6 +77,7 @@ const emit = defineEmits(["reorder", "remove", "page", "sort"]);
 const router = useRouter();
 
 const REORDER_CELL_CLASS = "topics-table-reorder-cell";
+const GROUP_CELL_CLASS = "topics-table-group-cell";
 
 // Empty slots aren't stored, so the ones after the last topic are lost on reload
 const lastTopicIndex = computed(() => props.topics.findLastIndex((row) => !row.isEmptySlot));
@@ -87,8 +89,8 @@ const isOpenable = (row) => !row.isEmptySlot && !row.isHidden;
 
 const openTopic = ({ data, originalEvent }) => {
   if (!isOpenable(data)) return;
-  // Clicking the drag handle (or its cell) mustn't open the topic
-  if (originalEvent.target.closest?.(`.${REORDER_CELL_CLASS}`)) return;
+  // Clicking the drag handle (or its cell) mustn't open the topic, nor the group cell, which spans many topics
+  if (originalEvent.target.closest?.(`.${REORDER_CELL_CLASS}, .${GROUP_CELL_CLASS}`)) return;
   router.push(props.topicRoute(data));
 };
 
@@ -130,8 +132,8 @@ const handleSort = (event) => {
     :dataKey="dataKey"
     rowHover
     :rowClass="(data) => (isOpenable(data) ? 'cursor-pointer' : '')"
-    :rowGroupMode="groupBy ? 'subheader' : undefined"
-    :groupRowsBy="groupBy"
+    :rowGroupMode="groupBy ? 'rowspan' : undefined"
+    :groupRowsBy="groupBy?.field"
     :lazy="isPaged"
     :paginator="isPaged"
     :rows="paging?.pageSize"
@@ -147,6 +149,12 @@ const handleSort = (event) => {
     @sort="handleSort"
   >
     <Column v-if="reorderable" rowReorder style="width: 3rem" :bodyClass="REORDER_CELL_CLASS" />
+    <Column
+      v-if="groupBy"
+      :field="groupBy.field"
+      :header="groupBy.header"
+      :bodyClass="`${GROUP_CELL_CLASS} align-top font-semibold`"
+    />
     <Column v-if="showPosition" header="#" style="width: 3rem">
       <template #body="{ data, index }">{{ data.position ?? index + 1 }}</template>
     </Column>
@@ -200,9 +208,6 @@ const handleSort = (event) => {
         />
       </template>
     </Column>
-    <template v-if="groupBy" #groupheader="{ data }">
-      <span class="font-semibold">{{ data[groupBy] }}</span>
-    </template>
     <template #empty>
       <template v-if="isListEmpty">
         <template v-if="filtered">No topics match these filters</template>
