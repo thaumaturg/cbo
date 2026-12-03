@@ -28,7 +28,8 @@ const onSaved = (tournament) => {
     modal
     header="Create New Tournament"
     :draggable="false"
-    :style="{ width: '50rem' }"
+    :style="{ width: '76rem' }"
+    :breakpoints="{ '1279px': '95vw' }"
   >
     <TournamentForm :tournament="null" @saved="onSaved">
       <template #actions="{ submitting }">
