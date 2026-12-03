@@ -1,3 +1,5 @@
+import { sameUsername } from "@/utils/username.js";
+
 /**
  * Whether a tournament is still in Preparations. The API only accepts changes to
  * the settings, participants, seeding and tournament topics during this stage,
@@ -71,3 +73,19 @@ export const roleTagSeverity = (role) => {
       return "secondary";
   }
 };
+
+/**
+ * Where a topic of a tournament opens. Its owner edits it on its own page; anyone else views it through the
+ * tournament, which the server allows once they may see it.
+ * @param {object} topic
+ * @param {string} topic.tournamentId - Tournament ID (GUID)
+ * @param {string} topic.topicId - Topic ID (GUID)
+ * @param {string|null|undefined} topic.ownerUsername - The topic's owner, when known
+ * @param {string|null|undefined} currentUsername - The signed-in account's username
+ * @param {object} [query] - Query for the tournament's topic page, such as the match to go back to
+ * @returns {import("vue-router").RouteLocationRaw}
+ */
+export const tournamentTopicRoute = ({ tournamentId, topicId, ownerUsername }, currentUsername, query) =>
+  sameUsername(ownerUsername, currentUsername)
+    ? { name: "topic-edit", params: { id: topicId } }
+    : { name: "tournament-topic", params: { tournamentId, id: topicId }, query };

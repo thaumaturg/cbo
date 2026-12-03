@@ -2,7 +2,7 @@
 import TopicsTable from "@/components/TopicsTable.vue";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useAuthStore } from "@/stores/auth.js";
-import { sameUsername } from "@/utils/username.js";
+import { tournamentTopicRoute } from "@/utils/tournament.js";
 import Message from "primevue/message";
 import MultiSelect from "primevue/multiselect";
 import { computed, ref, watch } from "vue";
@@ -39,12 +39,12 @@ const shownRows = computed(() =>
   isFiltered.value ? rows.value.filter((row) => selectedUsernames.value.includes(row.participantUsername)) : rows.value,
 );
 
-// Only a topic's owner can bring it, so the one who brought it edits it on its own page; anyone else views it
-// through the tournament
+// Only a topic's owner can bring it, so the one who brought it is its owner
 const topicRoute = (row) =>
-  sameUsername(row.participantUsername, authStore.userName)
-    ? { name: "topic-edit", params: { id: row.topicId } }
-    : { name: "tournament-topic", params: { tournamentId: props.tournament.id, id: row.topicId } };
+  tournamentTopicRoute(
+    { tournamentId: props.tournament.id, topicId: row.topicId, ownerUsername: row.participantUsername },
+    authStore.userName,
+  );
 
 const load = async () => {
   isLoading.value = true;

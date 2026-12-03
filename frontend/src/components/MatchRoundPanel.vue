@@ -1,7 +1,9 @@
 <script setup>
 import { LIMITS } from "@/domain/limits.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
+import { useAuthStore } from "@/stores/auth.js";
 import { useNotify } from "@/utils/notify.js";
+import { tournamentTopicRoute } from "@/utils/tournament.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -12,6 +14,7 @@ import Skeleton from "primevue/skeleton";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useConfirm } from "primevue/useconfirm";
 import { computed, onMounted, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
 
 const props = defineProps({
   roundState: {
@@ -56,6 +59,8 @@ const emit = defineEmits(["submit", "delete", "update:roundState"]);
 
 const notify = useNotify();
 const confirm = useConfirm();
+const route = useRoute();
+const authStore = useAuthStore();
 const localQuestions = ref([]);
 const localAnswers = ref({});
 const localOverrideCosts = ref({});
@@ -122,6 +127,15 @@ const getRoundByTopicId = (topicId) => {
 const getTopicById = (topicId) => {
   return props.availableTopics.find((t) => t.topicId === topicId) || null;
 };
+
+// The topic page of the round's topic, whose Back returns to this match
+const selectedTopicRoute = computed(() => {
+  const topicId = props.roundState.selectedTopicId;
+  const ownerUsername = getTopicById(topicId)?.ownerUsername ?? getRoundByTopicId(topicId)?.topicOwnerUsername;
+  return tournamentTopicRoute({ tournamentId: props.tournamentId, topicId, ownerUsername }, authStore.userName, {
+    matchId: route.params.matchId,
+  });
+});
 
 const actualAuthors = computed(() => {
   return topicAuthors.value.filter((a) => a.isAuthor);
@@ -350,13 +364,26 @@ const handleDelete = () => {
             <span v-else class="text-gray-400">Choose a topic...</span>
           </template>
         </Select>
+        <!-- A new tab, so unsaved changes to the round aren't lost -->
+        <RouterLink
+          v-if="roundState.selectedTopicId"
+          :to="selectedTopicRoute"
+          target="_blank"
+          class="text-blue-600 hover:text-blue-800 dark:text-blue-400"
+          aria-label="Open the topic page in a new tab"
+          v-tooltip.top="'Open the topic page in a new tab'"
+        >
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+        </RouterLink>
       </div>
 
       <!-- Topic Display (read-only for non-creators) -->
       <div v-else-if="roundState.selectedTopicId">
         <label class="font-semibold text-gray-700 dark:text-gray-300">Topic</label>
         <p class="text-gray-800 dark:text-gray-200">
-          {{ getRoundByTopicId(roundState.selectedTopicId)?.topicTitle || `Topic ID: ${roundState.selectedTopicId}` }}
+          <RouterLink :to="selectedTopicRoute" class="font-semibold hover:underline">
+            {{ getRoundByTopicId(roundState.selectedTopicId)?.topicTitle || `Topic ID: ${roundState.selectedTopicId}` }}
+          </RouterLink>
         </p>
       </div>
     </div>

@@ -42,11 +42,14 @@ const topicId = computed(() => (isEditMode.value ? route.params.id : null));
 
 // A topic of a tournament, opened from it by someone who may not own it: only ever viewed
 const isTournamentTopic = computed(() => route.name === "tournament-topic");
-const backRoute = computed(() =>
-  isTournamentTopic.value
-    ? { name: "tournament-view", params: { tournamentId: route.params.tournamentId }, query: { tab: "brought-topics" } }
-    : { name: "topics" },
-);
+// Back goes to the match the topic was opened from, else to the tournament's Brought Topics
+const backRoute = computed(() => {
+  if (!isTournamentTopic.value) return { name: "topics" };
+  const { tournamentId } = route.params;
+  return route.query.matchId
+    ? { name: "match-view", params: { tournamentId, matchId: route.query.matchId } }
+    : { name: "tournament-view", params: { tournamentId }, query: { tab: "brought-topics" } };
+});
 
 // The topic as last loaded or saved; null on /topics/new
 const topic = ref(null);
