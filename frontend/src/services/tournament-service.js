@@ -47,6 +47,7 @@ export const tournamentService = {
    * @param {string} [tournamentData.format] - Tournament format, one of `LIMITS.tournaments.selectableFormats` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
    * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
+   * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
    * @returns {Promise} - API response with created tournament
    */
   async createTournament(tournamentData) {
@@ -57,6 +58,7 @@ export const tournamentService = {
         format: tournamentData.format,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
         topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
+        qualificationLayout: tournamentData.qualificationLayout,
       });
       return { success: true, data: response.data };
     } catch (error) {
@@ -73,6 +75,7 @@ export const tournamentService = {
    * @param {string} [tournamentData.format] - Tournament format, one of `LIMITS.tournaments.selectableFormats` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
    * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
+   * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
    * @returns {Promise} - API response with updated tournament
    */
   async updateTournament(tournamentId, tournamentData) {
@@ -83,6 +86,7 @@ export const tournamentService = {
         format: tournamentData.format,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
         topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
+        qualificationLayout: tournamentData.qualificationLayout,
       });
       return { success: true, data: response.data };
     } catch (error) {
