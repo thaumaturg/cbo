@@ -98,7 +98,9 @@ public static class TournamentEndpoints
             createTournamentRequest.Description,
             createTournamentRequest.Format,
             createTournamentRequest.TopicsPerParticipantMax,
-            createTournamentRequest.TopicsPerParticipantMin);
+            createTournamentRequest.TopicsPerParticipantMin,
+            // The validation filter has rejected a missing layout
+            createTournamentRequest.QualificationLayout!);
 
         Result<Guid> created = await createTournament.HandleAsync(command, cancellationToken);
         if (created.IsFailure)
@@ -124,7 +126,9 @@ public static class TournamentEndpoints
             updateTournamentRequest.Description,
             updateTournamentRequest.Format,
             updateTournamentRequest.TopicsPerParticipantMax,
-            updateTournamentRequest.TopicsPerParticipantMin);
+            updateTournamentRequest.TopicsPerParticipantMin,
+            // The validation filter has rejected a missing layout
+            updateTournamentRequest.QualificationLayout!);
 
         Result updated = await updateTournament.HandleAsync(command, cancellationToken);
         if (updated.IsFailure)

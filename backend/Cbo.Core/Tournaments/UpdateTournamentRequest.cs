@@ -14,4 +14,10 @@ public record UpdateTournamentRequest
 
     public int? TopicsPerParticipantMax { get; set; }
     public int? TopicsPerParticipantMin { get; set; }
+
+    /// <summary>
+    /// The qualification matches, in match order, each listing 1-based seeds in seat order. Required: the validator
+    /// reports a missing or null layout, which the request reads as null.
+    /// </summary>
+    public int[][]? QualificationLayout { get; set; }
 }

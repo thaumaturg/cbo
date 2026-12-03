@@ -18,6 +18,7 @@ public class UpdateTournamentRequestValidatorTests : TournamentRequestValidatorT
             Format = tournament.Format,
             TopicsPerParticipantMax = tournament.TopicsPerParticipantMax,
             TopicsPerParticipantMin = tournament.TopicsPerParticipantMin,
+            QualificationLayout = tournament.QualificationLayout,
         });
 
     protected override TestValidationResult<UpdateTournamentRequest> ValidateJson(string json) =>

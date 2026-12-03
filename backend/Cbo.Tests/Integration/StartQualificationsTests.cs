@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
@@ -29,7 +28,7 @@ public class StartQualificationsTests(ApiFactory api)
             {
                 ["players"] = ["The tournament needs exactly 12 players to start the qualifications. It has 11."],
             },
-            await ProblemsAsync(response));
+            await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
         Assert.Equal(nameof(TournamentStage.Preparations), (await tournament.GetAsync()).CurrentStage);
         Assert.Empty(await tournament.MatchesAsync());
     }
@@ -48,7 +47,7 @@ public class StartQualificationsTests(ApiFactory api)
             {
                 ["topics"] = [.. staff.Select(name => $"Participant '{name}' has 50 topics, but the maximum is 10.")],
             },
-            await ProblemsAsync(response));
+            await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
     }
 
     // The API lists a match's players by id, not by seat
@@ -89,7 +88,7 @@ public class StartQualificationsTests(ApiFactory api)
 
         HttpResponseMessage response = await tournament.ChangeStageAsync(TournamentStage.Qualifications);
 
-        Assert.Equal(new Dictionary<string, string[]> { ["qualificationLayout"] = [problem] }, await ProblemsAsync(response));
+        Assert.Equal(new Dictionary<string, string[]> { ["qualificationLayout"] = [problem] }, await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
     }
 
     [Fact]
@@ -118,18 +117,8 @@ public class StartQualificationsTests(ApiFactory api)
                 ],
                 ["topics"] = [.. staff.Select(name => $"Participant '{name}' has 50 topics, but the maximum is 10.")],
             },
-            await ProblemsAsync(response));
+            await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
         Assert.Equal(nameof(TournamentStage.Preparations), (await tournament.GetAsync()).CurrentStage);
-    }
-
-    /// <summary>Asserts the request failed with a Conflict and returns its problems by field.</summary>
-    private static async Task<Dictionary<string, string[]>> ProblemsAsync(HttpResponseMessage response)
-    {
-        await TestTournament.FailedWith(HttpStatusCode.Conflict, response);
-        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        return problem.RootElement.TryGetProperty("errors", out JsonElement errors)
-            ? errors.Deserialize<Dictionary<string, string[]>>()!
-            : [];
     }
 
     /// <summary>The Creator's and the Organizer's usernames, in the order their problems are reported.</summary>
