@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Cbo.Core.Participants;
 
 /// <summary>
-/// Removes a participant. If they were a player, the remaining players are renumbered.
+/// Removes a participant, with the topics they brought. If they were a player, the remaining players are renumbered.
+/// Once the tournament has started, only an Organizer or Guest none of whose topics a round has played can be removed.
 /// </summary>
 public sealed class DeleteParticipantCommandHandler(
     CboDbContext dbContext,
@@ -20,12 +21,14 @@ public sealed class DeleteParticipantCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(DeleteParticipantCommand command, CancellationToken cancellationToken)
     {
-        Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
+        // Locked like the round commands, so no round can play one of the participant's topics while they are removed
+        Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.ManageParticipants, ManageParticipantsForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;
 
         TournamentParticipant? participant = await DbContext.TournamentParticipants
+            .Include(tp => tp.ApplicationUser)
             .FirstOrDefaultAsync(tp => tp.Id == command.ParticipantId && tp.TournamentId == command.TournamentId, cancellationToken);
         if (participant is null)
             return ParticipantFailures.NotFound();
@@ -33,8 +36,14 @@ public sealed class DeleteParticipantCommandHandler(
         if (participant.Role == TournamentParticipantRole.Creator)
             return Failure.Invalid("The tournament's creator can't be removed.");
 
-        if (access.Value.CurrentStage != TournamentStage.Preparations)
-            return ParticipantFailures.Locked();
+        if (ParticipantRules.CheckCanChange(access.Value.CurrentStage, participant.Role) is Failure stageFailure)
+            return stageFailure;
+
+        bool hasPlayedTopic = await DbContext.TournamentTopics
+            .Where(tt => tt.TournamentParticipantId == participant.Id)
+            .AnyAsync(tt => DbContext.Rounds.Any(r => r.TopicId == tt.TopicId && r.Match!.TournamentId == command.TournamentId), cancellationToken);
+        if (hasPlayedTopic)
+            return ParticipantFailures.TopicPlayed(participant.ApplicationUser?.UserName ?? participant.Id.ToString());
 
         DbContext.TournamentParticipants.Remove(participant);
 

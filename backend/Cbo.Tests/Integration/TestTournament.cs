@@ -302,6 +302,9 @@ internal sealed class TestTournament
     public Task<HttpResponseMessage> AddParticipantAsync(string username, TournamentParticipantRole role) =>
         Creator.PostAsJsonAsync($"/api/Tournaments/{Id}/participants", new CreateParticipantRequest { Username = username, Role = role }, JsonOptions);
 
+    public Task<HttpResponseMessage> RemoveParticipantAsync(Guid participantId) =>
+        Creator.DeleteAsync($"/api/Tournaments/{Id}/participants/{participantId}");
+
     public Task<HttpResponseMessage> ConfirmAsync(Guid matchId, HttpClient? client = null) =>
         (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/matches/{matchId}/confirm", content: null);
 

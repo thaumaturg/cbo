@@ -34,7 +34,7 @@ public class ParticipantRulesTests
         Failure? failure = ParticipantRules.CheckCanChange(stage, TournamentParticipantRole.Player);
 
         Assert.Equal(FailureKind.Conflict, failure?.Kind);
-        Assert.Equal("Players can only be added during the Preparations stage.", failure?.Message);
+        Assert.Equal("Players can only be added or removed during the Preparations stage.", failure?.Message);
     }
 
     [Theory]

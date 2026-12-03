@@ -2,8 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Cbo.Core.Domain;
+using Cbo.Core.Matches;
+using Cbo.Core.Participants;
+using Cbo.Core.TournamentTopics;
 
 namespace Cbo.Tests.Integration;
 
@@ -35,7 +39,7 @@ public class ManageParticipantsTests(ApiFactory api)
         HttpResponseMessage response = await tournament.AddParticipantAsync(username, TournamentParticipantRole.Player);
 
         Assert.Equal(
-            "Players can only be added during the Preparations stage.",
+            "Players can only be added or removed during the Preparations stage.",
             await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
     }
 
@@ -57,6 +61,50 @@ public class ManageParticipantsTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task An_organizer_none_of_whose_topics_were_played_can_be_removed_with_their_topics_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
+
+        await TestTournament.Succeeded(await tournament.RemoveParticipantAsync(organizer.Id));
+
+        Assert.DoesNotContain(await tournament.ParticipantsAsync(), p => p.Id == organizer.Id);
+        Assert.DoesNotContain(await AllTopicsAsync(tournament), tt => tt.TournamentParticipantId == organizer.Id);
+    }
+
+    [Fact]
+    public async Task An_organizer_whose_topic_a_round_has_played_cant_be_removed()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
+        TournamentTopicResponse organizerTopic = (await AllTopicsAsync(tournament)).First(tt => tt.TournamentParticipantId == organizer.Id);
+        MatchResponse match = (await tournament.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, organizerTopic.TopicId));
+
+        HttpResponseMessage response = await tournament.RemoveParticipantAsync(organizer.Id);
+
+        Assert.Equal(
+            $"'{organizer.Username}' can't be removed, because a round has played one of their topics.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+    }
+
+    [Fact]
+    public async Task A_player_cant_be_removed_once_the_tournament_has_started()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await tournament.StartQualificationsAsync();
+        ParticipantResponse player = (await tournament.PlayersAsync())[0];
+
+        HttpResponseMessage response = await tournament.RemoveParticipantAsync(player.Id);
+
+        Assert.Equal(
+            "Players can only be added or removed during the Preparations stage.",
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
+    }
+
+    [Fact]
     public async Task A_guest_can_view_the_tournament_but_not_all_of_its_topics()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
@@ -69,4 +117,8 @@ public class ManageParticipantsTests(ApiFactory api)
             HttpStatusCode.Forbidden,
             await guest.GetAsync($"/api/Tournaments/{tournament.Id}/topics/all", TestContext.Current.CancellationToken));
     }
+
+    private static async Task<List<TournamentTopicResponse>> AllTopicsAsync(TestTournament tournament) =>
+        (await tournament.Creator.GetFromJsonAsync<List<TournamentTopicResponse>>(
+            $"/api/Tournaments/{tournament.Id}/topics/all", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
 }

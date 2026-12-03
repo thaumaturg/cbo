@@ -25,7 +25,7 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  // Only Organizers and Guests can be added: the tournament has started
+  // Only Organizers and Guests can be added and removed: the tournament has started
   staffOnly: {
     type: Boolean,
     default: false,
@@ -34,6 +34,8 @@ const props = defineProps({
 
 const notify = useNotify();
 const confirm = useConfirm();
+
+const PLAYED_TOPIC_REMOVE_HINT = "A round has played one of their topics, so they can't be removed.";
 
 const roleOptions = [
   { label: "Organizer", value: "Organizer" },
@@ -92,6 +94,9 @@ const players = computed(() => {
 const canManagePlayers = computed(() => !props.readOnly && !props.staffOnly);
 const canReorderPlayers = computed(() => canManagePlayers.value && players.value.length > 1);
 const isRoleSelectDisabled = computed(() => isChangingRole.value || isSavingSeeding.value);
+
+// Once started, someone whose topic a round has played stays
+const isRemoveBlocked = (participant) => props.staffOnly && participant.playedTopicsCount > 0;
 
 const organizerCount = computed(() => participants.value.filter((p) => p.role === "Organizer").length);
 const guestCount = computed(() => participants.value.filter((p) => p.role === "Guest").length);
@@ -181,7 +186,7 @@ const handleAddParticipant = async () => {
 };
 
 const handleRemoveParticipant = (participant) => {
-  if (participant.role === "Creator") return;
+  if (participant.role === "Creator" || isRemoveBlocked(participant)) return;
 
   confirm.require({
     message: `Are you sure you want to remove "${participant.username}" from this tournament?`,
@@ -395,17 +400,22 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column v-if="showPlayedTopics" header="Played">
             <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
-          <Column v-if="canManagePlayers" style="width: 4rem" class="text-center">
+          <Column v-if="!readOnly" style="width: 4rem" class="text-center">
             <template #body="{ data }">
-              <Button
+              <span
                 v-if="data.role !== 'Creator'"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                rounded
-                aria-label="Remove participant"
-                @click="handleRemoveParticipant(data)"
-              />
+                v-tooltip.left="isRemoveBlocked(data) ? PLAYED_TOPIC_REMOVE_HINT : null"
+              >
+                <Button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  rounded
+                  aria-label="Remove participant"
+                  :disabled="isRemoveBlocked(data)"
+                  @click="handleRemoveParticipant(data)"
+                />
+              </span>
             </template>
           </Column>
         </DataTable>

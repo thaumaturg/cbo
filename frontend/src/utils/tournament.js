@@ -1,7 +1,7 @@
 /**
  * Whether a tournament is still in Preparations. The API only accepts changes to
  * the settings, participants, seeding and tournament topics during this stage,
- * except that Organizers and Guests can be added until it has ended.
+ * except that Organizers and Guests can be added and removed until it has ended.
  * @param {string|null|undefined} stage - Tournament stage name
  * @returns {boolean}
  */

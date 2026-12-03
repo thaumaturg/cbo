@@ -55,7 +55,7 @@ const isCreator = computed(() => tournament.value?.currentUserRole === "Creator"
 // Only the Creator can change the tournament, and only before Start Qualifications
 const canManage = computed(() => isCreator.value && isInPreparations.value);
 
-// Once started and until it has ended, the Creator can still add Organizers and Guests
+// Once started and until it has ended, the Creator can still add and remove Organizers and Guests
 const canManageStaffOnly = computed(() => isCreator.value && !isInPreparations.value && stage.value !== "Ended");
 
 const participantsReadOnly = computed(() => !canManage.value && !canManageStaffOnly.value);

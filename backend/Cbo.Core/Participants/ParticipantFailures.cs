@@ -24,7 +24,7 @@ internal static class ParticipantFailures
         Failure.Conflict("Participants can only be changed during the Preparations stage.");
 
     public static Failure PlayersLocked() =>
-        Failure.Conflict("Players can only be added during the Preparations stage.");
+        Failure.Conflict("Players can only be added or removed during the Preparations stage.");
 
     public static Failure Ended() =>
         Failure.Conflict("Participants can't be changed once the tournament has ended.");
@@ -32,6 +32,9 @@ internal static class ParticipantFailures
     public static Failure Full(int tournamentSize, int participantsMax) =>
         Failure.Conflict(
             $"A tournament of {tournamentSize} players can have at most {participantsMax} participants of all roles together, and this one is full.");
+
+    public static Failure TopicPlayed(string username) =>
+        Failure.Conflict($"'{username}' can't be removed, because a round has played one of their topics.");
 
     public static Failure AlreadyAParticipant(string username) =>
         Failure.Conflict($"'{username}' is already a participant in this tournament.");
