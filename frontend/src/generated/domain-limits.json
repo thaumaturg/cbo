@@ -42,6 +42,7 @@
     },
     "tournaments": {
       "descriptionLengthMax": 500,
+      "qualificationMatchesPerSizeMax": 2,
       "selectableFormats": [
         "TwelveShort",
         "TwelveLong"

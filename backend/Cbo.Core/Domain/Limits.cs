@@ -55,12 +55,15 @@ public static class Limits
 
     public static class Tournaments
     {
-        /// <summary>
-        /// Formats a Creator may choose. Only formats with a playoff bracket are selectable, see
-        /// docs/adr/0013-format-replaces-tournament-size-as-the-setting.md.
-        /// </summary>
+        /// <summary>Formats a Creator may choose: those with a playoff bracket.</summary>
         public static readonly ImmutableArray<TournamentFormat> SelectableFormats =
             [TournamentFormat.TwelveShort, TournamentFormat.TwelveLong];
+
+        /// <summary>
+        /// Most matches a qualification layout can have for each player of the tournament size: a tournament of 12
+        /// players can have at most 24.
+        /// </summary>
+        public const int QualificationMatchesPerSizeMax = 2;
 
         /// <summary>Fewest characters in a tournament title.</summary>
         public const int TitleLengthMin = 3;
