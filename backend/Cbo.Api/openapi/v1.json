@@ -2902,7 +2902,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/TournamentTopicResponse"
+                    "$ref": "#/components/schemas/TournamentTopicListItemResponse"
                   }
                 }
               }
@@ -4468,6 +4468,64 @@
           "Ended",
           null
         ]
+      },
+      "TournamentTopicListItemResponse": {
+        "required": [
+          "id",
+          "priorityIndex",
+          "topicId",
+          "tournamentParticipantId",
+          "participantUsername",
+          "isPlayedInTournament",
+          "canView"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priorityIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "topicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tournamentParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantUsername": {
+            "type": "string"
+          },
+          "isPlayedInTournament": {
+            "type": "boolean"
+          },
+          "canView": {
+            "type": "boolean"
+          },
+          "topicTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authorCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "TournamentTopicRequest": {
         "required": [

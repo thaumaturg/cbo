@@ -8,7 +8,8 @@ import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 
 const props = defineProps({
-  // Topic rows, or empty-slot rows ({ key, isEmptySlot: true }) in reorder mode
+  // Topic rows, or empty-slot rows ({ key, isEmptySlot: true }) in reorder mode. A row can carry its own `position`
+  // for the # column, and `isHidden: true` for a topic the user may not see, which shows no title and doesn't open.
   topics: {
     type: Array,
     required: true,
@@ -53,6 +54,21 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // Which of the optional columns to show
+  columns: {
+    type: Array,
+    default: () => ["questionCount", "authorCount", "isAuthor", "isPlayed"],
+  },
+  // The route a topic row opens
+  topicRoute: {
+    type: Function,
+    default: (topic) => ({ name: "topic-edit", params: { id: topic.topicId ?? topic.id } }),
+  },
+  // A row field to group rows by under a subheader; rows must already be in group order
+  groupBy: {
+    type: String,
+    default: undefined,
+  },
 });
 
 const emit = defineEmits(["reorder", "remove", "page", "sort"]);
@@ -65,13 +81,15 @@ const REORDER_CELL_CLASS = "topics-table-reorder-cell";
 const lastTopicIndex = computed(() => props.topics.findLastIndex((row) => !row.isEmptySlot));
 const isUnsavedEmptySlot = (index) => index > lastTopicIndex.value;
 
-const topicRoute = (topic) => ({ name: "topic-edit", params: { id: topic.topicId ?? topic.id } });
+const showsColumn = (column) => props.columns.includes(column);
+
+const isOpenable = (row) => !row.isEmptySlot && !row.isHidden;
 
 const openTopic = ({ data, originalEvent }) => {
-  if (data.isEmptySlot) return;
+  if (!isOpenable(data)) return;
   // Clicking the drag handle (or its cell) mustn't open the topic
   if (originalEvent.target.closest?.(`.${REORDER_CELL_CLASS}`)) return;
-  router.push(topicRoute(data));
+  router.push(props.topicRoute(data));
 };
 
 const handleRowReorder = (event) => {
@@ -111,7 +129,9 @@ const handleSort = (event) => {
     :loading="loading || disabled"
     :dataKey="dataKey"
     rowHover
-    :rowClass="(data) => (data.isEmptySlot ? '' : 'cursor-pointer')"
+    :rowClass="(data) => (isOpenable(data) ? 'cursor-pointer' : '')"
+    :rowGroupMode="groupBy ? 'subheader' : undefined"
+    :groupRowsBy="groupBy"
     :lazy="isPaged"
     :paginator="isPaged"
     :rows="paging?.pageSize"
@@ -128,7 +148,7 @@ const handleSort = (event) => {
   >
     <Column v-if="reorderable" rowReorder style="width: 3rem" :bodyClass="REORDER_CELL_CLASS" />
     <Column v-if="showPosition" header="#" style="width: 3rem">
-      <template #body="{ index }">{{ index + 1 }}</template>
+      <template #body="{ data, index }">{{ data.position ?? index + 1 }}</template>
     </Column>
     <Column header="Title" :sortable="isPaged" sortField="title">
       <template #body="{ data, index }">
@@ -138,23 +158,26 @@ const handleSort = (event) => {
             Saved once a topic follows
           </span>
         </div>
+        <span v-else-if="data.isHidden" class="italic text-gray-500 dark:text-gray-400">
+          <i class="pi pi-lock mr-1" aria-hidden="true"></i>Hidden until played
+        </span>
         <RouterLink v-else :to="topicRoute(data)" class="font-semibold hover:underline" @click.stop>
           {{ data.title }}
         </RouterLink>
       </template>
     </Column>
-    <Column header="Questions" :sortable="isPaged" sortField="questionCount">
+    <Column v-if="showsColumn('questionCount')" header="Questions" :sortable="isPaged" sortField="questionCount">
       <template #body="{ data }">{{ data.questionCount }}</template>
     </Column>
-    <Column header="Authors">
+    <Column v-if="showsColumn('authorCount')" header="Authors">
       <template #body="{ data }">{{ data.authorCount }}</template>
     </Column>
-    <Column header="I'm an author">
+    <Column v-if="showsColumn('isAuthor')" header="I'm an author">
       <template #body="{ data }">
         <i v-if="data.isAuthor" class="pi pi-check" role="img" aria-label="Yes"></i>
       </template>
     </Column>
-    <Column header="Played">
+    <Column v-if="showsColumn('isPlayed')" header="Played">
       <template #body="{ data }">
         <Tag v-if="data.isPlayed" value="Played" severity="success" />
       </template>
@@ -177,6 +200,9 @@ const handleSort = (event) => {
         />
       </template>
     </Column>
+    <template v-if="groupBy" #groupheader="{ data }">
+      <span class="font-semibold">{{ data[groupBy] }}</span>
+    </template>
     <template #empty>
       <template v-if="isListEmpty">
         <template v-if="filtered">No topics match these filters</template>

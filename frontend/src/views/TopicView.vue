@@ -3,6 +3,7 @@ import FriendPicker from "@/components/FriendPicker.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
 import { topicService } from "@/services/topic-service.js";
+import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useAuthStore } from "@/stores/auth.js";
 import { parseClipboardTable } from "@/utils/clipboard-parser.js";
 import { toFormErrors, toFormFailure } from "@/utils/error.js";
@@ -30,7 +31,7 @@ const notify = useNotify();
 const confirm = useConfirm();
 const authStore = useAuthStore();
 
-const TOPIC_ROUTE_NAMES = ["topic-new", "topic-edit"];
+const TOPIC_ROUTE_NAMES = ["topic-new", "topic-edit", "tournament-topic"];
 const PLAYED_DELETE_HINT = "Played topics can't be deleted.";
 const CO_AUTHORS_MAX_HINT = `A topic can have at most ${LIMITS.topics.coAuthorsMax} co-authors.`;
 // The topic's own VeeFields, which show the server's errors for the same API fields
@@ -39,11 +40,19 @@ const TOPIC_FIELDS = ["title", "description"];
 const isEditMode = computed(() => route.params.id && route.params.id !== "new");
 const topicId = computed(() => (isEditMode.value ? route.params.id : null));
 
+// A topic of a tournament, opened from it by someone who may not own it: only ever viewed
+const isTournamentTopic = computed(() => route.name === "tournament-topic");
+const backRoute = computed(() =>
+  isTournamentTopic.value
+    ? { name: "tournament-view", params: { tournamentId: route.params.tournamentId }, query: { tab: "brought-topics" } }
+    : { name: "topics" },
+);
+
 // The topic as last loaded or saved; null on /topics/new
 const topic = ref(null);
 
 // A played topic can't be changed or deleted, so every control reads this one flag
-const readOnly = computed(() => isEditMode.value && !!topic.value?.isPlayed);
+const readOnly = computed(() => isTournamentTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
 
 const pageTitle = computed(() => {
   if (readOnly.value) return "View Topic";
@@ -98,13 +107,17 @@ const clearAuthorErrors = () => {
 
 const canAddCoAuthor = computed(() => coAuthors.value.length < LIMITS.topics.coAuthorsMax);
 
-const ownerUsername = computed(
-  () => topic.value?.authors.find((author) => author.isOwner)?.username ?? authStore.userName,
+const ownerAuthor = computed(() => topic.value?.authors.find((author) => author.isOwner));
+const ownerUsername = computed(() => ownerAuthor.value?.username ?? authStore.userName);
+
+// The form's flag is the current user's, which is the owner's everywhere but on a tournament topic
+const ownerIsAuthor = computed(() =>
+  isTournamentTopic.value ? !!ownerAuthor.value?.isAuthor : formData.value.isAuthor,
 );
 
 // Co-authors are listed by username, which is also how the server orders them
 const authorRows = computed(() => [
-  { username: ownerUsername.value, isOwner: true, isAuthor: formData.value.isAuthor, coAuthorIndex: null },
+  { username: ownerUsername.value, isOwner: true, isAuthor: ownerIsAuthor.value, coAuthorIndex: null },
   ...coAuthors.value
     .map((coAuthor, index) => ({
       username: coAuthor.username,
@@ -370,17 +383,19 @@ const loadTopic = async () => {
 
   isLoading.value = true;
   try {
-    const result = await topicService.getTopicById(topicId.value);
+    const result = isTournamentTopic.value
+      ? await tournamentTopicsService.getTournamentTopic(route.params.tournamentId, topicId.value)
+      : await topicService.getTopicById(topicId.value);
     if (result.success) {
       applyTopic(result.data);
     } else {
       notify.error("Load Failed", result.message);
-      router.push({ name: "topics" });
+      router.push(backRoute.value);
     }
   } catch (error) {
     console.error("Error fetching topic:", error);
     notify.error("Load Failed", "Could not load the topic. Please try again.");
-    router.push({ name: "topics" });
+    router.push(backRoute.value);
   } finally {
     isLoading.value = false;
   }
@@ -519,7 +534,10 @@ const handleDelete = () => {
       </h1>
     </div>
 
-    <Message v-if="readOnly && !isLoading" severity="info" class="mb-8">
+    <Message v-if="isTournamentTopic && !isLoading" severity="info" class="mb-8">
+      You're viewing this topic as part of the tournament, so it can't be changed here.
+    </Message>
+    <Message v-else-if="readOnly && !isLoading" severity="info" class="mb-8">
       This topic has been played, so it can't be changed or deleted.
     </Message>
 
@@ -750,7 +768,7 @@ const handleDelete = () => {
       </div>
 
       <!-- Authorship, kept out of the Topic card since a paste doesn't set it -->
-      <div class="flex items-center gap-3 px-6">
+      <div v-if="!isTournamentTopic" class="flex items-center gap-3 px-6">
         <Checkbox v-model="formData.isAuthor" inputId="isAuthor" :binary="true" :disabled="inputsDisabled" />
         <label for="isAuthor" class="cursor-pointer text-gray-700 dark:text-gray-300">
           <span class="font-medium">I am the Author</span>
@@ -867,7 +885,10 @@ const handleDelete = () => {
       <!-- Action Buttons -->
       <div class="flex items-center gap-4 pt-4">
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
-        <span v-if="isEditMode" v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !readOnly }">
+        <span
+          v-if="isEditMode && !isTournamentTopic"
+          v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !readOnly }"
+        >
           <Button
             type="button"
             label="Delete Topic"
@@ -880,7 +901,7 @@ const handleDelete = () => {
           />
         </span>
         <div class="ml-auto flex gap-4">
-          <RouterLink :to="{ name: 'topics' }" custom v-slot="{ navigate }">
+          <RouterLink :to="backRoute" custom v-slot="{ navigate }">
             <Button
               type="button"
               :label="readOnly ? 'Back' : 'Cancel'"

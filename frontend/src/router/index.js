@@ -81,6 +81,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: "/tournaments/:tournamentId/topics/:id",
+      name: "tournament-topic",
+      component: TopicView,
+      meta: { requiresAuth: true },
+    },
+    {
       path: "/friends",
       name: "friends",
       component: FriendsView,

@@ -290,6 +290,47 @@ internal sealed class TestTournament
     /// <summary>A topic of the tournament that no round has been given yet, with its only question.</summary>
     public (Guid TopicId, Guid QuestionId) TakeUnplayedTopic() => _unplayedTopics.Dequeue();
 
+    /// <summary>
+    /// Has the participant with this username bring a new topic of their own with one question, at this priority, set
+    /// up in the database. Returns the topic's id.
+    /// </summary>
+    public async Task<Guid> BringNewTopicAsync(ApiFactory api, string username, int priorityIndex)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        ApplicationUser owner = dbContext.Users.Single(u => u.UserName == username);
+
+        var topic = new Topic { Id = Guid.NewGuid(), Title = $"{username} topic {priorityIndex}" };
+        topic.Questions.Add(new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id });
+        topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = true });
+        dbContext.Topics.Add(topic);
+        await dbContext.SaveChangesAsync();
+
+        await BringAsync(api, username, topic.Id, priorityIndex);
+        return topic.Id;
+    }
+
+    /// <summary>
+    /// Has the participant with this username bring this existing topic at this priority, set up in the database
+    /// without checking that they own it.
+    /// </summary>
+    public async Task BringAsync(ApiFactory api, string username, Guid topicId, int priorityIndex)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        TournamentParticipant participant = dbContext.TournamentParticipants
+            .Single(tp => tp.TournamentId == Id && tp.ApplicationUser!.UserName == username);
+
+        dbContext.TournamentTopics.Add(new TournamentTopic
+        {
+            PriorityIndex = priorityIndex,
+            TournamentId = Id,
+            TopicId = topicId,
+            TournamentParticipantId = participant.Id,
+        });
+        await dbContext.SaveChangesAsync();
+    }
+
     public Task<HttpResponseMessage> DeleteRoundAsync(Guid matchId, int roundNumber) =>
         Creator.DeleteAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}");
 

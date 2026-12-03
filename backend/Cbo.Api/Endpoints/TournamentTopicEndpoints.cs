@@ -22,7 +22,7 @@ public static class TournamentTopicEndpoints
 
         topics.MapGet("all", GetAllTournamentTopicsAsync)
             .WithName("GetAllTournamentTopics")
-            .Produces<List<TournamentTopicResponse>>()
+            .Produces<List<TournamentTopicListItemResponse>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -58,10 +58,10 @@ public static class TournamentTopicEndpoints
 
     private static async Task<IResult> GetAllTournamentTopicsAsync(
         Guid tournamentId,
-        [FromServices] IQueryHandler<GetAllTournamentTopicsQuery, List<TournamentTopicResponse>> getAllTopics,
+        [FromServices] IQueryHandler<GetAllTournamentTopicsQuery, List<TournamentTopicListItemResponse>> getAllTopics,
         CancellationToken cancellationToken)
     {
-        Result<List<TournamentTopicResponse>> result = await getAllTopics.HandleAsync(
+        Result<List<TournamentTopicListItemResponse>> result = await getAllTopics.HandleAsync(
             new GetAllTournamentTopicsQuery(tournamentId), cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Failure.ToProblem();
     }

@@ -29,6 +29,9 @@ public interface ITournamentAccessService
         OperationAuthorizationRequirement operation,
         string forbiddenMessage,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Whether the current user may also do this operation on a tournament they already have access to.</summary>
+    Task<bool> HasAccessAsync(Tournament tournament, OperationAuthorizationRequirement operation);
 }
 
 public class TournamentAccessService(
@@ -64,6 +67,12 @@ public class TournamentAccessService(
             .ToListAsync(cancellationToken);
 
         return await AuthorizeAsync(tournaments.SingleOrDefault(), operation, forbiddenMessage);
+    }
+
+    public async Task<bool> HasAccessAsync(Tournament tournament, OperationAuthorizationRequirement operation)
+    {
+        AuthorizationResult authResult = await _authorizationService.AuthorizeAsync(_currentUserService.GetRequiredCurrentUser(), tournament, operation);
+        return authResult.Succeeded;
     }
 
     private async Task<Result<Tournament>> AuthorizeAsync(

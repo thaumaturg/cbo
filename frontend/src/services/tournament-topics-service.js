@@ -17,7 +17,8 @@ export const tournamentTopicsService = {
   },
 
   /**
-   * Get all topics for a tournament (for organizers/creators)
+   * Get every participant's topics for a tournament, grouped by who brought them. Topics the current user may not
+   * view yet come with `canView: false` and without title or author count.
    * @param {string} tournamentId - Tournament ID (GUID)
    * @returns {Promise} - API response with all topics list
    */
@@ -46,7 +47,7 @@ export const tournamentTopicsService = {
   },
 
   /**
-   * Get topic with questions for a tournament (allows access to topics you don't own)
+   * Get a topic of a tournament with its questions, if the current user may view it there
    * @param {string} tournamentId - Tournament ID (GUID)
    * @param {string} topicId - Topic ID (GUID)
    * @returns {Promise} - API response with topic details including questions

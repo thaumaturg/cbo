@@ -79,7 +79,7 @@ public class ManageParticipantsTests(ApiFactory api)
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
         await tournament.StartQualificationsAsync();
         ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
-        TournamentTopicResponse organizerTopic = (await AllTopicsAsync(tournament)).First(tt => tt.TournamentParticipantId == organizer.Id);
+        TournamentTopicListItemResponse organizerTopic = (await AllTopicsAsync(tournament)).First(tt => tt.TournamentParticipantId == organizer.Id);
         MatchResponse match = (await tournament.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
         await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, organizerTopic.TopicId));
 
@@ -152,7 +152,7 @@ public class ManageParticipantsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_guest_can_view_the_tournament_but_not_all_of_its_topics()
+    public async Task A_guest_can_view_the_tournament_and_who_brought_its_topics_but_not_their_titles()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
         string username = (await TestTournament.CreateAccountsAsync(api, "guest", 1)).Single();
@@ -160,12 +160,13 @@ public class ManageParticipantsTests(ApiFactory api)
         HttpClient guest = TestTournament.ClientFor(api, username);
 
         await TestTournament.Succeeded(await guest.GetAsync($"/api/Tournaments/{tournament.Id}", TestContext.Current.CancellationToken));
-        await TestTournament.FailedWith(
-            HttpStatusCode.Forbidden,
-            await guest.GetAsync($"/api/Tournaments/{tournament.Id}/topics/all", TestContext.Current.CancellationToken));
+        List<TournamentTopicListItemResponse> topics = (await guest.GetFromJsonAsync<List<TournamentTopicListItemResponse>>(
+            $"/api/Tournaments/{tournament.Id}/topics/all", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
+        Assert.Equal(2 * TestTournament.StaffTopicCount, topics.Count);
+        Assert.All(topics, tt => Assert.Null(tt.TopicTitle));
     }
 
-    private static async Task<List<TournamentTopicResponse>> AllTopicsAsync(TestTournament tournament) =>
-        (await tournament.Creator.GetFromJsonAsync<List<TournamentTopicResponse>>(
+    private static async Task<List<TournamentTopicListItemResponse>> AllTopicsAsync(TestTournament tournament) =>
+        (await tournament.Creator.GetFromJsonAsync<List<TournamentTopicListItemResponse>>(
             $"/api/Tournaments/{tournament.Id}/topics/all", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
 }

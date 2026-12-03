@@ -14,7 +14,8 @@ public sealed class GetTournamentTopicQueryHandler(
     ITournamentAccessService tournamentAccessService,
     ICurrentUserService currentUserService) : IQueryHandler<GetTournamentTopicQuery, TopicResponse>
 {
-    private const string ViewAllTopicsForbiddenMessage = "You don't have permission to view all topics of this tournament.";
+    private const string ReadForbiddenMessage = "You don't have permission to view this tournament.";
+    private const string ViewTopicForbiddenMessage = "You can only view this topic once it has been played in this tournament.";
     private const string NotFoundMessage = "Topic is not part of this tournament.";
 
     private readonly CboDbContext _dbContext = dbContext;
@@ -24,19 +25,24 @@ public sealed class GetTournamentTopicQueryHandler(
     public async Task<Result<TopicResponse>> HandleAsync(GetTournamentTopicQuery query, CancellationToken cancellationToken)
     {
         Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
-            query.TournamentId, TournamentOperations.ViewAllTopics, ViewAllTopicsForbiddenMessage, cancellationToken);
+            query.TournamentId, TournamentOperations.Read, ReadForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;
 
         Guid currentUserId = _currentUserService.GetRequiredCurrentUserId();
+        bool canViewAllTopics = await _tournamentAccessService.HasAccessAsync(access.Value, TournamentOperations.ViewAllTopics);
 
-        TopicResponse? topic = await _dbContext.Topics
-            .Where(t => t.Id == query.TopicId && t.TournamentTopics.Any(tt => tt.TournamentId == query.TournamentId))
-            .Select(TopicProjections.ToResponse(currentUserId))
-            .FirstOrDefaultAsync(cancellationToken);
-        if (topic is null)
+        List<TournamentTopicListItemResponse> tournamentTopics = await _dbContext.TournamentTopics
+            .Where(tt => tt.TournamentId == query.TournamentId && tt.TopicId == query.TopicId)
+            .ToListItemsAsync(currentUserId, canViewAllTopics, cancellationToken);
+        if (tournamentTopics.Count == 0)
             return Failure.NotFound(NotFoundMessage);
+        if (!tournamentTopics[0].CanView)
+            return Failure.Forbidden(ViewTopicForbiddenMessage);
 
-        return topic;
+        return await _dbContext.Topics
+            .Where(t => t.Id == query.TopicId)
+            .Select(TopicProjections.ToResponse(currentUserId))
+            .FirstAsync(cancellationToken);
     }
 }

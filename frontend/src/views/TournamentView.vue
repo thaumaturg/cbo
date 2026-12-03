@@ -1,6 +1,7 @@
 <script setup>
 import MatchSummary from "@/components/MatchSummary.vue";
 import PlayoffBracketCharts from "@/components/PlayoffBracketCharts.vue";
+import TournamentBroughtTopicsPanel from "@/components/TournamentBroughtTopicsPanel.vue";
 import TournamentParticipantsPanel from "@/components/TournamentParticipantsPanel.vue";
 import TournamentSettingsPanel from "@/components/TournamentSettingsPanel.vue";
 import TournamentStagePanel from "@/components/TournamentStagePanel.vue";
@@ -42,7 +43,9 @@ const isStartingQualifications = ref(false);
 const isStartingPlayoff = ref(false);
 const isEndingTournament = ref(false);
 const stageTab = ref("qualifications");
-const managementTab = ref("participants");
+// A link can open a tab, such as the topic page's Back to Brought Topics
+const MANAGEMENT_TABS = ["participants", "my-topics", "brought-topics", "settings"];
+const managementTab = ref(MANAGEMENT_TABS.includes(route.query.tab) ? route.query.tab : "participants");
 
 const START_PLAYOFF_HINT = "Every qualification match must be finished first.";
 
@@ -440,6 +443,7 @@ onMounted(async () => {
         <TabList>
           <Tab value="participants">Participants</Tab>
           <Tab value="my-topics">My Topics</Tab>
+          <Tab value="brought-topics">Brought Topics</Tab>
           <Tab value="settings">Settings</Tab>
         </TabList>
         <TabPanels>
@@ -452,6 +456,9 @@ onMounted(async () => {
           </TabPanel>
           <TabPanel value="my-topics">
             <TournamentTopicsPanel :tournament="tournament" :read-only="topicsReadOnly" />
+          </TabPanel>
+          <TabPanel value="brought-topics">
+            <TournamentBroughtTopicsPanel :tournament="tournament" />
           </TabPanel>
           <TabPanel value="settings">
             <TournamentStagePanel :tournament="tournament" @rolled-back="handleRolledBack" />
