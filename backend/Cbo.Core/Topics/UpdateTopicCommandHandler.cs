@@ -64,17 +64,13 @@ public sealed class UpdateTopicCommandHandler(
             .Where(ta => ta.TopicId == command.TopicId)
             .ToListAsync(cancellationToken);
 
-        // The checks above guarantee every author resolved to an account
-        List<Guid> authorUserIds = authors.Select(a => a.UserId!.Value).ToList();
+        CreditedAuthors credited = CreditedAuthors.Split(authors, currentUserId);
 
         TopicAuthor? owner = existingAuthors.FirstOrDefault(ta => ta.IsOwner);
         if (owner is not null)
-            owner.IsAuthor = authorUserIds.Contains(currentUserId);
+            owner.IsAuthor = credited.OwnerIsAuthor;
 
-        SyncCoAuthors(
-            command.TopicId,
-            existingAuthors.Where(ta => !ta.IsOwner).ToList(),
-            authorUserIds.Where(id => id != currentUserId).ToList());
+        SyncCoAuthors(command.TopicId, existingAuthors.Where(ta => !ta.IsOwner).ToList(), credited.CoAuthorUserIds);
 
         return Result.Success();
     }

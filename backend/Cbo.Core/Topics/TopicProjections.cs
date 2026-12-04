@@ -42,8 +42,8 @@ public static class TopicProjections
     }
 
     /// <summary>
-    /// A topics list row. <see cref="TopicListItemResponse.AuthorCount"/> counts the authors, so not an owner who isn't
-    /// one. <see cref="TopicListItemResponse.IsAuthor"/> and <see cref="TopicListItemResponse.IsOwner"/> are the current
+    /// A topics list row. <see cref="TopicListItemResponse.AuthorCount"/> counts only the rows credited as authors.
+    /// <see cref="TopicListItemResponse.IsAuthor"/> and <see cref="TopicListItemResponse.IsOwner"/> are the current
     /// user's flags.
     /// </summary>
     public static Expression<Func<Topic, TopicListItemResponse>> ToListItemResponse(Guid currentUserId) =>

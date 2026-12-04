@@ -11,6 +11,22 @@ namespace Cbo.Core.Topics;
 internal sealed record AuthorAccount(string Username, Guid? UserId);
 
 /// <summary>
+/// The authors of a create or update topic request, split into whether the owner is one of them and the others.
+/// </summary>
+internal sealed record CreditedAuthors(bool OwnerIsAuthor, IReadOnlyList<Guid> CoAuthorUserIds)
+{
+    /// <summary>
+    /// Splits <paramref name="authors"/>, which must all have resolved to an account (see
+    /// <see cref="AuthorRules.CheckAccounts"/>), around <paramref name="ownerId"/>.
+    /// </summary>
+    public static CreditedAuthors Split(IReadOnlyList<AuthorAccount> authors, Guid ownerId)
+    {
+        List<Guid> userIds = authors.Select(a => a.UserId!.Value).ToList();
+        return new CreditedAuthors(userIds.Contains(ownerId), userIds.Where(id => id != ownerId).ToList());
+    }
+}
+
+/// <summary>
 /// Resolves the author usernames of a create or update topic request to accounts, ready for
 /// <see cref="AuthorRules.CheckAccounts"/>.
 /// </summary>

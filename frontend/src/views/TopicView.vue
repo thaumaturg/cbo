@@ -117,7 +117,7 @@ const ownerUsername = computed(
   () => topic.value?.authors.find((author) => author.isOwner)?.username ?? authStore.userName,
 );
 
-const createInitialAuthors = () => [{ username: authStore.userName }];
+const createInitialAuthors = () => (authStore.userName ? [{ username: authStore.userName }] : []);
 
 const isListed = (username) => authors.value.some((author) => sameUsername(author.username, username));
 
@@ -175,8 +175,13 @@ watch(newAuthorUsername, () => {
   addAuthorError.value = null;
 });
 
+// Authors compare as a set, so removing someone and adding them back isn't a change
 const serializeState = () =>
-  JSON.stringify({ formData: formData.value, questions: questions.value, authors: authors.value });
+  JSON.stringify({
+    formData: formData.value,
+    questions: questions.value,
+    authors: authors.value.map((author) => author.username.toLowerCase()).sort(),
+  });
 
 // The state as last loaded or saved, to compare the current state against
 const savedState = ref(serializeState());

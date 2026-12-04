@@ -1,6 +1,6 @@
 # Topic authors are saved with the topic
 
-A topic's co-authors used to have their own endpoints (`Topics/{topicId}/authors`), which saved each add or remove at once, while the topic's details and questions waited for Save. On the topic page the two sat side by side, so one Save button covered only part of what the user had edited. We dropped the author endpoints. The create-topic and update-topic requests now carry the full list of co-author usernames, and the command handler syncs it in the same transaction as the details and questions (see ADR-0003): the whole topic is saved, or none of it. Every author problem comes back as a field error on its row (`authors[i].username`), the same way question problems do.
+A topic's co-authors used to have their own endpoints (`Topics/{topicId}/authors`), which saved each add or remove at once, while the topic's details and questions waited for Save. On the topic page the two sat side by side, so one Save button covered only part of what the user had edited. We dropped the author endpoints. The create-topic and update-topic requests now carry the full list of author usernames, and the command handler syncs it in the same transaction as the details and questions (see ADR-0003): the whole topic is saved, or none of it. Every author problem comes back as a field error on its row (`authors[i].username`), the same way question problems do.
 
 ## Considered options
 

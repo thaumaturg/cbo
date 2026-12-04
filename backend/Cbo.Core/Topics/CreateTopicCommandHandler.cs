@@ -37,13 +37,12 @@ public sealed class CreateTopicCommandHandler(
         if (capFailure is not null)
             return capFailure;
 
-        // The checks above guarantee every author resolved to an account
-        List<Guid> authorUserIds = authors.Select(a => a.UserId!.Value).ToList();
+        CreditedAuthors credited = CreditedAuthors.Split(authors, currentUserId);
 
         Topic topic = TopicFactory.Create(
-            command.Title, command.Description, command.Questions, currentUserId, authorUserIds.Contains(currentUserId));
+            command.Title, command.Description, command.Questions, currentUserId, credited.OwnerIsAuthor);
 
-        foreach (Guid coAuthorUserId in authorUserIds.Where(id => id != currentUserId))
+        foreach (Guid coAuthorUserId in credited.CoAuthorUserIds)
         {
             topic.TopicAuthors.Add(new TopicAuthor
             {
