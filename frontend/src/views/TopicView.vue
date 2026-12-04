@@ -58,8 +58,8 @@ const isCoAuthoredTopic = computed(() => !isTournamentTopic.value && !!topic.val
 // Someone else's topic, so Delete isn't the current user's to use
 const isOthersTopic = computed(() => isTournamentTopic.value || isCoAuthoredTopic.value);
 
-// The tournaments the owner brought the topic to, which the response limits to those the current user takes part in
-const showTournaments = computed(() => !isOthersTopic.value && !!topic.value);
+// Only the owner brings a topic to tournaments, so co-authors and tournament viewers don't see where it went
+const showTournaments = computed(() => isEditMode.value && !isOthersTopic.value && !!topic.value);
 
 // A played topic can't be changed or deleted, nor can someone else's topic, so every control reads this one flag
 const readOnly = computed(() => isOthersTopic.value || (isEditMode.value && !!topic.value?.isPlayed));

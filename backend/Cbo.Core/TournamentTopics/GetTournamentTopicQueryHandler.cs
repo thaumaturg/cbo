@@ -40,9 +40,13 @@ public sealed class GetTournamentTopicQueryHandler(
         if (!tournamentTopics[0].CanView)
             return Failure.Forbidden(ViewTopicForbiddenMessage);
 
-        return await _dbContext.Topics
+        TopicResponse topic = await _dbContext.Topics
             .Where(t => t.Id == query.TopicId)
             .Select(TopicProjections.ToResponse(currentUserId))
             .FirstAsync(cancellationToken);
+
+        // Its other tournaments would tell a player where it's coming up before it's played there
+        topic.Tournaments = [];
+        return topic;
     }
 }

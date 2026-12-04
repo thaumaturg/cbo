@@ -41,10 +41,11 @@ public static class TopicProjections
                 .Select(toAuthorResponse)
                 .ToList(),
             Tournaments = t.TournamentTopics
+                .AsQueryable()
                 .Select(tt => tt.Tournament!)
                 .Where(tr => tr.TournamentParticipants.Any(tp => tp.ApplicationUserId == currentUserId))
-                .AsQueryable()
                 .OrderByDescending(tr => tr.CreatedAt)
+                .ThenBy(tr => tr.Id)
                 .Select(toTournamentResponse)
                 .ToList(),
         };

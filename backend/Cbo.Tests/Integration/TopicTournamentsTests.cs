@@ -40,6 +40,34 @@ public class TopicTournamentsTests(ApiFactory api)
         Assert.Equal([tournament.Id], topic.Tournaments.Select(t => t.Id));
     }
 
+    [Fact]
+    public async Task The_tournaments_come_newest_first()
+    {
+        TestTournament older = await TestTournament.CreateAsync(api, s_playersBySeed);
+        (Guid topicId, _) = older.TakeUnplayedTopic();
+        string owner = (await older.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Creator).Username;
+        TestTournament newer = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await TestTournament.Succeeded(await newer.AddParticipantAsync(owner, TournamentParticipantRole.Guest));
+        await newer.BringAsync(api, owner, topicId, priorityIndex: 0);
+
+        TopicResponse topic = await TopicAsync(older.Creator, topicId);
+
+        Assert.Equal([newer.Id, older.Id], topic.Tournaments.Select(t => t.Id));
+        Assert.Equal([TournamentParticipantRole.Guest, TournamentParticipantRole.Creator], topic.Tournaments.Select(t => t.CurrentUserRole));
+    }
+
+    [Fact]
+    public async Task A_topic_opened_from_a_tournament_doesnt_list_its_tournaments()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        (Guid topicId, _) = tournament.TakeUnplayedTopic();
+
+        TopicResponse topic = (await tournament.Creator.GetFromJsonAsync<TopicResponse>(
+            $"/api/Tournaments/{tournament.Id}/topics/{topicId}", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
+
+        Assert.Empty(topic.Tournaments);
+    }
+
     private static async Task<TopicResponse> TopicAsync(HttpClient client, Guid topicId) =>
         (await client.GetFromJsonAsync<TopicResponse>(
             $"/api/Topics/{topicId}", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
