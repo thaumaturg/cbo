@@ -96,6 +96,11 @@ const handlePaste = (event) => {
   tickedIds.value = tickUpToLimit(new Set());
 };
 
+// The field only exists to receive pastes (and to bring up the keyboard and Paste menu on touch devices), so typing is dropped
+const discardTyping = (event) => {
+  event.target.value = "";
+};
+
 const isTicked = (topic) => tickedIds.value.has(topic.id);
 
 // Invalid topics can't be ticked, and nor can more topics once the limit is reached
@@ -182,17 +187,20 @@ const importSelected = async () => {
     <h1 class="text-3xl mb-6">Import Topics</h1>
 
     <div class="flex flex-col gap-2 mb-6">
-      <div
-        tabindex="0"
-        role="region"
+      <textarea
+        rows="3"
         aria-label="Paste topics from Google Sheets"
         aria-describedby="paste-hint"
-        class="rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 p-8 text-center cursor-text text-gray-600 dark:text-gray-300 focus:outline-none focus:border-blue-500 focus:bg-blue-50 dark:focus:bg-blue-900/20"
+        placeholder="Paste topics from Google Sheets here"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        :disabled="isImporting"
+        class="w-full resize-none rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 bg-transparent p-8 text-center text-gray-600 dark:text-gray-300 placeholder:text-gray-500 dark:placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:bg-blue-50 dark:focus:bg-blue-900/20"
         @paste="handlePaste"
-      >
-        <i class="pi pi-clipboard text-3xl mb-2 block text-gray-400"></i>
-        Click here and press Ctrl+V to paste topics from Google Sheets
-      </div>
+        @input="discardTyping"
+      ></textarea>
       <p id="paste-hint" class="text-sm text-gray-500 dark:text-gray-400">
         Copy whole topics: a title row, a header row (column A can hold the topic's description), then one row per
         question with Cost, Question, Answer and Comment in columns A–D, and a blank row between topics.
