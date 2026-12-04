@@ -1,5 +1,6 @@
 <script setup>
 import FriendPicker from "@/components/FriendPicker.vue";
+import TournamentsTable from "@/components/TournamentsTable.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
 import { topicService } from "@/services/topic-service.js";
@@ -56,6 +57,9 @@ const topic = ref(null);
 const isCoAuthoredTopic = computed(() => !isTournamentTopic.value && !!topic.value && !topic.value.isOwner);
 // Someone else's topic, so Delete isn't the current user's to use
 const isOthersTopic = computed(() => isTournamentTopic.value || isCoAuthoredTopic.value);
+
+// The tournaments the owner brought the topic to, which the response limits to those the current user takes part in
+const showTournaments = computed(() => !isOthersTopic.value && !!topic.value);
 
 // A played topic can't be changed or deleted, nor can someone else's topic, so every control reads this one flag
 const readOnly = computed(() => isOthersTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
@@ -775,108 +779,121 @@ const handleDelete = () => {
         </Message>
       </div>
 
-      <!-- Authors Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-6">
-          <i class="pi pi-users text-blue-500"></i>
-          Authors
-        </h2>
+      <!-- Authors, with the topic's tournaments beside them on wide screens -->
+      <div class="grid grid-cols-1 gap-8 items-start" :class="{ 'xl:grid-cols-2': showTournaments }">
+        <!-- Authors Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-6">
+            <i class="pi pi-users text-blue-500"></i>
+            Authors
+          </h2>
 
-        <div v-if="!readOnly" class="flex flex-col gap-3 mb-4">
-          <div class="flex gap-2">
-            <div class="flex-1" @keydown.enter="keepPickerFromSubmitting">
-              <FriendPicker
-                :exclude-usernames="addedUsernames"
-                :disabled="isBusy || !canAddAuthor"
-                @pick="pickAuthor"
-              />
-            </div>
-            <Button
-              v-if="!ownerIsListed"
-              type="button"
-              label="Add me"
-              icon="pi pi-user-plus"
-              outlined
-              class="self-start"
-              :disabled="isBusy || !canAddAuthor"
-              @click="addOwner"
-            />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label for="newAuthorUsername" class="text-sm text-gray-600 dark:text-gray-400">
-              Not on your friend list? Add by username
-            </label>
+          <div v-if="!readOnly" class="flex flex-col gap-3 mb-4">
             <div class="flex gap-2">
-              <div class="flex-1 flex flex-col gap-1">
-                <InputText
-                  id="newAuthorUsername"
-                  v-model="newAuthorUsername"
-                  placeholder="Username"
-                  class="w-full"
-                  :invalid="!!addAuthorError"
+              <div class="flex-1" @keydown.enter="keepPickerFromSubmitting">
+                <FriendPicker
+                  :exclude-usernames="addedUsernames"
                   :disabled="isBusy || !canAddAuthor"
-                  @keydown.enter.prevent="addAuthorByUsername"
+                  @pick="pickAuthor"
                 />
-                <Message v-if="addAuthorError" severity="error" variant="simple">{{ addAuthorError }}</Message>
               </div>
               <Button
+                v-if="!ownerIsListed"
                 type="button"
-                label="Add"
-                icon="pi pi-plus"
+                label="Add me"
+                icon="pi pi-user-plus"
                 outlined
                 class="self-start"
                 :disabled="isBusy || !canAddAuthor"
-                @click="addAuthorByUsername"
+                @click="addOwner"
               />
             </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="newAuthorUsername" class="text-sm text-gray-600 dark:text-gray-400">
+                Not on your friend list? Add by username
+              </label>
+              <div class="flex gap-2">
+                <div class="flex-1 flex flex-col gap-1">
+                  <InputText
+                    id="newAuthorUsername"
+                    v-model="newAuthorUsername"
+                    placeholder="Username"
+                    class="w-full"
+                    :invalid="!!addAuthorError"
+                    :disabled="isBusy || !canAddAuthor"
+                    @keydown.enter.prevent="addAuthorByUsername"
+                  />
+                  <Message v-if="addAuthorError" severity="error" variant="simple">{{ addAuthorError }}</Message>
+                </div>
+                <Button
+                  type="button"
+                  label="Add"
+                  icon="pi pi-plus"
+                  outlined
+                  class="self-start"
+                  :disabled="isBusy || !canAddAuthor"
+                  @click="addAuthorByUsername"
+                />
+              </div>
+            </div>
+
+            <Message v-if="!canAddAuthor" severity="secondary" variant="simple" size="small">
+              {{ AUTHORS_MAX_HINT }}
+            </Message>
           </div>
 
-          <Message v-if="!canAddAuthor" severity="secondary" variant="simple" size="small">
-            {{ AUTHORS_MAX_HINT }}
+          <Message v-if="authorListError" severity="error" variant="simple" class="mb-4">
+            {{ authorListError }}
           </Message>
+
+          <DataTable :value="authorRows" dataKey="username" stripedRows>
+            <template #empty>
+              <span class="text-gray-500 dark:text-gray-400">No authors listed.</span>
+            </template>
+
+            <Column header="Username">
+              <template #body="{ data }">
+                <div class="flex flex-col gap-1">
+                  <span
+                    :tabindex="authorErrors[data.authorIndex] ? -1 : undefined"
+                    :aria-invalid="authorErrors[data.authorIndex] ? 'true' : undefined"
+                  >
+                    {{ data.username }}
+                  </span>
+                  <small v-if="authorErrors[data.authorIndex]" class="text-red-500 text-xs">
+                    {{ authorErrors[data.authorIndex] }}
+                  </small>
+                </div>
+              </template>
+            </Column>
+
+            <Column v-if="!readOnly" style="width: 60px" class="text-center">
+              <template #body="{ data }">
+                <Button
+                  type="button"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  text
+                  rounded
+                  aria-label="Remove author"
+                  :disabled="isBusy"
+                  @click="removeAuthor(data.authorIndex)"
+                />
+              </template>
+            </Column>
+          </DataTable>
         </div>
 
-        <Message v-if="authorListError" severity="error" variant="simple" class="mb-4">
-          {{ authorListError }}
-        </Message>
+        <!-- Tournaments Card -->
+        <div v-if="showTournaments" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-6">
+            <i class="pi pi-trophy text-blue-500"></i>
+            Tournaments
+          </h2>
 
-        <DataTable :value="authorRows" dataKey="username" stripedRows>
-          <template #empty>
-            <span class="text-gray-500 dark:text-gray-400">No authors listed.</span>
-          </template>
-
-          <Column header="Username">
-            <template #body="{ data }">
-              <div class="flex flex-col gap-1">
-                <span
-                  :tabindex="authorErrors[data.authorIndex] ? -1 : undefined"
-                  :aria-invalid="authorErrors[data.authorIndex] ? 'true' : undefined"
-                >
-                  {{ data.username }}
-                </span>
-                <small v-if="authorErrors[data.authorIndex]" class="text-red-500 text-xs">
-                  {{ authorErrors[data.authorIndex] }}
-                </small>
-              </div>
-            </template>
-          </Column>
-
-          <Column v-if="!readOnly" style="width: 60px" class="text-center">
-            <template #body="{ data }">
-              <Button
-                type="button"
-                icon="pi pi-trash"
-                severity="danger"
-                text
-                rounded
-                aria-label="Remove author"
-                :disabled="isBusy"
-                @click="removeAuthor(data.authorIndex)"
-              />
-            </template>
-          </Column>
-        </DataTable>
+          <TournamentsTable :tournaments="topic.tournaments" />
+        </div>
       </div>
 
       <!-- Status Messages -->

@@ -4365,6 +4365,12 @@
             "items": {
               "$ref": "#/components/schemas/TopicAuthorResponse"
             }
+          },
+          "tournaments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TournamentResponse"
+            }
           }
         }
       },

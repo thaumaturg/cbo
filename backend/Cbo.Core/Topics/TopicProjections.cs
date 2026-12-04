@@ -10,11 +10,13 @@ public static class TopicProjections
     /// <summary>
     /// Questions come ordered by number. Authors come with the owner first, then by username, case-insensitively.
     /// <see cref="TopicResponse.IsAuthor"/> and <see cref="TopicResponse.IsOwner"/> are the current user's flags.
+    /// Tournaments are only those the current user takes part in, newest first.
     /// </summary>
     public static Expression<Func<Topic, TopicResponse>> ToResponse(Guid currentUserId)
     {
         Expression<Func<TopicAuthor, TopicAuthorResponse>> toAuthorResponse = TopicAuthorProjections.ToResponse();
         Expression<Func<Question, QuestionResponse>> toQuestionResponse = QuestionProjections.ToResponse();
+        Expression<Func<Tournament, TournamentResponse>> toTournamentResponse = TournamentProjections.ToResponse(currentUserId);
 
         return t => new TopicResponse
         {
@@ -37,6 +39,13 @@ public static class TopicProjections
                 .OrderByDescending(ta => ta.IsOwner)
                 .ThenBy(ta => ta.ApplicationUser!.NormalizedUserName)
                 .Select(toAuthorResponse)
+                .ToList(),
+            Tournaments = t.TournamentTopics
+                .Select(tt => tt.Tournament!)
+                .Where(tr => tr.TournamentParticipants.Any(tp => tp.ApplicationUserId == currentUserId))
+                .AsQueryable()
+                .OrderByDescending(tr => tr.CreatedAt)
+                .Select(toTournamentResponse)
                 .ToList(),
         };
     }
