@@ -16,8 +16,8 @@ public sealed class UpdateTopicRequestValidator : RequestValidator<UpdateTopicRe
         RuleFor(t => t.Description).TopicDescription();
         RuleFor(t => t.Questions).QuestionList();
         RuleForEach(t => t.Questions).EachQuestion();
-        RuleFor(t => t.Authors).CoAuthorCount();
-        RuleFor(t => t.Authors).CoAuthorUsernames(lookupNormalizer);
+        RuleFor(t => t.Authors).AuthorCount();
+        RuleFor(t => t.Authors).AuthorUsernames(lookupNormalizer);
     }
 
     public override string InvalidMessage => TopicFailures.InvalidMessage;

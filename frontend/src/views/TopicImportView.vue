@@ -23,7 +23,7 @@ const TOO_MUCH_DATA_MESSAGE = "Too much data, import fewer topics.";
 // The parsed paste: `{ topics, skippedCount }`, each topic with an `id` (its position in the sheet); null before a paste
 const preview = ref(null);
 const tickedIds = ref(new Set());
-const isAuthor = ref(false);
+const isAuthor = ref(true);
 const expandedRows = ref({});
 const isImporting = ref(false);
 // The server's messages for each topic row, by topic id

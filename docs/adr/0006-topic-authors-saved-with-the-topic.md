@@ -10,5 +10,5 @@ A topic's co-authors used to have their own endpoints (`Topics/{topicId}/authors
 ## Consequences
 
 - `TopicResponse.Authors` is the only way to read authors; there is no author resource anymore.
-- The owner is never part of the request's author list. The owner's "I am an author" flag still travels as `isAuthor`.
+- The request's author list is everyone who wrote the topic, the owner included when they wrote it too. There is no separate `isAuthor` flag: the owner is credited as an author exactly when listed, so the topic page has a single list, which starts with the owner on a new topic. At most `Limits.Topics.AuthorsMax` people can be listed, the owner counting like anyone else. The response still lists the owner's row, with `isAuthor` false when the owner isn't an author. Import Topics has no list, so it keeps an "I'm an author" flag for the topics it creates.
 - A played topic can't be edited at all, so its authors can't change either. No separate rule is needed.

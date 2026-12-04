@@ -22,7 +22,6 @@ public class TopicRequestTrimmingTests
             {
               "title": "  World  geography ",
               "description": " \t ",
-              "isAuthor": true,
               "questions": [{{PaddedQuestion}}],
               "authors": [{ "username": " anna " }]
             }
@@ -44,7 +43,6 @@ public class TopicRequestTrimmingTests
             {
               "title": " Geography ",
               "description": "  Capitals of Europe  ",
-              "isAuthor": true,
               "questions": [{{PaddedUpdatedQuestion}}],
               "authors": [{ "username": "\tbob " }]
             }
@@ -79,7 +77,7 @@ public class TopicRequestTrimmingTests
     public void A_null_title_stays_null_for_the_validator_to_report()
     {
         CreateTopicRequest request = Read<CreateTopicRequest>(
-            """{ "title": null, "isAuthor": true, "questions": [], "authors": [] }""");
+            """{ "title": null, "questions": [], "authors": [] }""");
 
         Assert.Null(request.Title);
     }

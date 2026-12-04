@@ -42,9 +42,9 @@ public static class TopicProjections
     }
 
     /// <summary>
-    /// A topics list row. <see cref="TopicListItemResponse.AuthorCount"/> counts every topic author row, including an owner
-    /// who isn't an author. <see cref="TopicListItemResponse.IsAuthor"/> and <see cref="TopicListItemResponse.IsOwner"/>
-    /// are the current user's flags.
+    /// A topics list row. <see cref="TopicListItemResponse.AuthorCount"/> counts the authors, so not an owner who isn't
+    /// one. <see cref="TopicListItemResponse.IsAuthor"/> and <see cref="TopicListItemResponse.IsOwner"/> are the current
+    /// user's flags.
     /// </summary>
     public static Expression<Func<Topic, TopicListItemResponse>> ToListItemResponse(Guid currentUserId) =>
         t => new TopicListItemResponse
@@ -52,7 +52,7 @@ public static class TopicProjections
             Id = t.Id,
             Title = t.Title,
             QuestionCount = t.Questions.Count,
-            AuthorCount = t.TopicAuthors.Count,
+            AuthorCount = t.TopicAuthors.Count(ta => ta.IsAuthor),
             IsAuthor = t.TopicAuthors
                 .Where(ta => ta.ApplicationUserId == currentUserId)
                 .Select(ta => ta.IsAuthor)

@@ -13,13 +13,11 @@ import { parseTopicBlocks } from "@/utils/topic-import-parser.js";
 import { useUnsavedChangesGuard } from "@/utils/unsaved-changes.js";
 import { byUsername, sameUsername } from "@/utils/username.js";
 import Button from "primevue/button";
-import Checkbox from "primevue/checkbox";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
 import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
 import Message from "primevue/message";
-import Tag from "primevue/tag";
 import Textarea from "primevue/textarea";
 import { useConfirm } from "primevue/useconfirm";
 import { computed, ref, watch } from "vue";
@@ -33,7 +31,7 @@ const authStore = useAuthStore();
 
 const TOPIC_ROUTE_NAMES = ["topic-new", "topic-edit", "tournament-topic"];
 const PLAYED_DELETE_HINT = "Played topics can't be deleted.";
-const CO_AUTHORS_MAX_HINT = `A topic can have at most ${LIMITS.topics.coAuthorsMax} co-authors.`;
+const AUTHORS_MAX_HINT = `A topic can have at most ${LIMITS.topics.authorsMax} authors.`;
 // The topic's own VeeFields, which show the server's errors for the same API fields
 const TOPIC_FIELDS = ["title", "description"];
 
@@ -56,7 +54,7 @@ const topic = ref(null);
 
 // A topic the current user co-authors but doesn't own: only its owner may change it
 const isCoAuthoredTopic = computed(() => !isTournamentTopic.value && !!topic.value && !topic.value.isOwner);
-// Someone else's topic, so the authorship checkbox and Delete aren't the current user's to use
+// Someone else's topic, so Delete isn't the current user's to use
 const isOthersTopic = computed(() => isTournamentTopic.value || isCoAuthoredTopic.value);
 
 // A played topic can't be changed or deleted, nor can someone else's topic, so every control reads this one flag
@@ -70,7 +68,6 @@ const pageTitle = computed(() => {
 const createEmptyFormData = () => ({
   title: "",
   description: "",
-  isAuthor: true,
 });
 
 const formData = ref(createEmptyFormData());
@@ -101,51 +98,52 @@ const createEmptyQuestions = () =>
 
 const questions = ref(createEmptyQuestions());
 
-// Co-authors only, as `{ username }`; the owner is never part of the request's list (ADR-0006)
-const coAuthors = ref([]);
+// The people who wrote the topic, as `{ username }`, in the order sent to the server. The owner is one of them only
+// when they wrote it too: a new topic starts with them, and they can remove and re-add themselves (ADR-0006)
+const authors = ref([]);
 const newAuthorUsername = ref("");
 const addAuthorError = ref(null);
-const authorErrors = ref({}); // co-author index -> message
-const authorListError = ref(null); // the server's error about the list as a whole, such as too many co-authors
+const authorErrors = ref({}); // author index -> message
+const authorListError = ref(null); // the server's error about the list as a whole, such as too many authors
 
 const clearAuthorErrors = () => {
   authorErrors.value = {};
   authorListError.value = null;
 };
 
-const canAddCoAuthor = computed(() => coAuthors.value.length < LIMITS.topics.coAuthorsMax);
+const canAddAuthor = computed(() => authors.value.length < LIMITS.topics.authorsMax);
 
-const ownerAuthor = computed(() => topic.value?.authors.find((author) => author.isOwner));
-const ownerUsername = computed(() => ownerAuthor.value?.username ?? authStore.userName);
+const ownerUsername = computed(
+  () => topic.value?.authors.find((author) => author.isOwner)?.username ?? authStore.userName,
+);
 
-// The form's flag is the current user's, which is the owner's everywhere but on someone else's topic
-const ownerIsAuthor = computed(() => (isOthersTopic.value ? !!ownerAuthor.value?.isAuthor : formData.value.isAuthor));
+const createInitialAuthors = () => [{ username: authStore.userName }];
 
-// Co-authors are listed by username, which is also how the server orders them
-const authorRows = computed(() => [
-  { username: ownerUsername.value, isOwner: true, isAuthor: ownerIsAuthor.value, coAuthorIndex: null },
-  ...coAuthors.value
-    .map((coAuthor, index) => ({
-      username: coAuthor.username,
-      isOwner: false,
-      isAuthor: true,
-      coAuthorIndex: index,
-    }))
-    .sort(byUsername),
-]);
+const isListed = (username) => authors.value.some((author) => sameUsername(author.username, username));
 
-// The owner and the co-authors, whom the friend picker doesn't suggest
-const addedUsernames = computed(() => [ownerUsername.value, ...coAuthors.value.map((coAuthor) => coAuthor.username)]);
+const ownerIsListed = computed(() => isListed(ownerUsername.value));
 
-const pushCoAuthor = (username) => {
-  coAuthors.value.push({ username });
+// Listed by username, which is also how the server orders them
+const authorRows = computed(() =>
+  authors.value.map((author, index) => ({ username: author.username, authorIndex: index })).sort(byUsername),
+);
+
+// Whom the friend picker doesn't suggest
+const addedUsernames = computed(() => authors.value.map((author) => author.username));
+
+const pushAuthor = (username) => {
+  authors.value.push({ username });
   clearAuthorErrors();
   addAuthorError.value = null;
 };
 
-// The picker already leaves out the owner and the co-authors
-const pickCoAuthor = (friend) => {
-  if (canAddCoAuthor.value) pushCoAuthor(friend.username);
+// The picker already leaves out the listed authors
+const pickAuthor = (friend) => {
+  if (canAddAuthor.value) pushAuthor(friend.username);
+};
+
+const addOwner = () => {
+  if (canAddAuthor.value && !ownerIsListed.value) pushAuthor(ownerUsername.value);
 };
 
 // Enter in the picker's box picks a friend or does nothing; it doesn't save the topic
@@ -154,24 +152,22 @@ const keepPickerFromSubmitting = (event) => {
 };
 
 // Only local checks; the server checks that the account exists on Save
-const addCoAuthor = () => {
-  if (!canAddCoAuthor.value) return;
+const addAuthorByUsername = () => {
+  if (!canAddAuthor.value) return;
   const username = newAuthorUsername.value.trim();
 
   if (!username) {
     addAuthorError.value = "Username is required.";
-  } else if (sameUsername(username, ownerUsername.value)) {
-    addAuthorError.value = "You're the owner of this topic already.";
-  } else if (coAuthors.value.some((coAuthor) => sameUsername(coAuthor.username, username))) {
+  } else if (isListed(username)) {
     addAuthorError.value = "This account is already in the list.";
   } else {
-    pushCoAuthor(username);
+    pushAuthor(username);
     newAuthorUsername.value = "";
   }
 };
 
-const removeCoAuthor = (index) => {
-  coAuthors.value.splice(index, 1);
+const removeAuthor = (index) => {
+  authors.value.splice(index, 1);
   clearAuthorErrors();
 };
 
@@ -180,7 +176,7 @@ watch(newAuthorUsername, () => {
 });
 
 const serializeState = () =>
-  JSON.stringify({ formData: formData.value, questions: questions.value, coAuthors: coAuthors.value });
+  JSON.stringify({ formData: formData.value, questions: questions.value, authors: authors.value });
 
 // The state as last loaded or saved, to compare the current state against
 const savedState = ref(serializeState());
@@ -327,7 +323,7 @@ const toQuestionErrors = (errors = {}) => {
 
 const SERVER_AUTHOR_FIELD = /^authors\[(\d+)\]\.username$/;
 
-// Server errors for the co-author rows, keyed by the index in the sent list
+// Server errors for the author rows, keyed by the index in the sent list
 const toAuthorErrors = (errors = {}) => {
   const byIndex = {};
   for (const [field, messages] of Object.entries(errors)) {
@@ -349,7 +345,6 @@ const applyTopic = (savedTopic) => {
     ? {
         title: savedTopic.title,
         description: savedTopic.description || "",
-        isAuthor: savedTopic.isAuthor,
       }
     : createEmptyFormData();
 
@@ -365,9 +360,9 @@ const applyTopic = (savedTopic) => {
         }))
       : createEmptyQuestions();
 
-  coAuthors.value = (savedTopic?.authors ?? [])
-    .filter((author) => !author.isOwner)
-    .map((author) => ({ username: author.username }));
+  authors.value = savedTopic
+    ? savedTopic.authors.filter((author) => author.isAuthor).map((author) => ({ username: author.username }))
+    : createInitialAuthors();
 
   formStatus.value = "idle";
   generalError.value = null;
@@ -468,9 +463,8 @@ const onSubmit = async (values, { setErrors }) => {
     const topicData = {
       title: values.title,
       description: formData.value.description?.trim() || null,
-      isAuthor: formData.value.isAuthor,
       questions: questionsToSend,
-      authors: coAuthors.value.map((coAuthor) => ({ username: coAuthor.username })),
+      authors: authors.value.map((author) => ({ username: author.username })),
     };
 
     const isCreating = !isEditMode.value;
@@ -776,15 +770,6 @@ const handleDelete = () => {
         </Message>
       </div>
 
-      <!-- Authorship, kept out of the Topic card since a paste doesn't set it -->
-      <div v-if="!isOthersTopic" class="flex items-center gap-3 px-6">
-        <Checkbox v-model="formData.isAuthor" inputId="isAuthor" :binary="true" :disabled="inputsDisabled" />
-        <label for="isAuthor" class="cursor-pointer text-gray-700 dark:text-gray-300">
-          <span class="font-medium">I am the Author</span>
-          <span class="block text-sm text-gray-500">Check if you authored this topic's questions</span>
-        </label>
-      </div>
-
       <!-- Authors Card -->
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 mb-6">
@@ -793,11 +778,23 @@ const handleDelete = () => {
         </h2>
 
         <div v-if="!readOnly" class="flex flex-col gap-3 mb-4">
-          <div @keydown.enter="keepPickerFromSubmitting">
-            <FriendPicker
-              :exclude-usernames="addedUsernames"
-              :disabled="isBusy || !canAddCoAuthor"
-              @pick="pickCoAuthor"
+          <div class="flex gap-2">
+            <div class="flex-1" @keydown.enter="keepPickerFromSubmitting">
+              <FriendPicker
+                :exclude-usernames="addedUsernames"
+                :disabled="isBusy || !canAddAuthor"
+                @pick="pickAuthor"
+              />
+            </div>
+            <Button
+              v-if="!ownerIsListed"
+              type="button"
+              label="Add me"
+              icon="pi pi-user-plus"
+              outlined
+              class="self-start"
+              :disabled="isBusy || !canAddAuthor"
+              @click="addOwner"
             />
           </div>
 
@@ -813,8 +810,8 @@ const handleDelete = () => {
                   placeholder="Username"
                   class="w-full"
                   :invalid="!!addAuthorError"
-                  :disabled="isBusy || !canAddCoAuthor"
-                  @keydown.enter.prevent="addCoAuthor"
+                  :disabled="isBusy || !canAddAuthor"
+                  @keydown.enter.prevent="addAuthorByUsername"
                 />
                 <Message v-if="addAuthorError" severity="error" variant="simple">{{ addAuthorError }}</Message>
               </div>
@@ -824,14 +821,14 @@ const handleDelete = () => {
                 icon="pi pi-plus"
                 outlined
                 class="self-start"
-                :disabled="isBusy || !canAddCoAuthor"
-                @click="addCoAuthor"
+                :disabled="isBusy || !canAddAuthor"
+                @click="addAuthorByUsername"
               />
             </div>
           </div>
 
-          <Message v-if="!canAddCoAuthor" severity="secondary" variant="simple" size="small">
-            {{ CO_AUTHORS_MAX_HINT }}
+          <Message v-if="!canAddAuthor" severity="secondary" variant="simple" size="small">
+            {{ AUTHORS_MAX_HINT }}
           </Message>
         </div>
 
@@ -840,27 +837,22 @@ const handleDelete = () => {
         </Message>
 
         <DataTable :value="authorRows" dataKey="username" stripedRows>
+          <template #empty>
+            <span class="text-gray-500 dark:text-gray-400">No authors listed.</span>
+          </template>
+
           <Column header="Username">
             <template #body="{ data }">
               <div class="flex flex-col gap-1">
                 <span
-                  :tabindex="authorErrors[data.coAuthorIndex] ? -1 : undefined"
-                  :aria-invalid="authorErrors[data.coAuthorIndex] ? 'true' : undefined"
+                  :tabindex="authorErrors[data.authorIndex] ? -1 : undefined"
+                  :aria-invalid="authorErrors[data.authorIndex] ? 'true' : undefined"
                 >
                   {{ data.username }}
                 </span>
-                <small v-if="authorErrors[data.coAuthorIndex]" class="text-red-500 text-xs">
-                  {{ authorErrors[data.coAuthorIndex] }}
+                <small v-if="authorErrors[data.authorIndex]" class="text-red-500 text-xs">
+                  {{ authorErrors[data.authorIndex] }}
                 </small>
-              </div>
-            </template>
-          </Column>
-
-          <Column header="Role">
-            <template #body="{ data }">
-              <div class="flex gap-2">
-                <Tag v-if="data.isOwner" value="Owner" severity="contrast" />
-                <Tag v-if="data.isAuthor" value="Author" severity="info" />
               </div>
             </template>
           </Column>
@@ -868,7 +860,6 @@ const handleDelete = () => {
           <Column v-if="!readOnly" style="width: 60px" class="text-center">
             <template #body="{ data }">
               <Button
-                v-if="!data.isOwner"
                 type="button"
                 icon="pi pi-trash"
                 severity="danger"
@@ -876,7 +867,7 @@ const handleDelete = () => {
                 rounded
                 aria-label="Remove author"
                 :disabled="isBusy"
-                @click="removeCoAuthor(data.coAuthorIndex)"
+                @click="removeAuthor(data.authorIndex)"
               />
             </template>
           </Column>

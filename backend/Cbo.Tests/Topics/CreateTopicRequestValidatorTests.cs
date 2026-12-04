@@ -21,7 +21,6 @@ public class CreateTopicRequestValidatorTests : TopicRequestValidatorTests<Creat
         {
             Title = topic.Title,
             Description = topic.Description,
-            IsAuthor = true,
             Questions =
             [
                 .. topic.Questions.Select(q => q is null ? null! : new CreateQuestionRequest

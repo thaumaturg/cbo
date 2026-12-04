@@ -26,7 +26,6 @@ public class UpdateTopicRequestValidatorTests : TopicRequestValidatorTests<Updat
         TestValidationResult<UpdateTopicRequest> result = _validator.TestValidate(new UpdateTopicRequest
         {
             Title = "Geography",
-            IsAuthor = true,
             Questions =
             [
                 new UpdateQuestionRequest { Id = id, QuestionNumber = 1, Cost = 10, Text = "Capital of France?", Answer = "Paris" },
@@ -43,7 +42,6 @@ public class UpdateTopicRequestValidatorTests : TopicRequestValidatorTests<Updat
         {
             Title = topic.Title,
             Description = topic.Description,
-            IsAuthor = true,
             Questions =
             [
                 .. topic.Questions.Select(q => q is null ? null! : new UpdateQuestionRequest

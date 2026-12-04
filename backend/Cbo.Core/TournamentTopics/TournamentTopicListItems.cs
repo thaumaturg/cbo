@@ -30,7 +30,7 @@ internal static class TournamentTopicListItems
                 // Matches who may open the topic from Topics, so a co-author isn't kept from what they can read there
                 IsTopicAuthor = tt.Topic.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId),
                 tt.Topic.Title,
-                AuthorCount = tt.Topic.TopicAuthors.Count,
+                AuthorCount = tt.Topic.TopicAuthors.Count(ta => ta.IsAuthor),
             })
             .ToListAsync(cancellationToken);
 

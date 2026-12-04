@@ -57,7 +57,6 @@ public class CoAuthoredTopicsTests(ApiFactory api)
         var update = new UpdateTopicRequest
         {
             Title = "Changed",
-            IsAuthor = true,
             Questions = [.. topic.Questions.Select(q => new UpdateQuestionRequest
             {
                 Id = q.Id,
@@ -100,7 +99,6 @@ public class CoAuthoredTopicsTests(ApiFactory api)
         var request = new CreateTopicRequest
         {
             Title = title,
-            IsAuthor = true,
             Questions = [new CreateQuestionRequest { QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer" }],
             Authors = [.. coAuthors.Select(username => new TopicAuthorRequest { Username = username })],
         };

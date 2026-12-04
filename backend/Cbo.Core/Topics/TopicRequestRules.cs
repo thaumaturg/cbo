@@ -51,17 +51,17 @@ internal static class TopicRequestRules
             .NotNull().WithMessage("This question is missing.")
             .SetValidator(new QuestionRequestValidator());
 
-    public static IRuleBuilderOptions<T, ICollection<TopicAuthorRequest>> CoAuthorCount<T>(
+    public static IRuleBuilderOptions<T, ICollection<TopicAuthorRequest>> AuthorCount<T>(
         this IRuleBuilder<T, ICollection<TopicAuthorRequest>> rule) =>
         rule
-            .Must(authors => authors is null || authors.Count <= Limits.Topics.CoAuthorsMax)
-            .WithMessage($"A topic can have at most {Limits.Topics.CoAuthorsMax} co-authors.");
+            .Must(authors => authors is null || authors.Count <= Limits.Topics.AuthorsMax)
+            .WithMessage($"A topic can have at most {Limits.Topics.AuthorsMax} authors.");
 
     /// <summary>
-    /// Each co-author is present, has a username, and is listed only once. Usernames compare the way Identity compares
+    /// Each author is present, has a username, and is listed only once. Usernames compare the way Identity compares
     /// them, so "Bob" and "bob" are the same account. The first listing is fine; every later one is an error.
     /// </summary>
-    public static void CoAuthorUsernames<T>(
+    public static void AuthorUsernames<T>(
         this IRuleBuilder<T, ICollection<TopicAuthorRequest>> rule, ILookupNormalizer lookupNormalizer) =>
         // One pass over the whole list, since a repeat depends on the authors before it
         rule.Custom((authors, context) =>
@@ -76,11 +76,11 @@ internal static class TopicRequestRules
                 string field = $"{context.PropertyPath}[{index}].username";
 
                 if (author is null)
-                    context.AddFailure(new ValidationFailure($"{context.PropertyPath}[{index}]", "This co-author is missing."));
+                    context.AddFailure(new ValidationFailure($"{context.PropertyPath}[{index}]", "This author is missing."));
                 else if (string.IsNullOrEmpty(author.Username))
                     context.AddFailure(new ValidationFailure(field, "Username is required."));
                 else if (!seenNormalizedUsernames.Add(lookupNormalizer.NormalizeName(author.Username)))
-                    context.AddFailure(new ValidationFailure(field, "This co-author appears more than once."));
+                    context.AddFailure(new ValidationFailure(field, "This author appears more than once."));
 
                 index++;
             }

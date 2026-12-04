@@ -101,7 +101,6 @@ public static class TopicEndpoints
         var command = new CreateTopicCommand(
             createTopicRequest.Title,
             createTopicRequest.Description,
-            createTopicRequest.IsAuthor,
             createTopicRequest.Questions
                 .Select(q => new NewQuestion(q.QuestionNumber, q.Cost, q.Text, q.Answer, q.Comment))
                 .ToList(),
@@ -153,7 +152,6 @@ public static class TopicEndpoints
             id,
             updateTopicRequest.Title,
             updateTopicRequest.Description,
-            updateTopicRequest.IsAuthor,
             updateTopicRequest.Questions
                 .Select(q => new EditedQuestion(q.Id, q.QuestionNumber, q.Cost, q.Text, q.Answer, q.Comment))
                 .ToList(),

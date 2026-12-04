@@ -41,11 +41,8 @@ public static class Limits
         /// <summary>Highest total cost of all of a topic's questions.</summary>
         public const int QuestionsCostTotalMax = 150;
 
-        /// <summary>
-        /// Most co-authors a topic can credit. The owner is never counted, even when they credit themselves as an
-        /// author.
-        /// </summary>
-        public const int CoAuthorsMax = 10;
+        /// <summary>Most authors a topic can credit, the owner included when they wrote it.</summary>
+        public const int AuthorsMax = 10;
 
         /// <summary>Most topics one account can own.</summary>
         public const int OwnedMax = 1000;

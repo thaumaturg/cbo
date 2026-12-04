@@ -8,9 +8,10 @@ using Microsoft.AspNetCore.Identity;
 namespace Cbo.Core.Topics;
 
 /// <summary>
-/// Creates the topic with its questions, the current user as its owner, and its co-authors, unless the account
-/// already owns as many topics as allowed. <see cref="CreateTopicRequestValidator"/> has already checked the request;
-/// this handler checks the co-authors' accounts.
+/// Creates the topic with its questions, the current user as its owner, and its authors, unless the account already
+/// owns as many topics as allowed. The owner is credited as an author when listed among them.
+/// <see cref="CreateTopicRequestValidator"/> has already checked the request; this handler checks the authors'
+/// accounts.
 /// </summary>
 public sealed class CreateTopicCommandHandler(
     CboDbContext dbContext,
@@ -24,10 +25,10 @@ public sealed class CreateTopicCommandHandler(
     {
         Guid currentUserId = _currentUserService.GetRequiredCurrentUserId();
 
-        List<CoAuthorAccount> coAuthors = await CoAuthorLookup.LookUpAsync(
-            DbContext, _lookupNormalizer, command.CoAuthorUsernames, cancellationToken);
+        List<AuthorAccount> authors = await AuthorLookup.LookUpAsync(
+            DbContext, _lookupNormalizer, command.AuthorUsernames, cancellationToken);
 
-        IReadOnlyList<FieldError> fieldErrors = CoAuthorRules.CheckAccounts(coAuthors, currentUserId);
+        IReadOnlyList<FieldError> fieldErrors = AuthorRules.CheckAccounts(authors);
         if (fieldErrors.Count > 0)
             return TopicFailures.Invalid(fieldErrors);
 
@@ -36,17 +37,19 @@ public sealed class CreateTopicCommandHandler(
         if (capFailure is not null)
             return capFailure;
 
-        Topic topic = TopicFactory.Create(
-            command.Title, command.Description, command.Questions, currentUserId, command.IsAuthor);
+        // The checks above guarantee every author resolved to an account
+        List<Guid> authorUserIds = authors.Select(a => a.UserId!.Value).ToList();
 
-        // The checks above guarantee every co-author resolved to an account
-        foreach (CoAuthorAccount coAuthor in coAuthors)
+        Topic topic = TopicFactory.Create(
+            command.Title, command.Description, command.Questions, currentUserId, authorUserIds.Contains(currentUserId));
+
+        foreach (Guid coAuthorUserId in authorUserIds.Where(id => id != currentUserId))
         {
             topic.TopicAuthors.Add(new TopicAuthor
             {
                 IsOwner = false,
                 IsAuthor = true,
-                ApplicationUserId = coAuthor.UserId!.Value,
+                ApplicationUserId = coAuthorUserId,
                 TopicId = topic.Id,
             });
         }

@@ -3242,7 +3242,6 @@
       "CreateTopicRequest": {
         "required": [
           "title",
-          "isAuthor",
           "questions",
           "authors"
         ],
@@ -3256,9 +3255,6 @@
               "null",
               "string"
             ]
-          },
-          "isAuthor": {
-            "type": "boolean"
           },
           "questions": {
             "type": "array",
@@ -4747,7 +4743,6 @@
       "UpdateTopicRequest": {
         "required": [
           "title",
-          "isAuthor",
           "questions",
           "authors"
         ],
@@ -4761,9 +4756,6 @@
               "null",
               "string"
             ]
-          },
-          "isAuthor": {
-            "type": "boolean"
           },
           "questions": {
             "type": "array",

@@ -5,22 +5,22 @@ using Microsoft.EntityFrameworkCore;
 namespace Cbo.Core.Topics;
 
 /// <summary>
-/// A co-author username of a create or update topic request, with the account it belongs to.
+/// An author username of a create or update topic request, with the account it belongs to.
 /// <paramref name="UserId"/> is null when no account has the username.
 /// </summary>
-internal sealed record CoAuthorAccount(string Username, Guid? UserId);
+internal sealed record AuthorAccount(string Username, Guid? UserId);
 
 /// <summary>
-/// Resolves the co-author usernames of a create or update topic request to accounts, ready for
-/// <see cref="CoAuthorRules.CheckAccounts"/>.
+/// Resolves the author usernames of a create or update topic request to accounts, ready for
+/// <see cref="AuthorRules.CheckAccounts"/>.
 /// </summary>
-internal static class CoAuthorLookup
+internal static class AuthorLookup
 {
     /// <summary>
     /// Looks every username up in one query, keeping the request's order. Usernames compare the way Identity
     /// compares them (normalized), so "Bob" and "bob" are the same account.
     /// </summary>
-    public static async Task<List<CoAuthorAccount>> LookUpAsync(
+    public static async Task<List<AuthorAccount>> LookUpAsync(
         CboDbContext dbContext,
         ILookupNormalizer lookupNormalizer,
         IReadOnlyList<string> usernames,
@@ -41,7 +41,7 @@ internal static class CoAuthorLookup
             .Select((username, i) =>
             {
                 Guid? userId = userIdsByNormalizedUsername.TryGetValue(normalizedUsernames[i], out Guid id) ? id : null;
-                return new CoAuthorAccount(username, userId);
+                return new AuthorAccount(username, userId);
             })
             .ToList();
     }

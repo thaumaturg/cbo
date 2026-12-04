@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Cbo.Core.Topics;
 
 /// <summary>
-/// Updates the topic's details and syncs its questions and co-authors. Questions with an id are changed, questions
+/// Updates the topic's details and syncs its questions and authors. Questions with an id are changed, questions
 /// without one are added, and the topic's other questions are removed. Co-authors still listed are kept, new ones are
-/// added and the rest are removed; the owner's row only gets its <see cref="TopicAuthor.IsAuthor"/> flag updated.
+/// added and the rest are removed; the owner's row stays and is credited as an author only when the owner is listed.
 /// <see cref="UpdateTopicRequestValidator"/> has already checked the request; this handler checks what needs the
-/// database: the question ids and the co-authors' accounts.
+/// database: the question ids and the authors' accounts.
 /// </summary>
 public sealed class UpdateTopicCommandHandler(
     CboDbContext dbContext,
@@ -44,11 +44,11 @@ public sealed class UpdateTopicCommandHandler(
             .Where(q => q.TopicId == command.TopicId)
             .ToListAsync(cancellationToken);
 
-        List<CoAuthorAccount> coAuthors = await CoAuthorLookup.LookUpAsync(
-            DbContext, _lookupNormalizer, command.CoAuthorUsernames, cancellationToken);
+        List<AuthorAccount> authors = await AuthorLookup.LookUpAsync(
+            DbContext, _lookupNormalizer, command.AuthorUsernames, cancellationToken);
 
         List<FieldError> fieldErrors = [.. ValidateQuestionIds(existingQuestions, command.Questions)];
-        fieldErrors.AddRange(CoAuthorRules.CheckAccounts(coAuthors, currentUserId));
+        fieldErrors.AddRange(AuthorRules.CheckAccounts(authors));
         if (fieldErrors.Count > 0)
             return TopicFailures.Invalid(fieldErrors);
 
@@ -64,15 +64,17 @@ public sealed class UpdateTopicCommandHandler(
             .Where(ta => ta.TopicId == command.TopicId)
             .ToListAsync(cancellationToken);
 
+        // The checks above guarantee every author resolved to an account
+        List<Guid> authorUserIds = authors.Select(a => a.UserId!.Value).ToList();
+
         TopicAuthor? owner = existingAuthors.FirstOrDefault(ta => ta.IsOwner);
         if (owner is not null)
-            owner.IsAuthor = command.IsAuthor;
+            owner.IsAuthor = authorUserIds.Contains(currentUserId);
 
-        // The checks above guarantee every co-author resolved to an account
         SyncCoAuthors(
             command.TopicId,
             existingAuthors.Where(ta => !ta.IsOwner).ToList(),
-            coAuthors.Select(a => a.UserId!.Value).ToList());
+            authorUserIds.Where(id => id != currentUserId).ToList());
 
         return Result.Success();
     }

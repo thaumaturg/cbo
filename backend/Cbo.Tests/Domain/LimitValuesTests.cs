@@ -23,7 +23,7 @@ public class LimitValuesTests
         Assert.Equal(1, Limits.Topics.QuestionCostMin);
         Assert.Equal(150, Limits.Topics.QuestionCostMax);
         Assert.Equal(150, Limits.Topics.QuestionsCostTotalMax);
-        Assert.Equal(10, Limits.Topics.CoAuthorsMax);
+        Assert.Equal(10, Limits.Topics.AuthorsMax);
         Assert.Equal(1000, Limits.Topics.OwnedMax);
         Assert.Equal(50, Limits.Topics.ImportMax);
     }

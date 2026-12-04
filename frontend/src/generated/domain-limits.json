@@ -27,7 +27,7 @@
     },
     "topics": {
       "answerLengthMax": 4000,
-      "coAuthorsMax": 10,
+      "authorsMax": 10,
       "commentLengthMax": 4000,
       "descriptionLengthMax": 500,
       "importMax": 50,
