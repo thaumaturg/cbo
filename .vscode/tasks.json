@@ -15,6 +15,22 @@
       "group": "build"
     },
     {
+      "label": "backend: test",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "test",
+        "${workspaceFolder}/backend/backend.slnx",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary;ForceNoAlign"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
       "label": "backend: watch",
       "command": "dotnet",
       "type": "process",
@@ -43,82 +59,6 @@
         "panel": "new",
         "group": "dev"
       }
-    },
-    {
-      "label": "backend: run",
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "run",
-        "--project",
-        "${workspaceFolder}/backend/Cbo.Api/Cbo.Api.csproj",
-        "--launch-profile",
-        "https"
-      ],
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "dotnet-run",
-        "pattern": {
-          "regexp": "^$"
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Building\\.\\.\\.",
-          "endsPattern": "Now listening on"
-        }
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "new",
-        "group": "dev"
-      }
-    },
-    {
-      "label": "backend: ef migrations add",
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "ef",
-        "migrations",
-        "add",
-        "${input:migrationName}",
-        "--project",
-        "${workspaceFolder}/backend/Cbo.Core/Cbo.Core.csproj",
-        "--startup-project",
-        "${workspaceFolder}/backend/Cbo.Api/Cbo.Api.csproj"
-      ],
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "backend: ef database update",
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "ef",
-        "database",
-        "update",
-        "--project",
-        "${workspaceFolder}/backend/Cbo.Core/Cbo.Core.csproj",
-        "--startup-project",
-        "${workspaceFolder}/backend/Cbo.Api/Cbo.Api.csproj"
-      ],
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "backend: ef database drop",
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "ef",
-        "database",
-        "drop",
-        "--force",
-        "--project",
-        "${workspaceFolder}/backend/Cbo.Core/Cbo.Core.csproj",
-        "--startup-project",
-        "${workspaceFolder}/backend/Cbo.Api/Cbo.Api.csproj"
-      ],
-      "problemMatcher": "$msCompile"
     },
     {
       "label": "frontend: dev",
@@ -166,13 +106,6 @@
       "problemMatcher": []
     },
     {
-      "label": "frontend: install",
-      "type": "npm",
-      "script": "install",
-      "path": "frontend",
-      "problemMatcher": []
-    },
-    {
       "label": "Build All",
       "dependsOn": ["backend: build", "frontend: build"],
       "dependsOrder": "parallel",
@@ -189,24 +122,11 @@
       "problemMatcher": []
     },
     {
-      "label": "Full Stack: Start Servers (Run)",
-      "dependsOn": ["backend: run", "frontend: dev"],
-      "dependsOrder": "sequence",
-      "problemMatcher": []
-    },
-    {
       "label": "Full Stack: Prepare Debug",
       "dependsOn": ["backend: build", "frontend: dev"],
       "dependsOrder": "parallel",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "migrationName",
-      "description": "Name for the new migration",
-      "type": "promptString",
-      "default": "NewMigration"
+      "problemMatcher": [],
+      "hide": true
     }
   ]
 }
