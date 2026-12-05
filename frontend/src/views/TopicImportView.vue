@@ -1,4 +1,5 @@
 <script setup>
+import LinkifiedText from "@/components/LinkifiedText.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { topicService } from "@/services/topic-service.js";
 import { parseClipboardTable } from "@/utils/clipboard-parser.js";
@@ -273,7 +274,7 @@ const importSelected = async () => {
           <div class="flex flex-col gap-3 p-2">
             <p class="text-sm">
               <span class="font-semibold">Description:</span>
-              <span v-if="data.description" class="whitespace-pre-line"> {{ data.description }}</span>
+              <LinkifiedText v-if="data.description" :text="data.description" class="ml-1" />
               <span v-else class="text-gray-400 italic"> none</span>
             </p>
             <DataTable :value="data.questions" dataKey="questionNumber" size="small">
@@ -283,17 +284,17 @@ const importSelected = async () => {
               </Column>
               <Column header="Question">
                 <template #body="{ data: question }">
-                  <span class="whitespace-pre-line">{{ question.text }}</span>
+                  <LinkifiedText :text="question.text" />
                 </template>
               </Column>
               <Column header="Answer">
                 <template #body="{ data: question }">
-                  <span class="whitespace-pre-line">{{ question.answer }}</span>
+                  <LinkifiedText :text="question.answer" />
                 </template>
               </Column>
               <Column header="Comment">
                 <template #body="{ data: question }">
-                  <span class="whitespace-pre-line">{{ question.comment }}</span>
+                  <LinkifiedText :text="question.comment" />
                 </template>
               </Column>
             </DataTable>

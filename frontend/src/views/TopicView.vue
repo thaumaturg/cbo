@@ -1,5 +1,6 @@
 <script setup>
 import FriendPicker from "@/components/FriendPicker.vue";
+import TextareaField from "@/components/TextareaField.vue";
 import TournamentsTable from "@/components/TournamentsTable.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
@@ -19,7 +20,6 @@ import DataTable from "primevue/datatable";
 import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
 import Message from "primevue/message";
-import Textarea from "primevue/textarea";
 import { useConfirm } from "primevue/useconfirm";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -616,12 +616,13 @@ const handleDelete = () => {
               v-model="formData.description"
               v-slot="slot"
             >
-              <Textarea
+              <TextareaField
                 v-bind="eager(slot)"
                 id="description"
                 rows="3"
                 class="w-full"
                 placeholder="Enter topic description (optional)"
+                :read-only="readOnly"
                 :disabled="inputsDisabled"
               />
             </VeeField>
@@ -672,7 +673,7 @@ const handleDelete = () => {
           <Column field="text" header="Question *" style="min-width: 300px">
             <template #body="{ data, index }">
               <div class="flex flex-col gap-1">
-                <Textarea
+                <TextareaField
                   :model-value="data.text"
                   @update:model-value="(value) => onCellUpdate(index, 'text', value)"
                   @blur="onCellBlur(index, 'text')"
@@ -682,6 +683,7 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'text')"
+                  :read-only="readOnly"
                   :disabled="inputsDisabled"
                 />
                 <small v-if="hasFieldError(index, 'text')" class="text-red-500 text-xs">
@@ -694,7 +696,7 @@ const handleDelete = () => {
           <Column field="answer" header="Answer *" style="min-width: 200px">
             <template #body="{ data, index }">
               <div class="flex flex-col gap-1">
-                <Textarea
+                <TextareaField
                   :model-value="data.answer"
                   @update:model-value="(value) => onCellUpdate(index, 'answer', value)"
                   @blur="onCellBlur(index, 'answer')"
@@ -704,6 +706,7 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'answer')"
+                  :read-only="readOnly"
                   :disabled="inputsDisabled"
                 />
                 <small v-if="hasFieldError(index, 'answer')" class="text-red-500 text-xs">
@@ -716,7 +719,7 @@ const handleDelete = () => {
           <Column field="comment" header="Comment" style="min-width: 200px">
             <template #body="{ data, index }">
               <div class="flex flex-col gap-1">
-                <Textarea
+                <TextareaField
                   :model-value="data.comment"
                   @update:model-value="(value) => onCellUpdate(index, 'comment', value)"
                   @blur="onCellBlur(index, 'comment')"
@@ -726,6 +729,7 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'comment')"
+                  :read-only="readOnly"
                   :disabled="inputsDisabled"
                 />
                 <small v-if="hasFieldError(index, 'comment')" class="text-red-500 text-xs">

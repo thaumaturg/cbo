@@ -1,4 +1,5 @@
 <script setup>
+import TextareaField from "@/components/TextareaField.vue";
 import { LIMITS, QUALIFICATION_LAYOUT_PRESETS, TOURNAMENT_DEFAULTS } from "@/domain/limits.js";
 import { eager } from "@/includes/validation.js";
 import { tournamentService } from "@/services/tournament-service.js";
@@ -186,12 +187,12 @@ defineExpose({ reset, dirty });
             <div class="flex items-start gap-4">
               <label for="description" class="font-semibold w-32 pt-2">Description</label>
               <VeeField name="description" label="Description" :rules="DESCRIPTION_RULES" v-slot="slot">
-                <Textarea
+                <TextareaField
                   v-bind="eager(slot)"
                   id="description"
                   class="flex-auto min-w-0"
                   rows="3"
-                  :disabled="readOnly"
+                  :read-only="readOnly"
                 />
               </VeeField>
             </div>

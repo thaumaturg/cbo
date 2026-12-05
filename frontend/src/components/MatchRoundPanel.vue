@@ -1,4 +1,5 @@
 <script setup>
+import LinkifiedText from "@/components/LinkifiedText.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useAuthStore } from "@/stores/auth.js";
@@ -461,7 +462,7 @@ const handleDelete = () => {
           <h3 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
             <i class="pi pi-align-left mr-2 text-purple-500"></i>Description
           </h3>
-          <p class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{ topicDescription }}</p>
+          <LinkifiedText :text="topicDescription" class="block text-gray-700 dark:text-gray-300" />
         </div>
       </transition>
 
@@ -491,19 +492,23 @@ const handleDelete = () => {
 
         <Column field="text" header="Question" style="min-width: 250px">
           <template #body="{ data }">
-            <div class="text-gray-800 dark:text-gray-200">{{ data.text }}</div>
+            <LinkifiedText :text="data.text" class="block text-gray-800 dark:text-gray-200" />
           </template>
         </Column>
 
         <Column field="answer" header="Answer" style="min-width: 150px">
           <template #body="{ data }">
-            <div class="text-gray-600 dark:text-gray-400 italic">{{ data.answer }}</div>
+            <LinkifiedText :text="data.answer" class="block text-gray-600 dark:text-gray-400 italic" />
           </template>
         </Column>
 
         <Column field="comment" header="Comment" style="min-width: 120px">
           <template #body="{ data }">
-            <div v-if="data.comment" class="text-gray-500 dark:text-gray-500 text-sm">{{ data.comment }}</div>
+            <LinkifiedText
+              v-if="data.comment"
+              :text="data.comment"
+              class="block text-gray-500 dark:text-gray-500 text-sm"
+            />
             <div v-else class="text-gray-400">-</div>
           </template>
         </Column>

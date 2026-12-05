@@ -1,4 +1,5 @@
 <script setup>
+import LinkifiedText from "@/components/LinkifiedText.vue";
 import MatchSummary from "@/components/MatchSummary.vue";
 import PlayoffBracketCharts from "@/components/PlayoffBracketCharts.vue";
 import TournamentBroughtTopicsPanel from "@/components/TournamentBroughtTopicsPanel.vue";
@@ -365,9 +366,11 @@ onMounted(async () => {
             />
           </span>
         </div>
-        <p v-if="tournament.description" class="text-gray-600 dark:text-gray-400 ml-14">
-          {{ tournament.description }}
-        </p>
+        <LinkifiedText
+          v-if="tournament.description"
+          :text="tournament.description"
+          class="block text-gray-600 dark:text-gray-400 ml-14"
+        />
       </div>
 
       <!-- Stage Tabs -->
