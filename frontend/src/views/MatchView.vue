@@ -601,7 +601,7 @@ watch(
               </span>
             </div>
           </AccordionHeader>
-          <AccordionContent>
+          <AccordionContent :pt="{ contentWrapper: { class: 'min-w-0' } }">
             <div
               v-if="canEdit && waitsForEarlierRound(roundState)"
               class="m-4 text-center py-8 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded-lg"

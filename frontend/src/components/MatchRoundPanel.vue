@@ -406,7 +406,9 @@ const handleDelete = () => {
         </div>
 
         <!-- Override toggle skeleton -->
-        <div class="flex items-center gap-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div
+          class="flex items-center gap-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+        >
           <Skeleton width="2.5rem" height="1.5rem" borderRadius="1rem" />
           <Skeleton width="10rem" height="1rem" />
         </div>
@@ -483,7 +485,14 @@ const handleDelete = () => {
 
     <!-- Questions Table (shown when topic is selected and details are loaded) -->
     <div v-if="roundState.selectedTopicId && !isLoadingTopicDetails && localQuestions.length > 0">
-      <DataTable :value="localQuestions" dataKey="id" responsiveLayout="scroll" stripedRows size="small">
+      <DataTable
+        :value="localQuestions"
+        dataKey="id"
+        stripedRows
+        size="small"
+        scrollable
+        scrollHeight="calc(100dvh - 8rem)"
+      >
         <Column field="cost" header="Cost" style="width: 80px" class="text-center">
           <template #body="{ data }">
             <span class="font-medium text-gray-700 dark:text-gray-300">{{ data.cost }}</span>
