@@ -341,7 +341,7 @@ const handleDelete = () => {
           <template #option="{ option }">
             <div class="flex items-center gap-3">
               <span class="font-mono text-sm bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">
-                #{{ option.priorityIndex }}
+                #{{ option.priorityIndex + 1 }}
               </span>
               <span class="font-medium">{{ option.topicTitle }}</span>
               <span class="text-gray-500 dark:text-gray-400 text-sm">by {{ option.ownerUsername }}</span>
@@ -351,13 +351,13 @@ const handleDelete = () => {
             <template v-if="value">
               <!-- Find topic in available topics first -->
               <span v-if="getTopicById(value)" class="flex items-center gap-2">
-                <span class="font-mono text-sm">#{{ getTopicById(value).priorityIndex }}</span>
+                <span class="font-mono text-sm">#{{ getTopicById(value).priorityIndex + 1 }}</span>
                 <span>{{ getTopicById(value).topicTitle }}</span>
                 <span class="text-gray-500 text-sm">by {{ getTopicById(value).ownerUsername }}</span>
               </span>
               <!-- Handle case where topic is from existing round but not in available list -->
               <span v-else-if="getRoundByTopicId(value)" class="flex items-center gap-2">
-                <span class="font-mono text-sm">#{{ getRoundByTopicId(value).topicPriorityIndex }}</span>
+                <span class="font-mono text-sm">#{{ getRoundByTopicId(value).topicPriorityIndex + 1 }}</span>
                 <span>{{ getRoundByTopicId(value).topicTitle }}</span>
                 <span class="text-gray-500 text-sm">by {{ getRoundByTopicId(value).topicOwnerUsername }}</span>
               </span>
