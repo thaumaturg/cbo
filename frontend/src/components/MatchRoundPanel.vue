@@ -110,6 +110,9 @@ const savedTopicOption = computed(() => {
   };
 });
 
+// The topic search matches anywhere in the text an option shows: its number, title and owner
+const topicSearchText = (topic) => `#${topic.priorityIndex + 1} ${topic.topicTitle} by ${topic.ownerUsername}`;
+
 // Compute available topics for this specific round (exclude topics used in other rounds)
 const filteredAvailableTopics = computed(() => {
   const usedTopicIds = props.allRoundStates
@@ -118,7 +121,10 @@ const filteredAvailableTopics = computed(() => {
     .filter((id) => id !== null);
 
   const topics = savedTopicOption.value ? [savedTopicOption.value, ...props.availableTopics] : props.availableTopics;
-  return topics.filter((t) => !usedTopicIds.includes(t.topicId)).sort((a, b) => a.priorityIndex - b.priorityIndex);
+  return topics
+    .filter((t) => !usedTopicIds.includes(t.topicId))
+    .sort((a, b) => a.priorityIndex - b.priorityIndex)
+    .map((t) => ({ ...t, searchText: topicSearchText(t) }));
 });
 
 const getRoundByTopicId = (topicId) => {
@@ -337,6 +343,12 @@ const handleDelete = () => {
           placeholder="Choose a topic..."
           class="w-full md:w-1/2"
           :showClear="!roundState.existingRoundId"
+          filter
+          :filterFields="['searchText']"
+          filterPlaceholder="Search by title, owner or #number"
+          emptyFilterMessage="No topics match the search"
+          autoFilterFocus
+          resetFilterOnHide
         >
           <template #option="{ option }">
             <div class="flex items-center gap-3">
