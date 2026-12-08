@@ -30,6 +30,18 @@ public class TournamentTopicLockTests
     [InlineData(TournamentStage.Playoff, true)]
     [InlineData(TournamentStage.Preparations, false)]
     [InlineData(TournamentStage.Ended, false)]
+    public void A_participant_is_unlocked_only_while_started_until_ended_and_only_once_the_creator_unlocks_them(
+        TournamentStage stage, bool unlockedOnceTheCreatorUnlocksThem)
+    {
+        Assert.Equal(unlockedOnceTheCreatorUnlocksThem, TournamentTopicLock.IsUnlocked(stage, topicsUnlocked: true));
+        Assert.False(TournamentTopicLock.IsUnlocked(stage, topicsUnlocked: false));
+    }
+
+    [Theory]
+    [InlineData(TournamentStage.Qualifications, true)]
+    [InlineData(TournamentStage.Playoff, true)]
+    [InlineData(TournamentStage.Preparations, false)]
+    [InlineData(TournamentStage.Ended, false)]
     public void Topics_can_be_locked_and_unlocked_only_once_started_until_ended(TournamentStage stage, bool applies)
     {
         Assert.Equal(applies, TournamentTopicLock.AppliesIn(stage));

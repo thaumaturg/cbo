@@ -38,7 +38,7 @@ public sealed class CreateRoundCommandHandler(
             return roundNumberFailure;
 
         Result<Dictionary<Guid, Question>> validation = await RoundRules.ValidateAsync(
-            DbContext, match, command.TopicId, command.Answers, roundId: null, cancellationToken);
+            DbContext, match, command.TopicId, command.Answers, changedRound: null, cancellationToken);
         if (validation.IsFailure)
             return validation.Failure;
 

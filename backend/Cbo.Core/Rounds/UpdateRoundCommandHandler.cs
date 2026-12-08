@@ -42,7 +42,7 @@ public sealed class UpdateRoundCommandHandler(
             return RoundFailures.InvalidField("numberInMatch", "Round number in URL must match round number in body.");
 
         Result<Dictionary<Guid, Question>> validation = await RoundRules.ValidateAsync(
-            DbContext, match, command.TopicId, command.Answers, round.Id, cancellationToken);
+            DbContext, match, command.TopicId, command.Answers, round, cancellationToken);
         if (validation.IsFailure)
             return validation.Failure;
 
