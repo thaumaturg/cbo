@@ -3,7 +3,6 @@ using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Data.Configuration;
 using Cbo.Core.Domain;
-using Cbo.Core.Validation;
 using Cbo.Results;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -114,13 +113,12 @@ public sealed class UpdateTopicCommandHandler(
 
     /// <summary>
     /// Whether the command changes the title, the description or a question: the set of questions, or a question's
-    /// number, cost, text, answer or comment. What's stored is normalized the way the request's setters normalize the
-    /// command, since topics saved before requests were trimmed may not be. Requires the question ids to be valid, see
+    /// number, cost, text, answer or comment. Requires the question ids to be valid, see
     /// <see cref="ValidateQuestionIds"/>.
     /// </summary>
     private static bool ChangesContent(Topic topic, List<Question> existingQuestions, UpdateTopicCommand command)
     {
-        if (command.Title != RequestText.Trim(topic.Title) || command.Description != RequestText.TrimToNull(topic.Description))
+        if (command.Title != topic.Title || command.Description != topic.Description)
             return true;
 
         if (command.Questions.Count != existingQuestions.Count)
@@ -134,9 +132,9 @@ public sealed class UpdateTopicCommandHandler(
     private static bool IsUnchanged(EditedQuestion question, Question existing) =>
         question.QuestionNumber == existing.QuestionNumber
         && question.Cost == existing.Cost
-        && question.Text == RequestText.Trim(existing.Text)
-        && question.Answer == RequestText.Trim(existing.Answer)
-        && question.Comment == RequestText.TrimToNull(existing.Comment);
+        && question.Text == existing.Text
+        && question.Answer == existing.Answer
+        && question.Comment == existing.Comment;
 
     /// <summary>
     /// Every question id in the request must be a question of this topic, and appear at most once.
