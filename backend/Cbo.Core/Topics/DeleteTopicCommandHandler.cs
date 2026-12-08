@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Cbo.Core.Topics;
 
 /// <summary>
-/// Deletes a topic that hasn't been played. Its questions, authors and tournament topics go with it (database cascade).
+/// Deletes a topic whose content isn't locked. Its questions, authors and tournament topics go with it (database cascade).
 /// </summary>
 public sealed class DeleteTopicCommandHandler(
     CboDbContext dbContext,
@@ -24,8 +24,8 @@ public sealed class DeleteTopicCommandHandler(
         if (access.IsFailure)
             return access.Failure;
 
-        if (await TopicRules.IsPlayedAsync(DbContext, command.TopicId, cancellationToken))
-            return PlayedCannotBeDeleted();
+        if (await TopicRules.LockReasonAsync(DbContext, command.TopicId, cancellationToken) is TopicLockReason reason)
+            return TopicFailures.CannotBeDeleted(reason);
 
         DbContext.Topics.Remove(access.Value);
 
@@ -36,11 +36,8 @@ public sealed class DeleteTopicCommandHandler(
     {
         // Lost a race with a round that started using the topic after the check above
         if (PostgresConstraint.IsForeignKeyViolation(exception))
-            return PlayedCannotBeDeleted();
+            return TopicFailures.CannotBeDeleted(TopicLockReason.Played);
 
         return null;
     }
-
-    private static Failure PlayedCannotBeDeleted() =>
-        Failure.Conflict("This topic has been played in a match, so it can't be deleted.");
 }

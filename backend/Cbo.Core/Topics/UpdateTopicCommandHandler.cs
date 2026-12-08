@@ -3,6 +3,7 @@ using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Data.Configuration;
 using Cbo.Core.Domain;
+using Cbo.Core.Validation;
 using Cbo.Results;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,13 +53,18 @@ public sealed class UpdateTopicCommandHandler(
         if (fieldErrors.Count > 0)
             return TopicFailures.Invalid(fieldErrors);
 
-        if (await TopicRules.IsPlayedAsync(DbContext, command.TopicId, cancellationToken))
-            return Failure.Conflict("This topic has been played in a match, so it can't be edited.");
+        if (await TopicRules.LockReasonAsync(DbContext, command.TopicId, cancellationToken) is TopicLockReason reason)
+        {
+            if (ChangesContent(topic, existingQuestions, command))
+                return TopicFailures.ContentLocked(reason);
+        }
+        else
+        {
+            topic.Title = command.Title;
+            topic.Description = command.Description;
 
-        topic.Title = command.Title;
-        topic.Description = command.Description;
-
-        SyncQuestions(command.TopicId, existingQuestions, command.Questions);
+            SyncQuestions(command.TopicId, existingQuestions, command.Questions);
+        }
 
         List<TopicAuthor> existingAuthors = await DbContext.TopicAuthors
             .Where(ta => ta.TopicId == command.TopicId)
@@ -105,6 +111,32 @@ public sealed class UpdateTopicCommandHandler(
             });
         }
     }
+
+    /// <summary>
+    /// Whether the command changes the title, the description or a question: the set of questions, or a question's
+    /// number, cost, text, answer or comment. What's stored is normalized the way the request's setters normalize the
+    /// command, since topics saved before requests were trimmed may not be. Requires the question ids to be valid, see
+    /// <see cref="ValidateQuestionIds"/>.
+    /// </summary>
+    private static bool ChangesContent(Topic topic, List<Question> existingQuestions, UpdateTopicCommand command)
+    {
+        if (command.Title != RequestText.Trim(topic.Title) || command.Description != RequestText.TrimToNull(topic.Description))
+            return true;
+
+        if (command.Questions.Count != existingQuestions.Count)
+            return true;
+
+        Dictionary<Guid, Question> existingById = existingQuestions.ToDictionary(q => q.Id);
+        return command.Questions.Any(question =>
+            question.Id is not Guid questionId || !IsUnchanged(question, existingById[questionId]));
+    }
+
+    private static bool IsUnchanged(EditedQuestion question, Question existing) =>
+        question.QuestionNumber == existing.QuestionNumber
+        && question.Cost == existing.Cost
+        && question.Text == RequestText.Trim(existing.Text)
+        && question.Answer == RequestText.Trim(existing.Answer)
+        && question.Comment == RequestText.TrimToNull(existing.Comment);
 
     /// <summary>
     /// Every question id in the request must be a question of this topic, and appear at most once.
