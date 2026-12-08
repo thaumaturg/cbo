@@ -47,6 +47,7 @@ public sealed class GetTournamentTopicQueryHandler(
 
         // Its other tournaments would tell a player where it's coming up before it's played there
         topic.Tournaments = [];
+        topic.LockingTournaments = [];
         return topic;
     }
 }

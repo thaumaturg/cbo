@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Cbo.Core.Domain;
 using Cbo.Core.Tournaments;
+using Cbo.Core.TournamentTopics;
 
 namespace Cbo.Core.Topics;
 
@@ -10,7 +11,8 @@ public static class TopicProjections
     /// <summary>
     /// Questions come ordered by number. Authors come with the owner first, then by username, case-insensitively.
     /// <see cref="TopicResponse.IsAuthor"/> and <see cref="TopicResponse.IsOwner"/> are the current user's flags.
-    /// Tournaments are only those the current user takes part in, newest first.
+    /// Tournaments, and the tournaments that lock the content, are only those the current user takes part in, newest
+    /// first. <see cref="TopicResponse.IsContentLocked"/> follows <see cref="TopicRules.LockAsync"/>.
     /// </summary>
     public static Expression<Func<Topic, TopicResponse>> ToResponse(Guid currentUserId)
     {
@@ -18,6 +20,7 @@ public static class TopicProjections
         Expression<Func<Question, QuestionResponse>> toQuestionResponse = QuestionProjections.ToResponse();
         Expression<Func<Tournament, TournamentResponse>> toTournamentResponse = TournamentProjections.ToResponse(currentUserId);
         Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
+        Expression<Func<TournamentParticipant, bool>> isLockedParticipant = TournamentTopicLock.IsLockedParticipant();
 
         return t => new TopicResponse
         {
@@ -25,6 +28,8 @@ public static class TopicProjections
             Title = t.Title,
             Description = t.Description,
             IsPlayed = t.Rounds.Any(),
+            IsContentLocked = t.Rounds.Any()
+                || t.TournamentTopics.AsQueryable().Select(tt => tt.TournamentParticipant!).Any(isLockedParticipant),
             IsAuthor = t.TopicAuthors
                 .Where(ta => ta.ApplicationUserId == currentUserId)
                 .Select(ta => ta.IsAuthor)
@@ -48,6 +53,16 @@ public static class TopicProjections
                 .OrderByDescending(tr => tr.CreatedAt)
                 .ThenBy(tr => tr.Id)
                 .Select(toTournamentResponse)
+                .ToList(),
+            LockingTournaments = t.TournamentTopics
+                .AsQueryable()
+                .Select(tt => tt.TournamentParticipant!)
+                .Where(isLockedParticipant)
+                .Select(tp => tp.Tournament!)
+                .Where(tr => tr.TournamentParticipants.Any(tp => tp.ApplicationUserId == currentUserId))
+                .OrderByDescending(tr => tr.CreatedAt)
+                .ThenBy(tr => tr.Id)
+                .Select(tr => new LockingTournamentResponse { Id = tr.Id, Title = tr.Title })
                 .ToList(),
         };
     }

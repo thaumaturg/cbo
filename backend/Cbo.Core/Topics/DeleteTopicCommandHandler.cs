@@ -24,8 +24,8 @@ public sealed class DeleteTopicCommandHandler(
         if (access.IsFailure)
             return access.Failure;
 
-        if (await TopicRules.LockReasonAsync(DbContext, command.TopicId, cancellationToken) is TopicLockReason reason)
-            return TopicFailures.CannotBeDeleted(reason);
+        if (await TopicRules.LockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
+            return TopicFailures.CannotBeDeleted(topicLock);
 
         DbContext.Topics.Remove(access.Value);
 
@@ -36,7 +36,7 @@ public sealed class DeleteTopicCommandHandler(
     {
         // Lost a race with a round that started using the topic after the check above
         if (PostgresConstraint.IsForeignKeyViolation(exception))
-            return TopicFailures.CannotBeDeleted(TopicLockReason.Played);
+            return TopicFailures.CannotBeDeleted(TopicLock.Played);
 
         return null;
     }
