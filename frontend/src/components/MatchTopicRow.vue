@@ -1,4 +1,6 @@
 <script setup>
+import { computed } from "vue";
+
 const props = defineProps({
   // A match topic from the API
   topic: {
@@ -13,10 +15,14 @@ const props = defineProps({
 });
 
 // The list picks the option a click reaches without checking that it can be picked, so a click on the co-author count
-// of an unavailable option, which takes the mouse for its tooltip, mustn't get there
+// or the unlocked mark of an unavailable option, which take the mouse for their tooltips, mustn't get there
 const stopPickingUnavailable = (event) => {
   if (props.unavailable) event.stopPropagation();
 };
+
+const unlockedReason = computed(
+  () => `${props.topic.ownerUsername}'s topics are unlocked, so they can't be played until they're locked again`,
+);
 </script>
 
 <template>
@@ -40,6 +46,16 @@ const stopPickingUnavailable = (event) => {
       @click="stopPickingUnavailable"
     >
       +{{ topic.coAuthorUsernames.length }}
+    </span>
+    <!-- Takes the mouse through an unavailable option, as the co-author count does, so its tooltip shows -->
+    <span
+      v-if="unavailable && topic.isOwnerUnlocked"
+      v-tooltip.top="unlockedReason"
+      class="match-topic-unlocked shrink-0 pointer-events-auto cursor-default text-amber-600 dark:text-amber-400"
+      :aria-label="unlockedReason"
+      @click="stopPickingUnavailable"
+    >
+      <i class="pi pi-lock-open" aria-hidden="true"></i>
     </span>
   </span>
 </template>
