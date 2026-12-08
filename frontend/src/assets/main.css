@@ -20,6 +20,11 @@ body {
   white-space: pre-line;
 }
 
+/* Tooltips given the `tooltip-lines` class keep their line breaks, to list names one per line */
+.p-tooltip.tooltip-lines .p-tooltip-text {
+  white-space: pre-line;
+}
+
 /* Final place tags (see `outcomeTagClass`): medal colors for the top three, violet for 4th */
 .p-tag.place-tag-gold {
   background: linear-gradient(135deg, #fde68a, #f59e0b);
