@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Cbo.Core.Participants;
-using Cbo.Core.TournamentTopics;
 
 namespace Cbo.Tests.Integration;
 
@@ -23,12 +21,12 @@ public class BringTopicsTests(ApiFactory api)
         await TestTournament.AddCoAuthorAsync(api, players[0].Username, topicId);
         HttpClient coAuthor = TestTournament.ClientFor(api, players[0].Username);
 
-        HttpResponseMessage response = await PutMyTopicAsync(coAuthor, tournament, topicId);
+        HttpResponseMessage response = await tournament.SetMyTopicsAsync(coAuthor, [topicId]);
 
         Assert.Equal(
             new Dictionary<string, string[]> { ["[0].topicId"] = ["You can only bring topics you own."] },
             await TestTournament.FieldErrorsAsync(HttpStatusCode.BadRequest, response));
-        Assert.Empty(await MyTopicsAsync(coAuthor, tournament));
+        Assert.Empty(await tournament.MyTopicsAsync(coAuthor));
     }
 
     [Fact]
@@ -40,19 +38,8 @@ public class BringTopicsTests(ApiFactory api)
         await TestTournament.AddCoAuthorAsync(api, players[0].Username, topicId);
         HttpClient owner = TestTournament.ClientFor(api, players[1].Username);
 
-        await TestTournament.Succeeded(await PutMyTopicAsync(owner, tournament, topicId));
+        await TestTournament.Succeeded(await tournament.SetMyTopicsAsync(owner, [topicId]));
 
-        Assert.Equal([topicId], (await MyTopicsAsync(owner, tournament)).Select(tt => tt.TopicId));
+        Assert.Equal([topicId], (await tournament.MyTopicsAsync(owner)).Select(tt => tt.TopicId));
     }
-
-    private static Task<HttpResponseMessage> PutMyTopicAsync(HttpClient client, TestTournament tournament, Guid topicId) =>
-        client.PutAsJsonAsync(
-            $"/api/Tournaments/{tournament.Id}/topics",
-            new List<TournamentTopicRequest> { new() { TopicId = topicId, PriorityIndex = 0 } },
-            TestTournament.JsonOptions,
-            TestContext.Current.CancellationToken);
-
-    private static async Task<List<TournamentTopicResponse>> MyTopicsAsync(HttpClient client, TestTournament tournament) =>
-        (await client.GetFromJsonAsync<List<TournamentTopicResponse>>(
-            $"/api/Tournaments/{tournament.Id}/topics", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
 }
