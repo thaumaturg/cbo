@@ -325,7 +325,7 @@ const handleDelete = () => {
           :settings="topicPickerSettings"
           @update:settings="(settings) => emit('update:topicPickerSettings', settings)"
           :showClear="!roundState.existingRoundId"
-          class="w-full md:w-1/2"
+          class="flex-1 min-w-0"
         />
         <!-- A new tab, so unsaved changes to the round aren't lost -->
         <RouterLink
