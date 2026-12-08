@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using System.Linq.Expressions;
 using Cbo.Core.Accounts;
 using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
@@ -7,7 +7,6 @@ using Cbo.Core.Domain;
 using Cbo.Core.Topics;
 using Cbo.Core.Tournaments;
 using Cbo.Results;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cbo.Core.TournamentTopics;
@@ -15,14 +14,12 @@ namespace Cbo.Core.TournamentTopics;
 public sealed class SetMyTournamentTopicsCommandHandler(
     CboDbContext dbContext,
     ITournamentAccessService tournamentAccessService,
-    ICurrentUserService currentUserService,
-    IAuthorizationService authorizationService) : CommandHandler<SetMyTournamentTopicsCommand>(dbContext)
+    ICurrentUserService currentUserService) : CommandHandler<SetMyTournamentTopicsCommand>(dbContext)
 {
     private const string BringTopicsForbiddenMessage = "You don't have permission to bring topics to this tournament.";
 
     private readonly ITournamentAccessService _tournamentAccessService = tournamentAccessService;
     private readonly ICurrentUserService _currentUserService = currentUserService;
-    private readonly IAuthorizationService _authorizationService = authorizationService;
 
     protected override async Task<Result> ExecuteAsync(SetMyTournamentTopicsCommand command, CancellationToken cancellationToken)
     {
@@ -44,7 +41,8 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         if (command.Topics.Count > positionsAllowed)
             return Failure.Invalid($"Your role, {participant.Role}, lets you bring at most {topicsMax} topics.");
 
-        List<FieldError> fieldErrors = await ValidateTopicsAsync(command.Topics, positionsAllowed, cancellationToken);
+        List<FieldError> fieldErrors = await ValidateTopicsAsync(
+            command.Topics, participant.ApplicationUserId, positionsAllowed, cancellationToken);
         if (fieldErrors.Count > 0)
             return Failure.Invalid(TournamentTopicFailures.InvalidMessage, fieldErrors);
 
@@ -82,16 +80,22 @@ public sealed class SetMyTournamentTopicsCommandHandler(
     /// <see cref="TournamentTopicListValidator"/> has already ruled out negative positions and anything listed twice.
     /// </summary>
     private async Task<List<FieldError>> ValidateTopicsAsync(
-        IReadOnlyList<BroughtTopic> topics, int positionsAllowed, CancellationToken cancellationToken)
+        IReadOnlyList<BroughtTopic> topics, Guid currentUserId, int positionsAllowed, CancellationToken cancellationToken)
     {
         List<Guid> topicIds = topics.Select(t => t.TopicId).Distinct().ToList();
-        Dictionary<Guid, Topic> topicsById = await DbContext.Topics
-            .AsNoTracking()
+        Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
+
+        // Co-authors can read a topic too, but only its owner may bring it
+        Dictionary<Guid, bool> currentUserOwnsByTopicId = await DbContext.Topics
             .Where(t => topicIds.Contains(t.Id))
-            .ToDictionaryAsync(t => t.Id, cancellationToken);
+            .Select(t => new
+            {
+                t.Id,
+                IsOwned = t.TopicAuthors.AsQueryable().Any(isOwnerRow),
+            })
+            .ToDictionaryAsync(t => t.Id, t => t.IsOwned, cancellationToken);
 
         List<FieldError> fieldErrors = [];
-        ClaimsPrincipal user = _currentUserService.GetRequiredCurrentUser();
 
         for (int i = 0; i < topics.Count; i++)
         {
@@ -103,14 +107,9 @@ public sealed class SetMyTournamentTopicsCommandHandler(
 
             string topicField = $"[{i}].topicId";
 
-            if (!topicsById.TryGetValue(topics[i].TopicId, out Topic? topic))
-            {
+            if (!currentUserOwnsByTopicId.TryGetValue(topics[i].TopicId, out bool isOwned))
                 fieldErrors.Add(new FieldError(topicField, "This topic doesn't exist."));
-                continue;
-            }
-
-            AuthorizationResult authResult = await _authorizationService.AuthorizeAsync(user, topic, TopicOperations.Read);
-            if (!authResult.Succeeded)
+            else if (!isOwned)
                 fieldErrors.Add(new FieldError(topicField, "You can only bring topics you own."));
         }
 

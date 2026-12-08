@@ -17,6 +17,7 @@ public static class TopicProjections
         Expression<Func<TopicAuthor, TopicAuthorResponse>> toAuthorResponse = TopicAuthorProjections.ToResponse();
         Expression<Func<Question, QuestionResponse>> toQuestionResponse = QuestionProjections.ToResponse();
         Expression<Func<Tournament, TournamentResponse>> toTournamentResponse = TournamentProjections.ToResponse(currentUserId);
+        Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
 
         return t => new TopicResponse
         {
@@ -28,7 +29,7 @@ public static class TopicProjections
                 .Where(ta => ta.ApplicationUserId == currentUserId)
                 .Select(ta => ta.IsAuthor)
                 .FirstOrDefault(),
-            IsOwner = t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner),
+            IsOwner = t.TopicAuthors.AsQueryable().Any(isOwnerRow),
             Questions = t.Questions
                 .AsQueryable()
                 .OrderBy(q => q.QuestionNumber)
@@ -56,8 +57,11 @@ public static class TopicProjections
     /// <see cref="TopicListItemResponse.IsAuthor"/> and <see cref="TopicListItemResponse.IsOwner"/> are the current
     /// user's flags.
     /// </summary>
-    public static Expression<Func<Topic, TopicListItemResponse>> ToListItemResponse(Guid currentUserId) =>
-        t => new TopicListItemResponse
+    public static Expression<Func<Topic, TopicListItemResponse>> ToListItemResponse(Guid currentUserId)
+    {
+        Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
+
+        return t => new TopicListItemResponse
         {
             Id = t.Id,
             Title = t.Title,
@@ -67,7 +71,7 @@ public static class TopicProjections
                 .Where(ta => ta.ApplicationUserId == currentUserId)
                 .Select(ta => ta.IsAuthor)
                 .FirstOrDefault(),
-            IsOwner = t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner),
+            IsOwner = t.TopicAuthors.AsQueryable().Any(isOwnerRow),
             OwnerUsername = t.TopicAuthors
                 .Where(ta => ta.IsOwner)
                 .Select(ta => ta.ApplicationUser!.UserName)
@@ -75,4 +79,5 @@ public static class TopicProjections
             IsPlayed = t.Rounds.Any(),
             CreatedAt = t.CreatedAt,
         };
+    }
 }
