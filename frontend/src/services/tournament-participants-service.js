@@ -103,4 +103,34 @@ export const tournamentParticipantsService = {
       return apiFailure(error, "Failed to remove participant. Please try again.");
     }
   },
+
+  /**
+   * Let a participant change their tournament topics (Unlock topics). Only the Creator can.
+   * @param {string} tournamentId - Tournament ID (GUID)
+   * @param {string} participantId - Participant ID (GUID)
+   * @returns {Promise} - API response with the updated participant
+   */
+  async unlockTopics(tournamentId, participantId) {
+    try {
+      const response = await api.post(`/Tournaments/${tournamentId}/participants/${participantId}/unlock-topics`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return apiFailure(error, "Failed to unlock topics. Please try again.");
+    }
+  },
+
+  /**
+   * Lock a participant's tournament topics again (Lock topics). The Creator or that participant can.
+   * @param {string} tournamentId - Tournament ID (GUID)
+   * @param {string} participantId - Participant ID (GUID)
+   * @returns {Promise} - API response with the updated participant
+   */
+  async lockTopics(tournamentId, participantId) {
+    try {
+      const response = await api.post(`/Tournaments/${tournamentId}/participants/${participantId}/lock-topics`);
+      return { success: true, data: response.data };
+    } catch (error) {
+      return apiFailure(error, "Failed to lock topics. Please try again.");
+    }
+  },
 };

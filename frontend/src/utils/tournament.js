@@ -17,6 +17,14 @@ export const isPreparationsStage = (stage) => stage === "Preparations";
  */
 export const hasPlayoffStarted = (stage) => stage === "Playoff" || stage === "Ended";
 
+/**
+ * Whether participants' tournament topics can be Locked at a stage, and so whether Lock topics and Unlock topics
+ * apply: during Qualifications and the Playoff.
+ * @param {string|null|undefined} stage - Tournament stage name
+ * @returns {boolean}
+ */
+export const topicLocksApplyIn = (stage) => stage === "Qualifications" || stage === "Playoff";
+
 /** The tournament stages in the order a tournament moves through them. */
 export const TOURNAMENT_STAGES = ["Preparations", "Qualifications", "Playoff", "Ended"];
 
