@@ -104,7 +104,7 @@ const pickTopic = (event) => {
         @hide="clearSearch"
       >
         <template #option="{ option }">
-          <MatchTopicRow :topic="option" />
+          <MatchTopicRow :topic="option" :unavailable="isUnavailable(option)" />
         </template>
         <template #empty>
           <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>

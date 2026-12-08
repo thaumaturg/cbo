@@ -25,6 +25,12 @@ body {
   white-space: pre-line;
 }
 
+/* A disabled option ignores the mouse down to its children (`.p-disabled *`), which beats Tailwind's layered
+   `pointer-events-auto`; the co-author count of an unavailable topic takes it back so its tooltip shows */
+.p-autocomplete-option.p-disabled .match-topic-co-authors {
+  pointer-events: auto;
+}
+
 /* Final place tags (see `outcomeTagClass`): medal colors for the top three, violet for 4th */
 .p-tag.place-tag-gold {
   background: linear-gradient(135deg, #fde68a, #f59e0b);
