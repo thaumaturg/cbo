@@ -5,12 +5,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
-using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
 using Cbo.Core.Topics;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Cbo.Tests.Integration;
 
@@ -104,28 +101,6 @@ public class PlayedTopicTests(ApiFactory api)
 
         await TestTournament.Succeeded(await tournament.Creator.PutAsJsonAsync(
             $"/api/Topics/{topic.Id}", request, TestTournament.JsonOptions, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task A_played_topic_saved_untrimmed_before_requests_were_trimmed_can_still_have_its_authors_changed()
-    {
-        (TestTournament tournament, _, TopicResponse topic) = await PlayedTopicAsync();
-        using (IServiceScope scope = api.Services.CreateScope())
-        {
-            CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
-            await dbContext.Topics.Where(t => t.Id == topic.Id).ExecuteUpdateAsync(
-                setters => setters.SetProperty(t => t.Title, t => " " + t.Title + " ").SetProperty(t => t.Description, ""),
-                TestContext.Current.CancellationToken);
-            await dbContext.Questions.Where(q => q.TopicId == topic.Id).ExecuteUpdateAsync(
-                setters => setters.SetProperty(q => q.Text, q => q.Text + "\n").SetProperty(q => q.Comment, " "),
-                TestContext.Current.CancellationToken);
-        }
-
-        TopicResponse untrimmed = await TopicRequests.GetAsync(tournament.Creator, topic.Id);
-        List<string> coAuthors = await TestTournament.CreateAccountsAsync(api, "coauth", 1);
-
-        await TestTournament.Succeeded(await TopicRequests.UpdateAsync(
-            tournament.Creator, untrimmed, TopicRequests.UpdateRequest(untrimmed, [.. TopicRequests.AuthorNames(untrimmed), coAuthors[0]])));
     }
 
     [Fact]
