@@ -4761,7 +4761,8 @@
           "topicId",
           "topicTitle",
           "tournamentParticipantId",
-          "participantUsername"
+          "participantUsername",
+          "isPlayedInTournament"
         ],
         "type": "object",
         "properties": {
@@ -4794,6 +4795,9 @@
           },
           "participantUsername": {
             "type": "string"
+          },
+          "isPlayedInTournament": {
+            "type": "boolean"
           }
         }
       },

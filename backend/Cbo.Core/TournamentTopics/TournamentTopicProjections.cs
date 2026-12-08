@@ -17,5 +17,6 @@ public static class TournamentTopicProjections
             TopicTitle = tt.Topic!.Title,
             TournamentParticipantId = tt.TournamentParticipantId,
             ParticipantUsername = tt.TournamentParticipant!.ApplicationUser!.UserName ?? string.Empty,
+            IsPlayedInTournament = tt.Topic.Rounds.Any(r => r.Match!.TournamentId == tt.TournamentId),
         };
 }
