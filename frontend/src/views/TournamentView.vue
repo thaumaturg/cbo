@@ -63,7 +63,6 @@ const canManage = computed(() => isCreator.value && isInPreparations.value);
 const canManageStaffOnly = computed(() => isCreator.value && !isInPreparations.value && stage.value !== "Ended");
 
 const participantsReadOnly = computed(() => !canManage.value && !canManageStaffOnly.value);
-const topicsReadOnly = computed(() => !isInPreparations.value);
 const settingsReadOnly = computed(() => !canManage.value);
 
 const stageSeverity = computed(() => stageTagSeverity(stage.value));
@@ -458,7 +457,8 @@ onMounted(async () => {
             />
           </TabPanel>
           <TabPanel value="my-topics">
-            <TournamentTopicsPanel :tournament="tournament" :read-only="topicsReadOnly" />
+            <!-- Mounted only while open, so it reloads each time and shows a lock state changed since -->
+            <TournamentTopicsPanel v-if="managementTab === 'my-topics'" :tournament="tournament" />
           </TabPanel>
           <TabPanel value="brought-topics">
             <!-- Mounted only while open, so it reloads each time and shows topics played since -->

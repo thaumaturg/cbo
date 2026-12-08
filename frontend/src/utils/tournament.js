@@ -3,8 +3,8 @@ import { sameUsername } from "@/utils/username.js";
 
 /**
  * Whether a tournament is still in Preparations. The API only accepts changes to
- * the settings, participants, seeding and tournament topics during this stage,
- * except that Organizers and Guests can be added and removed until it has ended.
+ * the settings, participants and seeding during this stage, except that Organizers
+ * and Guests can be added and removed until it has ended.
  * @param {string|null|undefined} stage - Tournament stage name
  * @returns {boolean}
  */
@@ -24,6 +24,21 @@ export const hasPlayoffStarted = (stage) => stage === "Playoff" || stage === "En
  * @returns {boolean}
  */
 export const topicLocksApplyIn = (stage) => stage === "Qualifications" || stage === "Playoff";
+
+/**
+ * How the current participant can change their tournament topics:
+ * - `full`: add, remove, reorder and leave empty slots, in Preparations or while unlocked;
+ * - `append-only`: only add topics after the last one, while Locked;
+ * - `read-only`: nothing, once the tournament has ended.
+ * Topics played in the tournament stay at their positions in every mode.
+ * @param {string|null|undefined} stage - Tournament stage name
+ * @param {boolean} areTopicsLocked - Whether the participant is Locked
+ * @returns {"full"|"append-only"|"read-only"}
+ */
+export const topicsEditMode = (stage, areTopicsLocked) => {
+  if (stage === "Ended") return "read-only";
+  return topicLocksApplyIn(stage) && areTopicsLocked ? "append-only" : "full";
+};
 
 /** The tournament stages in the order a tournament moves through them. */
 export const TOURNAMENT_STAGES = ["Preparations", "Qualifications", "Playoff", "Ended"];
