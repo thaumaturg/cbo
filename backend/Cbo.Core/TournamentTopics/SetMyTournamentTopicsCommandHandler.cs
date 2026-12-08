@@ -4,6 +4,7 @@ using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Data.Configuration;
 using Cbo.Core.Domain;
+using Cbo.Core.Participants;
 using Cbo.Core.Topics;
 using Cbo.Core.Tournaments;
 using Cbo.Results;
@@ -61,7 +62,7 @@ public sealed class SetMyTournamentTopicsCommandHandler(
                 $"\"{moved.Title}\" has been played in this tournament, so it has to stay at priority position {moved.PriorityIndex + 1}.");
         }
 
-        if (TournamentTopicLock.IsLocked(tournament.CurrentStage, participant.TopicsUnlocked) &&
+        if (ParticipantTopicsLock.IsLocked(tournament.CurrentStage, participant.TopicsUnlocked) &&
             !OnlyAddsAfterTheLastTopic(saved, requested))
         {
             return Failure.Conflict(

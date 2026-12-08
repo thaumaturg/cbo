@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Cbo.Core.Domain;
+using Cbo.Core.Participants;
 using Cbo.Core.Tournaments;
-using Cbo.Core.TournamentTopics;
 
 namespace Cbo.Core.Topics;
 
@@ -20,7 +20,7 @@ public static class TopicProjections
         Expression<Func<Question, QuestionResponse>> toQuestionResponse = QuestionProjections.ToResponse();
         Expression<Func<Tournament, TournamentResponse>> toTournamentResponse = TournamentProjections.ToResponse(currentUserId);
         Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
-        Expression<Func<TournamentParticipant, bool>> isLockedParticipant = TournamentTopicLock.IsLockedParticipant();
+        Expression<Func<TournamentParticipant, bool>> isLockedParticipant = ParticipantTopicsLock.IsLockedParticipant();
 
         return t => new TopicResponse
         {

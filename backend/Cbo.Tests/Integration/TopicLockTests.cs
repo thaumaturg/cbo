@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Participants;
-using Cbo.Core.TournamentTopics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -194,7 +193,7 @@ public class TopicLockTests(ApiFactory api)
 
         using IServiceScope scope = api.Services.CreateScope();
         CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
-        Expression<Func<TournamentParticipant, bool>> isLocked = TournamentTopicLock.IsLockedParticipant();
+        Expression<Func<TournamentParticipant, bool>> isLocked = ParticipantTopicsLock.IsLockedParticipant();
 
         List<Guid> lockedIds = await dbContext.TournamentParticipants
             .Where(tp => tp.TournamentId == tournament.Id)

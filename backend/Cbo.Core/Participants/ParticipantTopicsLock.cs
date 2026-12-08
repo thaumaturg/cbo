@@ -1,13 +1,13 @@
 using System.Linq.Expressions;
 using Cbo.Core.Domain;
 
-namespace Cbo.Core.TournamentTopics;
+namespace Cbo.Core.Participants;
 
 /// <summary>
 /// Whether a tournament participant is Locked, see the glossary: the tournament is in Qualifications or Playoff, and
 /// the Creator hasn't let them Unlock topics. See docs/adr/0017-tournament-topics-lock-at-start-and-unlock-per-participant.md.
 /// </summary>
-public static class TournamentTopicLock
+public static class ParticipantTopicsLock
 {
     /// <summary>Whether participants can be Locked at this stage, and so whether Lock topics and Unlock topics apply.</summary>
     public static bool AppliesIn(TournamentStage stage) =>
@@ -29,6 +29,7 @@ public static class TournamentTopicLock
     /// Inside another expression, keep it in a local and apply it to a query of participants, such as
     /// <c>tt.Topic.TournamentTopics.AsQueryable().Select(x => x.TournamentParticipant!).Any(...)</c>.
     /// </summary>
+    // Repeats AppliesIn because EF can't translate a call to it; The_query_form_agrees keeps the two in step
     public static Expression<Func<TournamentParticipant, bool>> IsLockedParticipant() =>
         tp => (tp.Tournament!.CurrentStage == TournamentStage.Qualifications || tp.Tournament.CurrentStage == TournamentStage.Playoff)
             && !tp.TopicsUnlocked;
