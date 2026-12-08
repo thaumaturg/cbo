@@ -42,11 +42,12 @@ public class PlayedTopicTests(ApiFactory api)
         List<string> coAuthors = await TestTournament.CreateAccountsAsync(api, "coauth", 1);
         string ownerName = topic.Authors.Single(a => a.IsOwner).Username;
 
-        HttpResponseMessage updated = await UpdateAsync(tournament.Creator, topic, UpdateRequest(topic, [ownerName, coAuthors[0]]));
+        HttpResponseMessage updated = await TopicRequests.UpdateAsync(
+            tournament.Creator, topic, TopicRequests.UpdateRequest(topic, [ownerName, coAuthors[0]]));
 
         await TestTournament.Succeeded(updated);
         TopicResponse saved = (await updated.Content.ReadFromJsonAsync<TopicResponse>(TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
-        Assert.Equal(new[] { ownerName, coAuthors[0] }.Order(), AuthorNames(saved).Order());
+        Assert.Equal(new[] { ownerName, coAuthors[0] }.Order(), TopicRequests.AuthorNames(saved).Order());
     }
 
     [Theory]
@@ -60,7 +61,7 @@ public class PlayedTopicTests(ApiFactory api)
     public async Task Changing_the_content_of_a_played_topic_is_a_conflict_and_changes_nothing(ContentChange change)
     {
         (TestTournament tournament, _, TopicResponse topic) = await PlayedTopicAsync();
-        UpdateTopicRequest request = UpdateRequest(topic, AuthorNames(topic));
+        UpdateTopicRequest request = TopicRequests.UpdateRequest(topic, TopicRequests.AuthorNames(topic));
         UpdateQuestionRequest question = request.Questions.Single();
         switch (change)
         {
@@ -75,10 +76,10 @@ public class PlayedTopicTests(ApiFactory api)
                 break;
         }
 
-        string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await UpdateAsync(tournament.Creator, topic, request));
+        string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await TopicRequests.UpdateAsync(tournament.Creator, topic, request));
 
         Assert.Equal(ContentLockedMessage, detail);
-        TopicResponse after = await GetTopicAsync(tournament.Creator, topic.Id);
+        TopicResponse after = await TopicRequests.GetAsync(tournament.Creator, topic.Id);
         Assert.Equal(topic.Title, after.Title);
         Assert.Equal(topic.Description, after.Description);
         Assert.Equivalent(topic.Questions, after.Questions, strict: true);
@@ -98,7 +99,7 @@ public class PlayedTopicTests(ApiFactory api)
             {
                 new { question.Id, question.QuestionNumber, question.Cost, Text = $"{question.Text}\n", question.Answer, Comment = "  " },
             },
-            Authors = AuthorNames(topic).Select(username => new { Username = username }),
+            Authors = TopicRequests.AuthorNames(topic).Select(username => new { Username = username }),
         };
 
         await TestTournament.Succeeded(await tournament.Creator.PutAsJsonAsync(
@@ -120,11 +121,11 @@ public class PlayedTopicTests(ApiFactory api)
                 TestContext.Current.CancellationToken);
         }
 
-        TopicResponse untrimmed = await GetTopicAsync(tournament.Creator, topic.Id);
+        TopicResponse untrimmed = await TopicRequests.GetAsync(tournament.Creator, topic.Id);
         List<string> coAuthors = await TestTournament.CreateAccountsAsync(api, "coauth", 1);
 
-        await TestTournament.Succeeded(await UpdateAsync(
-            tournament.Creator, untrimmed, UpdateRequest(untrimmed, [.. AuthorNames(untrimmed), coAuthors[0]])));
+        await TestTournament.Succeeded(await TopicRequests.UpdateAsync(
+            tournament.Creator, untrimmed, TopicRequests.UpdateRequest(untrimmed, [.. TopicRequests.AuthorNames(untrimmed), coAuthors[0]])));
     }
 
     [Fact]
@@ -134,9 +135,10 @@ public class PlayedTopicTests(ApiFactory api)
         string ownerName = topic.Authors.Single(a => a.IsOwner).Username;
         string playerName = match.MatchParticipants.First().Username;
 
-        await TestTournament.Succeeded(await UpdateAsync(tournament.Creator, topic, UpdateRequest(topic, [ownerName, playerName])));
+        await TestTournament.Succeeded(await TopicRequests.UpdateAsync(
+            tournament.Creator, topic, TopicRequests.UpdateRequest(topic, [ownerName, playerName])));
 
-        Assert.Contains(playerName, AuthorNames(await GetTopicAsync(tournament.Creator, topic.Id)));
+        Assert.Contains(playerName, TopicRequests.AuthorNames(await TopicRequests.GetAsync(tournament.Creator, topic.Id)));
     }
 
     [Fact]
@@ -144,9 +146,7 @@ public class PlayedTopicTests(ApiFactory api)
     {
         (TestTournament tournament, _, TopicResponse topic) = await PlayedTopicAsync();
 
-        string detail = await TestTournament.FailedWith(
-            HttpStatusCode.Conflict,
-            await tournament.Creator.DeleteAsync($"/api/Topics/{topic.Id}", TestContext.Current.CancellationToken));
+        string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await TopicRequests.DeleteAsync(tournament.Creator, topic.Id));
 
         Assert.Equal("This topic has been played in a match, so it can't be deleted.", detail);
     }
@@ -163,35 +163,8 @@ public class PlayedTopicTests(ApiFactory api)
         (Guid topicId, _) = tournament.TakeUnplayedTopic();
         await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, topicId));
 
-        TopicResponse topic = await GetTopicAsync(tournament.Creator, topicId);
+        TopicResponse topic = await TopicRequests.GetAsync(tournament.Creator, topicId);
         Assert.True(topic.IsPlayed);
         return (tournament, match, topic);
     }
-
-    private static async Task<TopicResponse> GetTopicAsync(HttpClient client, Guid topicId) =>
-        (await client.GetFromJsonAsync<TopicResponse>(
-            $"/api/Topics/{topicId}", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
-
-    private static IEnumerable<string> AuthorNames(TopicResponse topic) =>
-        topic.Authors.Where(a => a.IsAuthor).Select(a => a.Username);
-
-    /// <summary>The topic's content as it is, with these authors.</summary>
-    private static UpdateTopicRequest UpdateRequest(TopicResponse topic, IEnumerable<string> authors) => new()
-    {
-        Title = topic.Title,
-        Description = topic.Description,
-        Questions = [.. topic.Questions.Select(q => new UpdateQuestionRequest
-        {
-            Id = q.Id,
-            QuestionNumber = q.QuestionNumber,
-            Cost = q.Cost,
-            Text = q.Text,
-            Answer = q.Answer,
-            Comment = q.Comment,
-        })],
-        Authors = [.. authors.Select(username => new TopicAuthorRequest { Username = username })],
-    };
-
-    private static Task<HttpResponseMessage> UpdateAsync(HttpClient client, TopicResponse topic, UpdateTopicRequest request) =>
-        client.PutAsJsonAsync($"/api/Topics/{topic.Id}", request, TestTournament.JsonOptions, TestContext.Current.CancellationToken);
 }
