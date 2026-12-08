@@ -12,6 +12,9 @@ public class TournamentParticipant : IAuditable
     /// <summary>A player's Qualification place, fixed when the Playoff starts. Null before then.</summary>
     public int? QualificationPlace { get; set; }
 
+    /// <summary>Whether the Creator has let the participant change their tournament topics, see Unlock topics in the glossary.</summary>
+    public bool TopicsUnlocked { get; set; }
+
     public Guid TournamentId { get; set; }
     public required Guid ApplicationUserId { get; set; }
     public DateTime CreatedAt { get; set; }

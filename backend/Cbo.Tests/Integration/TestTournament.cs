@@ -414,6 +414,14 @@ internal sealed class TestTournament
     public Task<HttpResponseMessage> ChangeRoleAsync(Guid participantId, TournamentParticipantRole role) =>
         Creator.PutAsJsonAsync($"/api/Tournaments/{Id}/participants/{participantId}", new UpdateParticipantRequest { Role = role }, JsonOptions);
 
+    /// <summary>Unlocks the participant's topics, as the Creator unless another client is given.</summary>
+    public Task<HttpResponseMessage> UnlockTopicsAsync(Guid participantId, HttpClient? client = null) =>
+        (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/participants/{participantId}/unlock-topics", content: null);
+
+    /// <summary>Locks the participant's topics, as the Creator unless another client is given.</summary>
+    public Task<HttpResponseMessage> LockTopicsAsync(Guid participantId, HttpClient? client = null) =>
+        (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/participants/{participantId}/lock-topics", content: null);
+
     public Task<HttpResponseMessage> ConfirmAsync(Guid matchId, HttpClient? client = null) =>
         (client ?? Creator).PostAsync($"/api/Tournaments/{Id}/matches/{matchId}/confirm", content: null);
 

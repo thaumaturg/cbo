@@ -17,6 +17,10 @@ public class TournamentParticipantConfiguration : IEntityTypeConfiguration<Tourn
             .HasConversion<string>()
             .HasDefaultValue(TournamentParticipantRole.Player);
 
+        entity.Property(tp => tp.TopicsUnlocked)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         entity.Property(tp => tp.TournamentId)
             .IsRequired();
 

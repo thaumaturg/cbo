@@ -64,6 +64,22 @@ public static class TournamentParticipantEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        participants.MapPost("{id:guid}/unlock-topics", UnlockTournamentParticipantTopicsAsync)
+            .WithName("UnlockTournamentParticipantTopics")
+            .Produces<ParticipantResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        participants.MapPost("{id:guid}/lock-topics", LockTournamentParticipantTopicsAsync)
+            .WithName("LockTournamentParticipantTopics")
+            .Produces<ParticipantResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return api;
     }
 
@@ -163,5 +179,43 @@ public static class TournamentParticipantEndpoints
             return result.Failure.ToProblem();
 
         return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> UnlockTournamentParticipantTopicsAsync(
+        Guid tournamentId,
+        Guid id,
+        [FromServices] ICommandHandler<UnlockTopicsCommand> unlockTopics,
+        [FromServices] IQueryHandler<GetParticipantQuery, ParticipantResponse> getParticipant,
+        CancellationToken cancellationToken)
+    {
+        Result unlocked = await unlockTopics.HandleAsync(new UnlockTopicsCommand(tournamentId, id), cancellationToken);
+        if (unlocked.IsFailure)
+            return unlocked.Failure.ToProblem();
+
+        Result<ParticipantResponse> participant = await getParticipant.HandleAsync(
+            new GetParticipantQuery(tournamentId, id), cancellationToken);
+        if (participant.IsFailure)
+            return participant.Failure.ToProblem();
+
+        return TypedResults.Ok(participant.Value);
+    }
+
+    private static async Task<IResult> LockTournamentParticipantTopicsAsync(
+        Guid tournamentId,
+        Guid id,
+        [FromServices] ICommandHandler<LockTopicsCommand> lockTopics,
+        [FromServices] IQueryHandler<GetParticipantQuery, ParticipantResponse> getParticipant,
+        CancellationToken cancellationToken)
+    {
+        Result locked = await lockTopics.HandleAsync(new LockTopicsCommand(tournamentId, id), cancellationToken);
+        if (locked.IsFailure)
+            return locked.Failure.ToProblem();
+
+        Result<ParticipantResponse> participant = await getParticipant.HandleAsync(
+            new GetParticipantQuery(tournamentId, id), cancellationToken);
+        if (participant.IsFailure)
+            return participant.Failure.ToProblem();
+
+        return TypedResults.Ok(participant.Value);
     }
 }
