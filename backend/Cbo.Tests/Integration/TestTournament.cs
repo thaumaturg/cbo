@@ -377,8 +377,8 @@ internal sealed class TestTournament
     }
 
     /// <summary>
-    /// Has the participant with this username bring this existing topic at this priority, set up in the database
-    /// without checking that they own it.
+    /// Has the participant with this username bring this existing topic, which they own, at this priority, set up in
+    /// the database.
     /// </summary>
     public async Task BringAsync(ApiFactory api, string username, Guid topicId, int priorityIndex)
     {

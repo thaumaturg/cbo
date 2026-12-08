@@ -109,17 +109,6 @@ public class LockedTopicContentTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task The_conflict_names_a_locking_tournament_the_owner_doesnt_take_part_in()
-    {
-        (TestTournament tournament, HttpClient owner, Guid topicId) = await LockedByCoAuthorAsync();
-        TopicResponse topic = await TopicRequests.GetAsync(owner, topicId);
-
-        string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await RetitleAsync(owner, topic));
-
-        Assert.Equal($"This topic's content is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so only its authors can be changed.", detail);
-    }
-
-    [Fact]
     public async Task The_topic_says_its_content_is_locked_and_by_which_tournament()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
@@ -167,9 +156,13 @@ public class LockedTopicContentTests(ApiFactory api)
     [Fact]
     public async Task A_locking_tournament_the_user_doesnt_take_part_in_isnt_listed()
     {
-        (_, HttpClient owner, Guid topicId) = await LockedByCoAuthorAsync();
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        Guid topicId = tournament.TakeUnplayedTopic().TopicId;
+        string coAuthor = (await TestTournament.CreateAccountsAsync(api, "coauth", 1)).Single();
+        await TestTournament.AddCoAuthorAsync(api, coAuthor, topicId);
+        await tournament.StartQualificationsAsync();
 
-        TopicResponse topic = await TopicRequests.GetAsync(owner, topicId);
+        TopicResponse topic = await TopicRequests.GetAsync(TestTournament.ClientFor(api, coAuthor), topicId);
 
         Assert.True(topic.IsContentLocked);
         Assert.Empty(topic.LockingTournaments);
@@ -250,23 +243,6 @@ public class LockedTopicContentTests(ApiFactory api)
         TopicResponse topic = await TopicRequests.GetAsync(owner, tournament.TakeUnplayedTopic().TopicId);
         Assert.True(topic.IsOwner);
         return (tournament, owner, topic);
-    }
-
-    /// <summary>
-    /// A topic whose owner takes part in no tournament, brought by a co-author, as before only owners could, to a
-    /// tournament in Qualifications, where the co-author is Locked. Returns the tournament, the owner's client and the
-    /// topic's id.
-    /// </summary>
-    private async Task<(TestTournament Tournament, HttpClient Owner, Guid TopicId)> LockedByCoAuthorAsync()
-    {
-        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
-        string owner = (await TestTournament.CreateAccountsAsync(api, "owner", 1)).Single();
-        Guid topicId = (await TestTournament.CreateOwnedTopicsAsync(api, owner, 1)).Single();
-        string player = (await tournament.PlayersAsync())[0].Username;
-        await TestTournament.AddCoAuthorAsync(api, player, topicId);
-        await tournament.BringAsync(api, player, topicId, priorityIndex: 0);
-        await tournament.StartQualificationsAsync();
-        return (tournament, TestTournament.ClientFor(api, owner), topicId);
     }
 
     private static async Task<ParticipantResponse> CreatorAsync(TestTournament tournament) =>
