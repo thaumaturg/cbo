@@ -31,7 +31,7 @@ internal static class ParticipantRules
     {
         int? highestSeed = await dbContext.TournamentParticipants
             .Where(tp => tp.TournamentId == tournamentId && tp.Role == TournamentParticipantRole.Player)
-            .MaxAsync(tp => (int?)(tp.Seed ?? 0), cancellationToken);
+            .MaxAsync(tp => tp.Seed, cancellationToken);
 
         return (highestSeed ?? 0) + 1;
     }
@@ -53,7 +53,7 @@ internal static class ParticipantRules
             .ToListAsync(cancellationToken);
 
         List<TournamentParticipant> orderedPlayers = remainingPlayers
-            .OrderBy(p => p.Seed ?? int.MaxValue)
+            .OrderBy(p => p.Seed)
             .ThenBy(p => p.Id)
             .ToList();
 

@@ -48,7 +48,7 @@ public sealed class StartQualificationsCommandHandler(
 
         List<TournamentParticipant> players = participants
             .Where(p => p.Role == TournamentParticipantRole.Player)
-            .OrderBy(p => p.Seed ?? int.MaxValue)
+            .OrderBy(p => p.Seed)
             .ThenBy(p => p.Id)
             .ToList();
 
