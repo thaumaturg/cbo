@@ -31,7 +31,6 @@ const confirm = useConfirm();
 const authStore = useAuthStore();
 
 const TOPIC_ROUTE_NAMES = ["topic-new", "topic-edit", "tournament-topic"];
-const PLAYED_DELETE_HINT = "Played topics can't be deleted.";
 const AUTHORS_MAX_HINT = `A topic can have at most ${LIMITS.topics.authorsMax} authors.`;
 // The topic's own VeeFields, which show the server's errors for the same API fields
 const TOPIC_FIELDS = ["title", "description"];
@@ -63,8 +62,22 @@ const showTournaments = computed(() => isEditMode.value && !isOthersTopic.value 
 
 // Someone else's topic can't be changed at all
 const readOnly = computed(() => isOthersTopic.value);
-// A played topic's content is locked and it can't be deleted, but its owner can still change its authors (ADR-0017)
-const contentReadOnly = computed(() => readOnly.value || (isEditMode.value && !!topic.value?.isPlayed));
+// A played topic, or one a tournament locks, has its content locked and can't be deleted, but its owner can still
+// change its authors (ADR-0017)
+const isContentLocked = computed(() => isEditMode.value && !!topic.value?.isContentLocked);
+const contentReadOnly = computed(() => readOnly.value || isContentLocked.value);
+// The tournaments that lock it that the current user takes part in
+const lockingTournaments = computed(() => topic.value?.lockingTournaments ?? []);
+const deleteLockedHint = computed(() =>
+  topic.value?.isPlayed ? "Played topics can't be deleted." : "Topics locked in a tournament can't be deleted.",
+);
+
+// What follows each locking tournament's title in a list of them: "A, B and C"
+const listSeparator = (index) => {
+  const remaining = lockingTournaments.value.length - 1 - index;
+  if (remaining === 0) return "";
+  return remaining === 1 ? " and " : ", ";
+};
 
 const pageTitle = computed(() => {
   if (readOnly.value) return "View Topic";
@@ -551,8 +564,21 @@ const handleDelete = () => {
     <Message v-else-if="isCoAuthoredTopic && !isLoading" severity="info" class="mb-8">
       You're a co-author of this topic, so only its owner, {{ ownerUsername }}, can change or delete it.
     </Message>
-    <Message v-else-if="contentReadOnly && !isLoading" severity="info" class="mb-8">
-      This topic has been played, so only its authors can be changed.
+    <Message v-else-if="isContentLocked && !isLoading" severity="info" class="mb-8">
+      <template v-if="topic.isPlayed">This topic has been played, so only its authors can be changed.</template>
+      <template v-else-if="lockingTournaments.length === 0">
+        This topic is locked in a tournament you don't take part in, so only its authors can be changed.
+      </template>
+      <template v-else>
+        This topic is locked in {{ lockingTournaments.length === 1 ? "the tournament" : "the tournaments" }}
+        <template v-for="(tournament, index) in lockingTournaments" :key="tournament.id"
+          ><RouterLink
+            :to="{ name: 'tournament-view', params: { tournamentId: tournament.id } }"
+            class="font-semibold hover:underline"
+            >{{ tournament.title }}</RouterLink
+          >{{ listSeparator(index) }}</template
+        >, so only its authors can be changed. It can change again once the Creator unlocks the topics of whoever brings it there.
+      </template>
     </Message>
 
     <!-- Loading State -->
@@ -915,7 +941,7 @@ const handleDelete = () => {
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
         <span
           v-if="isEditMode && !isOthersTopic"
-          v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !contentReadOnly }"
+          v-tooltip.top="{ value: deleteLockedHint, disabled: !isContentLocked }"
         >
           <Button
             type="button"
@@ -923,7 +949,7 @@ const handleDelete = () => {
             icon="pi pi-trash"
             severity="danger"
             outlined
-            :disabled="contentReadOnly || isBusy"
+            :disabled="isContentLocked || isBusy"
             :loading="isDeleting"
             @click="handleDelete"
           />
