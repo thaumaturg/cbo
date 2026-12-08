@@ -18,5 +18,5 @@ internal static class TopicRules
     /// Counts the topics the account owns, the ones it manages rather than only authors.
     /// </summary>
     public static Task<int> CountOwnedAsync(CboDbContext dbContext, Guid userId, CancellationToken cancellationToken) =>
-        dbContext.TopicAuthors.CountAsync(ta => ta.ApplicationUserId == userId && ta.IsOwner, cancellationToken);
+        dbContext.TopicAuthors.CountAsync(TopicOwnership.IsOwnerRowOf(userId), cancellationToken);
 }

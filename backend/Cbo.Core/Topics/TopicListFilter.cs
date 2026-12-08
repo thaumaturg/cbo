@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Cbo.Core.Domain;
 using Cbo.Core.Paging;
 using Microsoft.EntityFrameworkCore;
@@ -46,10 +47,11 @@ public static class TopicListFilter
             null => filtered,
         };
 
+        Expression<Func<TopicAuthor, bool>> isOwnerRow = TopicOwnership.IsOwnerRowOf(currentUserId);
         filtered = query.IsOwner switch
         {
-            true => filtered.Where(t => t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner)),
-            false => filtered.Where(t => !t.TopicAuthors.Any(ta => ta.ApplicationUserId == currentUserId && ta.IsOwner)),
+            true => filtered.Where(t => t.TopicAuthors.AsQueryable().Any(isOwnerRow)),
+            false => filtered.Where(t => !t.TopicAuthors.AsQueryable().Any(isOwnerRow)),
             null => filtered,
         };
 
