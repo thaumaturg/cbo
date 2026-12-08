@@ -19,15 +19,23 @@ internal static class TopicFailures
         Failure.Conflict(
             $"You can own at most {Limits.Topics.OwnedMax} topics, and this would bring you to {total}.");
 
-    public static Failure ContentLocked(TopicLockReason reason) =>
-        Failure.Conflict($"{Why(reason)}, so only its authors can be changed.");
+    public static Failure ContentLocked(TopicLock topicLock) =>
+        Failure.Conflict($"{Why(topicLock)}, so only its authors can be changed.");
 
-    public static Failure CannotBeDeleted(TopicLockReason reason) =>
-        Failure.Conflict($"{Why(reason)}, so it can't be deleted.");
+    public static Failure CannotBeDeleted(TopicLock topicLock) =>
+        Failure.Conflict($"{Why(topicLock)}, so it can't be deleted.");
 
-    private static string Why(TopicLockReason reason) => reason switch
+    private static string Why(TopicLock topicLock) => topicLock.Reason switch
     {
         TopicLockReason.Played => "This topic has been played in a match",
-        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown topic lock reason."),
+        TopicLockReason.LockedInTournaments => topicLock.TournamentTitles switch
+        {
+            [string title] => $"This topic is locked in the tournament {Quoted(title)}",
+            IReadOnlyList<string> titles =>
+                $"This topic is locked in the tournaments {string.Join(", ", titles.SkipLast(1).Select(Quoted))} and {Quoted(titles[^1])}",
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(topicLock), topicLock.Reason, "Unknown topic lock reason."),
     };
+
+    private static string Quoted(string title) => $"\"{title}\"";
 }

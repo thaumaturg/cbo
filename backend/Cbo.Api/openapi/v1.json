@@ -3598,6 +3598,22 @@
           }
         }
       },
+      "LockingTournamentResponse": {
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "LoginRequest": {
         "required": [
           "usernameOrEmail",
@@ -4513,7 +4529,8 @@
         "required": [
           "id",
           "title",
-          "isPlayed"
+          "isPlayed",
+          "isContentLocked"
         ],
         "type": "object",
         "properties": {
@@ -4531,6 +4548,9 @@
             ]
           },
           "isPlayed": {
+            "type": "boolean"
+          },
+          "isContentLocked": {
             "type": "boolean"
           },
           "isAuthor": {
@@ -4555,6 +4575,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TournamentResponse"
+            }
+          },
+          "lockingTournaments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LockingTournamentResponse"
             }
           }
         }

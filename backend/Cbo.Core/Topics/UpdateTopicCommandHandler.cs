@@ -53,10 +53,10 @@ public sealed class UpdateTopicCommandHandler(
         if (fieldErrors.Count > 0)
             return TopicFailures.Invalid(fieldErrors);
 
-        if (await TopicRules.LockReasonAsync(DbContext, command.TopicId, cancellationToken) is TopicLockReason reason)
+        if (await TopicRules.LockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
         {
             if (ChangesContent(topic, existingQuestions, command))
-                return TopicFailures.ContentLocked(reason);
+                return TopicFailures.ContentLocked(topicLock);
         }
         else
         {
