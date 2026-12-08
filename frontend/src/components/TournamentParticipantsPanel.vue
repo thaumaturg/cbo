@@ -1,11 +1,12 @@
 <script setup>
 import FriendPicker from "@/components/FriendPicker.vue";
+import ParticipantTopicLock from "@/components/ParticipantTopicLock.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
 import { toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
-import { isPreparationsStage, roleTagSeverity, topicsMaxFor } from "@/utils/tournament.js";
+import { isPreparationsStage, roleTagSeverity, topicLocksApplyIn, topicsMaxFor } from "@/utils/tournament.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -110,6 +111,12 @@ const playedTopicsLabel = (participant) => `${participant.playedTopicsCount} / $
 
 const totalTopicsCount = computed(() => participants.value.reduce((sum, p) => sum + p.topicsCount, 0));
 const totalPlayedTopicsCount = computed(() => participants.value.reduce((sum, p) => sum + p.playedTopicsCount, 0));
+
+// Topics are Locked only once started until ended, and only the Creator unlocks them
+const showTopicLocks = computed(() => topicLocksApplyIn(props.tournament.currentStage));
+const canChangeTopicLocks = computed(() => showTopicLocks.value && props.tournament.currentUserRole === "Creator");
+// The participant whose topics are being locked or unlocked
+const changingTopicLockId = ref(null);
 
 // Participants, whom the friend picker doesn't suggest
 const participantUsernames = computed(() => participants.value.map((p) => p.username));
@@ -234,6 +241,37 @@ const handleRoleChange = async (participant, role) => {
     await fetchParticipants();
     roleSelectsVersion.value++;
     isChangingRole.value = false;
+  }
+};
+
+const handleTopicLockChange = async (participant) => {
+  if (changingTopicLockId.value) return;
+
+  const unlocking = participant.areTopicsLocked;
+  changingTopicLockId.value = participant.id;
+
+  try {
+    const result = unlocking
+      ? await tournamentParticipantsService.unlockTopics(props.tournament.id, participant.id)
+      : await tournamentParticipantsService.lockTopics(props.tournament.id, participant.id);
+
+    if (result.success) {
+      participants.value = participants.value.map((p) => (p.id === result.data.id ? result.data : p));
+      notify.success(
+        unlocking ? "Topics unlocked" : "Topics locked",
+        unlocking
+          ? `"${participant.username}" can change their topics. None of them can be played until they're locked again.`
+          : `"${participant.username}"'s topics are locked and can be played.`,
+      );
+    } else {
+      notify.error(unlocking ? "Unlock Topics Failed" : "Lock Topics Failed", result.message);
+      await fetchParticipants();
+    }
+  } catch (error) {
+    notify.error(unlocking ? "Unlock Topics Failed" : "Lock Topics Failed", "An unexpected error occurred. Please try again.");
+    console.error("Error changing topic lock:", error);
+  } finally {
+    changingTopicLockId.value = null;
   }
 };
 
@@ -400,6 +438,17 @@ watch([pickedFriend, newUsername, newRole], () => {
           <Column v-if="showPlayedTopics" header="Played">
             <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
           </Column>
+          <Column v-if="showTopicLocks" header="Topics lock">
+            <template #body="{ data }">
+              <ParticipantTopicLock
+                :participant="data"
+                :can-change="canChangeTopicLocks"
+                :loading="changingTopicLockId === data.id"
+                :disabled="!!changingTopicLockId"
+                @change="handleTopicLockChange(data)"
+              />
+            </template>
+          </Column>
           <Column v-if="!readOnly" style="width: 4rem" class="text-center">
             <template #body="{ data }">
               <span
@@ -462,6 +511,17 @@ watch([pickedFriend, newUsername, newRole], () => {
           </Column>
           <Column v-if="showPlayedTopics" header="Played">
             <template #body="{ data }">{{ playedTopicsLabel(data) }}</template>
+          </Column>
+          <Column v-if="showTopicLocks" header="Topics lock">
+            <template #body="{ data }">
+              <ParticipantTopicLock
+                :participant="data"
+                :can-change="canChangeTopicLocks"
+                :loading="changingTopicLockId === data.id"
+                :disabled="!!changingTopicLockId"
+                @change="handleTopicLockChange(data)"
+              />
+            </template>
           </Column>
           <Column v-if="canManagePlayers" style="width: 4rem" class="text-center">
             <template #body="{ data }">
