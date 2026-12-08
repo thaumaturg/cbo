@@ -82,8 +82,8 @@ internal static class RoundRules
         if (bringer is null)
             return RoundFailures.InvalidField("topicId", "This topic is not part of this tournament.");
 
-        // Rounds are saved only in Qualifications and the Playoff, where this is the same as not being Locked.
-        // Elsewhere the match's own lock rejects the round.
+        // Not !IsLocked: this runs before the match's lock check, and an Ended tournament keeps its unlocks, so a round
+        // saved there must still fail as locked rather than for an unlocked participant
         bool isNewTopic = changedRound is null || changedRound.TopicId != topicId;
         if (isNewTopic && TournamentTopicLock.IsUnlocked(bringer.CurrentStage, bringer.TopicsUnlocked))
             return RoundFailures.InvalidField("topicId", $"{bringer.UserName}'s topics are unlocked, so they can't be played until they're locked again.");
