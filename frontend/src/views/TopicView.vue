@@ -61,8 +61,10 @@ const isOthersTopic = computed(() => isTournamentTopic.value || isCoAuthoredTopi
 // Only the owner brings a topic to tournaments, so co-authors and tournament viewers don't see where it went
 const showTournaments = computed(() => isEditMode.value && !isOthersTopic.value && !!topic.value);
 
-// A played topic can't be changed or deleted, nor can someone else's topic, so every control reads this one flag
-const readOnly = computed(() => isOthersTopic.value || (isEditMode.value && !!topic.value?.isPlayed));
+// Someone else's topic can't be changed at all
+const readOnly = computed(() => isOthersTopic.value);
+// A played topic's content is locked and it can't be deleted, but its owner can still change its authors (ADR-0017)
+const contentReadOnly = computed(() => readOnly.value || (isEditMode.value && !!topic.value?.isPlayed));
 
 const pageTitle = computed(() => {
   if (readOnly.value) return "View Topic";
@@ -222,7 +224,7 @@ const removeQuestion = (index) => {
 const isFormProcessing = computed(() => formStatus.value === "loading");
 const isBusy = computed(() => isFormProcessing.value || isDeleting.value);
 // Locked while saving too, since a successful save repopulates the form from the response
-const inputsDisabled = computed(() => readOnly.value || isBusy.value);
+const contentDisabled = computed(() => contentReadOnly.value || isBusy.value);
 
 const validateCostField = (value, fieldName) => {
   const { questionCostMin, questionCostMax } = LIMITS.topics;
@@ -422,7 +424,7 @@ watch(
 
 // A whole topic, in the bulk import's format: title row, header row with the description, then question rows
 const handlePaste = (event) => {
-  if (readOnly.value || !event.clipboardData) return;
+  if (contentReadOnly.value || !event.clipboardData) return;
 
   const rows = parseClipboardTable(event.clipboardData, { keepBlankRows: true });
   const [pasted] = parseTopicBlocks(rows).topics;
@@ -549,8 +551,8 @@ const handleDelete = () => {
     <Message v-else-if="isCoAuthoredTopic && !isLoading" severity="info" class="mb-8">
       You're a co-author of this topic, so only its owner, {{ ownerUsername }}, can change or delete it.
     </Message>
-    <Message v-else-if="readOnly && !isLoading" severity="info" class="mb-8">
-      This topic has been played, so it can't be changed or deleted.
+    <Message v-else-if="contentReadOnly && !isLoading" severity="info" class="mb-8">
+      This topic has been played, so only its authors can be changed.
     </Message>
 
     <!-- Loading State -->
@@ -571,7 +573,7 @@ const handleDelete = () => {
         </h2>
 
         <div
-          v-if="!readOnly"
+          v-if="!contentReadOnly"
           class="mb-6 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800"
         >
           <p class="text-sm text-blue-700 dark:text-blue-300">
@@ -598,7 +600,7 @@ const handleDelete = () => {
                 id="title"
                 class="w-full"
                 placeholder="Enter topic title"
-                :disabled="inputsDisabled"
+                :disabled="contentDisabled"
               />
             </VeeField>
             <ErrorMessage name="title" v-slot="{ message }">
@@ -622,8 +624,8 @@ const handleDelete = () => {
                 rows="3"
                 class="w-full"
                 placeholder="Enter topic description (optional)"
-                :read-only="readOnly"
-                :disabled="inputsDisabled"
+                :read-only="contentReadOnly"
+                :disabled="contentDisabled"
               />
             </VeeField>
             <ErrorMessage name="description" v-slot="{ message }">
@@ -661,7 +663,7 @@ const handleDelete = () => {
                   class="w-full"
                   :inputClass="['w-full text-center', hasFieldError(index, 'cost') ? 'p-invalid' : '']"
                   :invalid="hasFieldError(index, 'cost')"
-                  :disabled="inputsDisabled"
+                  :disabled="contentDisabled"
                 />
                 <small v-if="hasFieldError(index, 'cost')" class="text-red-500 text-xs">
                   {{ getFieldError(index, "cost") }}
@@ -683,8 +685,8 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'text')"
-                  :read-only="readOnly"
-                  :disabled="inputsDisabled"
+                  :read-only="contentReadOnly"
+                  :disabled="contentDisabled"
                 />
                 <small v-if="hasFieldError(index, 'text')" class="text-red-500 text-xs">
                   {{ getFieldError(index, "text") }}
@@ -706,8 +708,8 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'answer')"
-                  :read-only="readOnly"
-                  :disabled="inputsDisabled"
+                  :read-only="contentReadOnly"
+                  :disabled="contentDisabled"
                 />
                 <small v-if="hasFieldError(index, 'answer')" class="text-red-500 text-xs">
                   {{ getFieldError(index, "answer") }}
@@ -729,8 +731,8 @@ const handleDelete = () => {
                   rows="3"
                   autoResize
                   :invalid="hasFieldError(index, 'comment')"
-                  :read-only="readOnly"
-                  :disabled="inputsDisabled"
+                  :read-only="contentReadOnly"
+                  :disabled="contentDisabled"
                 />
                 <small v-if="hasFieldError(index, 'comment')" class="text-red-500 text-xs">
                   {{ getFieldError(index, "comment") }}
@@ -739,7 +741,7 @@ const handleDelete = () => {
             </template>
           </Column>
 
-          <Column v-if="!readOnly" style="width: 60px" class="text-center">
+          <Column v-if="!contentReadOnly" style="width: 60px" class="text-center">
             <template #body="{ index }">
               <Button
                 type="button"
@@ -757,7 +759,7 @@ const handleDelete = () => {
 
         <div class="flex items-center justify-between mt-4">
           <Button
-            v-if="!readOnly"
+            v-if="!contentReadOnly"
             type="button"
             label="Add Question"
             icon="pi pi-plus"
@@ -775,10 +777,10 @@ const handleDelete = () => {
             </span>
           </span>
         </div>
-        <Message v-if="questionCountError && !readOnly" severity="error" variant="simple" class="mt-2">
+        <Message v-if="questionCountError && !contentReadOnly" severity="error" variant="simple" class="mt-2">
           {{ questionCountError }}
         </Message>
-        <Message v-if="totalCostError && !readOnly" severity="error" variant="simple" class="mt-2">
+        <Message v-if="totalCostError && !contentReadOnly" severity="error" variant="simple" class="mt-2">
           {{ totalCostError }}
         </Message>
       </div>
@@ -911,14 +913,17 @@ const handleDelete = () => {
       <!-- Action Buttons -->
       <div class="flex items-center gap-4 pt-4">
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
-        <span v-if="isEditMode && !isOthersTopic" v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !readOnly }">
+        <span
+          v-if="isEditMode && !isOthersTopic"
+          v-tooltip.top="{ value: PLAYED_DELETE_HINT, disabled: !contentReadOnly }"
+        >
           <Button
             type="button"
             label="Delete Topic"
             icon="pi pi-trash"
             severity="danger"
             outlined
-            :disabled="readOnly || isBusy"
+            :disabled="contentReadOnly || isBusy"
             :loading="isDeleting"
             @click="handleDelete"
           />
