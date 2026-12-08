@@ -18,4 +18,16 @@ internal static class TopicFailures
     public static Failure OwnedTopicsCapReached(int total) =>
         Failure.Conflict(
             $"You can own at most {Limits.Topics.OwnedMax} topics, and this would bring you to {total}.");
+
+    public static Failure ContentLocked(TopicLockReason reason) =>
+        Failure.Conflict($"{Why(reason)}, so only its authors can be changed.");
+
+    public static Failure CannotBeDeleted(TopicLockReason reason) =>
+        Failure.Conflict($"{Why(reason)}, so it can't be deleted.");
+
+    private static string Why(TopicLockReason reason) => reason switch
+    {
+        TopicLockReason.Played => "This topic has been played in a match",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown topic lock reason."),
+    };
 }
