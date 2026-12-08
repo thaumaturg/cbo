@@ -14,6 +14,7 @@ import {
   playersByOutcome,
   reopenDeletionTitle,
 } from "@/utils/match.js";
+import { defaultTopicPickerSettings } from "@/utils/match-topics.js";
 import { useNotify } from "@/utils/notify.js";
 import Accordion from "primevue/accordion";
 import AccordionContent from "primevue/accordioncontent";
@@ -40,7 +41,10 @@ const canEdit = computed(() => isCreator.value && match.value?.isLocked === fals
 const match = ref(null);
 const matches = ref([]);
 const currentUserRole = ref(null);
-const availableTopics = ref([]);
+const topics = ref([]);
+// Each round's topic picker settings, by number in the match. Saving or deleting rounds keeps them; loading a match,
+// on reload or another match, resets them.
+const topicPickerSettings = ref({});
 const isLoading = ref(true);
 const loadError = ref(null);
 const isProcessing = ref(false);
@@ -125,10 +129,11 @@ const fetchData = async () => {
     match.value = matchResult.data;
     matches.value = matchesResult.data;
 
-    await loadAvailableTopics();
+    await loadTopics();
     if (load !== latestLoad) return;
 
     initializeRoundStates();
+    initializeTopicPickerSettings();
     expandedPanels.value = roundStates.value.map((r) => String(r.numberInMatch));
   } catch (error) {
     console.error("Error fetching data:", error);
@@ -140,16 +145,23 @@ const fetchData = async () => {
 };
 
 // Only a match that can be edited offers topics; reopening a match makes it editable again
-const loadAvailableTopics = async () => {
+const loadTopics = async () => {
   if (!canEdit.value) {
-    availableTopics.value = [];
+    topics.value = [];
     return;
   }
 
   const topicsResult = await tournamentMatchesService.getMatchTopics(tournamentId.value, matchId.value);
   if (topicsResult.success) {
-    availableTopics.value = topicsResult.data.filter((topic) => topic.isAvailable);
+    topics.value = topicsResult.data;
   }
+};
+
+// Every round the match can play gets settings, so a match reopened later has them too
+const initializeTopicPickerSettings = () => {
+  topicPickerSettings.value = Object.fromEntries(
+    Array.from({ length: roundsPerMatch.value }, (_, index) => [index + 1, defaultTopicPickerSettings()]),
+  );
 };
 
 const createEmptyRoundState = (numberInMatch) => ({
@@ -226,7 +238,7 @@ const refreshMatchData = async () => {
     notify.error("Match Load Failed", matchesResult.message);
   }
 
-  await loadAvailableTopics();
+  await loadTopics();
 
   initializeRoundStates();
 };
@@ -614,7 +626,9 @@ watch(
               :roundState="roundState"
               :roundIndex="index"
               :participants="participants"
-              :availableTopics="availableTopics"
+              :topics="topics"
+              :topicPickerSettings="topicPickerSettings[roundState.numberInMatch]"
+              @update:topicPickerSettings="(settings) => (topicPickerSettings[roundState.numberInMatch] = settings)"
               :allRoundStates="roundStates"
               :matchRounds="match?.rounds || []"
               :tournamentId="tournamentId"

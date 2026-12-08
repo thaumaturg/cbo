@@ -1,5 +1,6 @@
 <script setup>
 import LinkifiedText from "@/components/LinkifiedText.vue";
+import MatchTopicPicker from "@/components/MatchTopicPicker.vue";
 import { LIMITS } from "@/domain/limits.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useAuthStore } from "@/stores/auth.js";
@@ -10,7 +11,6 @@ import Column from "primevue/column";
 import DataTable from "primevue/datatable";
 import InputNumber from "primevue/inputnumber";
 import RadioButton from "primevue/radiobutton";
-import Select from "primevue/select";
 import Skeleton from "primevue/skeleton";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useConfirm } from "primevue/useconfirm";
@@ -30,8 +30,14 @@ const props = defineProps({
     type: Array,
     required: true,
   },
-  availableTopics: {
+  // Every topic of the tournament; empty unless the round can be edited
+  topics: {
     type: Array,
+    required: true,
+  },
+  // The round's topic picker settings, kept by the match page
+  topicPickerSettings: {
+    type: Object,
     required: true,
   },
   allRoundStates: {
@@ -56,7 +62,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["submit", "delete", "update:roundState"]);
+const emit = defineEmits(["submit", "delete", "update:roundState", "update:topicPickerSettings"]);
 
 const notify = useNotify();
 const confirm = useConfirm();
@@ -96,43 +102,20 @@ onMounted(async () => {
   }
 });
 
-// A saved round's own topic is left out of the available topics when one of the match's players became its author
-// after the round was saved; offer it here so the dropdown still shows it
-const savedTopicOption = computed(() => {
-  const savedRound = props.matchRounds.find((round) => round.id === props.roundState.existingRoundId);
-  if (!savedRound || props.availableTopics.some((topic) => topic.topicId === savedRound.topicId)) return null;
-
-  return {
-    topicId: savedRound.topicId,
-    topicTitle: savedRound.topicTitle,
-    priorityIndex: savedRound.topicPriorityIndex,
-    ownerUsername: savedRound.topicOwnerUsername,
-  };
-});
-
-// The topic search matches anywhere in the text an option shows: its number, title and owner
-const topicSearchText = (topic) => `#${topic.priorityIndex + 1} ${topic.topicTitle} by ${topic.ownerUsername}`;
-
-// Compute available topics for this specific round (exclude topics used in other rounds)
-const filteredAvailableTopics = computed(() => {
-  const usedTopicIds = props.allRoundStates
+// Topics the match's other rounds have chosen, saved or not, which this round can't pick
+const takenTopicIds = computed(() =>
+  props.allRoundStates
     .filter((_, idx) => idx !== props.roundIndex)
     .map((r) => r.selectedTopicId)
-    .filter((id) => id !== null);
-
-  const topics = savedTopicOption.value ? [savedTopicOption.value, ...props.availableTopics] : props.availableTopics;
-  return topics
-    .filter((t) => !usedTopicIds.includes(t.topicId))
-    .sort((a, b) => a.priorityIndex - b.priorityIndex)
-    .map((t) => ({ ...t, searchText: topicSearchText(t) }));
-});
+    .filter((id) => id !== null),
+);
 
 const getRoundByTopicId = (topicId) => {
   return props.matchRounds?.find((r) => r.topicId === topicId) || null;
 };
 
 const getTopicById = (topicId) => {
-  return props.availableTopics.find((t) => t.topicId === topicId) || null;
+  return props.topics.find((t) => t.topicId === topicId) || null;
 };
 
 // The topic page of the round's topic, whose Back returns to this match
@@ -249,7 +232,7 @@ const hasEnteredAnswers = computed(
     Object.values(localOverrideCosts.value).some((value) => value != null),
 );
 
-// Remounts the topic select and mode switch, which keep a declined value shown although the round never took it
+// Remounts the topic picker and mode switch, which keep a declined value shown although the round never took it
 const controlsKey = ref(0);
 
 // Changing what the answers are about clears them, so entered answers are only dropped once the user agrees
@@ -333,50 +316,17 @@ const handleDelete = () => {
     <div class="flex flex-col gap-2">
       <!-- Topic Selector (only for Creator) -->
       <div v-if="canEdit" class="flex items-center gap-3">
-        <Select
+        <MatchTopicPicker
           :key="`topic-${controlsKey}`"
           :modelValue="roundState.selectedTopicId"
           @update:modelValue="onTopicChange"
-          :options="filteredAvailableTopics"
-          optionLabel="topicTitle"
-          optionValue="topicId"
-          placeholder="Choose a topic..."
-          class="w-full md:w-1/2"
+          :topics="topics"
+          :takenTopicIds="takenTopicIds"
+          :settings="topicPickerSettings"
+          @update:settings="(settings) => emit('update:topicPickerSettings', settings)"
           :showClear="!roundState.existingRoundId"
-          filter
-          :filterFields="['searchText']"
-          filterPlaceholder="Search by title, owner or #number"
-          emptyFilterMessage="No topics match the search"
-          autoFilterFocus
-          resetFilterOnHide
-        >
-          <template #option="{ option }">
-            <div class="flex items-center gap-3">
-              <span class="font-mono text-sm bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">
-                #{{ option.priorityIndex + 1 }}
-              </span>
-              <span class="font-medium">{{ option.topicTitle }}</span>
-              <span class="text-gray-500 dark:text-gray-400 text-sm">by {{ option.ownerUsername }}</span>
-            </div>
-          </template>
-          <template #value="{ value }">
-            <template v-if="value">
-              <!-- Find topic in available topics first -->
-              <span v-if="getTopicById(value)" class="flex items-center gap-2">
-                <span class="font-mono text-sm">#{{ getTopicById(value).priorityIndex + 1 }}</span>
-                <span>{{ getTopicById(value).topicTitle }}</span>
-                <span class="text-gray-500 text-sm">by {{ getTopicById(value).ownerUsername }}</span>
-              </span>
-              <!-- Handle case where topic is from existing round but not in available list -->
-              <span v-else-if="getRoundByTopicId(value)" class="flex items-center gap-2">
-                <span class="font-mono text-sm">#{{ getRoundByTopicId(value).topicPriorityIndex + 1 }}</span>
-                <span>{{ getRoundByTopicId(value).topicTitle }}</span>
-                <span class="text-gray-500 text-sm">by {{ getRoundByTopicId(value).topicOwnerUsername }}</span>
-              </span>
-            </template>
-            <span v-else class="text-gray-400">Choose a topic...</span>
-          </template>
-        </Select>
+          class="w-full md:w-1/2"
+        />
         <!-- A new tab, so unsaved changes to the round aren't lost -->
         <RouterLink
           v-if="roundState.selectedTopicId"

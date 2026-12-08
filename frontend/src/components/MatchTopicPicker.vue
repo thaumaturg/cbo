@@ -1,0 +1,116 @@
+<script setup>
+import MatchTopicRow from "@/components/MatchTopicRow.vue";
+import { matchesTopicSearch } from "@/utils/match-topics.js";
+import AutoComplete from "primevue/autocomplete";
+import { computed, ref } from "vue";
+
+const props = defineProps({
+  // The chosen topic's id, or null
+  modelValue: {
+    type: String,
+    default: null,
+  },
+  // Every topic of the tournament, as the match topics endpoint returns them
+  topics: {
+    type: Array,
+    required: true,
+  },
+  // Topics chosen by the match's other rounds, saved or not, which this round can't pick
+  takenTopicIds: {
+    type: Array,
+    default: () => [],
+  },
+  // The round's sort and filter settings (see `defaultTopicPickerSettings`)
+  settings: {
+    type: Object,
+    required: true,
+  },
+  showClear: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const emit = defineEmits(["update:modelValue", "update:settings"]);
+
+// AutoComplete holds the typed search, or briefly the topic object as it's picked
+const boxValue = ref("");
+const searchResults = ref([]);
+
+const isSearching = computed(() => typeof boxValue.value === "string" && boxValue.value !== "");
+
+const chosenTopic = computed(() => props.topics.find((topic) => topic.topicId === props.modelValue) ?? null);
+const canClear = computed(() => props.showClear && !!chosenTopic.value);
+
+const isUnavailable = (topic) => !topic.isAvailable || props.takenTopicIds.includes(topic.topicId);
+
+const listedTopics = computed(() =>
+  props.topics
+    .filter((topic) => props.settings.showUnavailable || !isUnavailable(topic))
+    .sort((a, b) => a.priorityIndex - b.priorityIndex),
+);
+
+const emptyMessage = computed(() =>
+  listedTopics.value.length === 0 ? "No available topics" : "No topics match the search",
+);
+
+const search = (event) => {
+  searchResults.value = listedTopics.value.filter((topic) => matchesTopicSearch(topic, event.query));
+};
+
+// The field shows the chosen topic again, rather than the search or the picked topic's title
+const clearSearch = () => {
+  boxValue.value = "";
+};
+
+const pickTopic = (event) => {
+  clearSearch();
+  if (event.value.topicId !== props.modelValue) emit("update:modelValue", event.value.topicId);
+};
+</script>
+
+<template>
+  <div class="relative">
+    <AutoComplete
+      v-model="boxValue"
+      :suggestions="searchResults"
+      optionLabel="topicTitle"
+      :optionDisabled="isUnavailable"
+      :placeholder="chosenTopic ? '' : 'Search topics…'"
+      :ariaLabel="chosenTopic ? `Search topics, chosen: #${chosenTopic.priorityIndex + 1} ${chosenTopic.topicTitle}` : 'Search topics'"
+      fluid
+      dropdown
+      :inputStyle="canClear ? { paddingInlineEnd: '2.25rem' } : undefined"
+      @complete="search"
+      @option-select="pickTopic"
+      @hide="clearSearch"
+    >
+      <template #option="{ option }">
+        <MatchTopicRow :topic="option" />
+      </template>
+      <template #empty>
+        <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
+      </template>
+    </AutoComplete>
+    <!-- Over the empty input, so clicking it still focuses the input to search. The offsets clear the 2.5rem
+         dropdown button and, left of it, the clear button, which the input's padding keeps typed text from -->
+    <div
+      v-if="chosenTopic && !isSearching"
+      :class="[
+        'pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 overflow-hidden',
+        canClear ? 'right-18' : 'right-10',
+      ]"
+    >
+      <MatchTopicRow :topic="chosenTopic" />
+    </div>
+    <button
+      v-if="canClear"
+      type="button"
+      class="absolute top-1/2 -translate-y-1/2 right-12 flex text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+      aria-label="Clear the topic"
+      @click="emit('update:modelValue', null)"
+    >
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+</template>
