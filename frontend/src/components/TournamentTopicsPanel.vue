@@ -4,6 +4,7 @@ import { PAGING } from "@/domain/limits.js";
 import { topicService } from "@/services/topic-service.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useNotify } from "@/utils/notify.js";
+import { topicsMaxFor } from "@/utils/tournament.js";
 import AutoComplete from "primevue/autocomplete";
 import Button from "primevue/button";
 import Message from "primevue/message";
@@ -34,9 +35,11 @@ const loadError = ref(null);
 // What the server holds, so changes that only touch trailing empty slots skip the request
 let savedPayload = "[]";
 
-const maxTopics = computed(() => props.tournament.topicsPerParticipantMax);
+// A role change or a lower maximum in the settings can leave the list over the limit; the server still takes removals
+const maxTopics = computed(() => topicsMaxFor(props.tournament, props.tournament.currentUserRole));
 const minTopics = computed(() => props.tournament.topicsPerParticipantMin);
 const isFull = computed(() => list.value.length >= maxTopics.value);
+const isOverLimit = computed(() => list.value.length > maxTopics.value);
 const isBusy = computed(() => isLoading.value || isSaving.value);
 const canEdit = computed(() => !props.readOnly && !loadError.value);
 
@@ -173,6 +176,11 @@ watch(() => [props.tournament.id, props.tournament.currentStage], load, { immedi
     <Message :severity="isFull ? 'warn' : 'info'">
       {{ list.length }} / {{ maxTopics }} positions used.
       <span class="opacity-75">Suggested minimum: {{ minTopics }} (not required).</span>
+      <template v-if="isOverLimit && canEdit">
+        <br />
+        Your role lets you bring at most {{ maxTopics }}. Remove topics or empty slots to get within it, or the
+        qualifications can't start.
+      </template>
     </Message>
 
     <!-- Add Topic -->

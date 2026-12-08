@@ -82,6 +82,19 @@ public static class Limits
 
         /// <summary>Highest maximum number of topics per participant a Creator may set.</summary>
         public const int TopicsPerParticipantCeiling = 50;
+
+        /// <summary>
+        /// How many times the tournament's maximum number of topics per participant a participant of each role may
+        /// bring: with a maximum of 10, a Player or Guest may bring 10, an Organizer 20 and the Creator 30.
+        /// </summary>
+        public static readonly ImmutableSortedDictionary<TournamentParticipantRole, int> TopicsMaxMultiplierPerRole =
+            ImmutableSortedDictionary.CreateRange(
+            [
+                KeyValuePair.Create(TournamentParticipantRole.Player, 1),
+                KeyValuePair.Create(TournamentParticipantRole.Organizer, 2),
+                KeyValuePair.Create(TournamentParticipantRole.Creator, 3),
+                KeyValuePair.Create(TournamentParticipantRole.Guest, 1),
+            ]);
     }
 
     public static class Matches

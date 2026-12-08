@@ -330,6 +330,29 @@ internal sealed class TestTournament
         return topic.Id;
     }
 
+    /// <summary>
+    /// Creates this many topics owned and written by the account with this username, each with one question, set up
+    /// in the database without bringing them. Returns their ids.
+    /// </summary>
+    public static async Task<List<Guid>> CreateOwnedTopicsAsync(ApiFactory api, string username, int count)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        ApplicationUser owner = dbContext.Users.Single(u => u.UserName == username);
+
+        List<Topic> topics = [.. Enumerable.Range(0, count).Select(index =>
+        {
+            var topic = new Topic { Id = Guid.NewGuid(), Title = $"{username} own {index}" };
+            topic.Questions.Add(new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id });
+            topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = true });
+            return topic;
+        })];
+        dbContext.Topics.AddRange(topics);
+        await dbContext.SaveChangesAsync();
+
+        return [.. topics.Select(topic => topic.Id)];
+    }
+
     /// <summary>Makes the account with this username a co-author of the topic, set up in the database.</summary>
     public static async Task AddCoAuthorAsync(ApiFactory api, string username, Guid topicId)
     {

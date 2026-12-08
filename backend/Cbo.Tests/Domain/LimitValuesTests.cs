@@ -39,6 +39,14 @@ public class LimitValuesTests
         Assert.Equal(50, Limits.Tournaments.TopicsPerParticipantCeiling);
         Assert.Equal(2, Limits.Tournaments.QualificationMatchesPerSizeMax);
         Assert.Equal(5, Limits.Tournaments.ParticipantsPerSizeMax);
+        Assert.Equal(
+            [
+                KeyValuePair.Create(TournamentParticipantRole.Player, 1),
+                KeyValuePair.Create(TournamentParticipantRole.Organizer, 2),
+                KeyValuePair.Create(TournamentParticipantRole.Creator, 3),
+                KeyValuePair.Create(TournamentParticipantRole.Guest, 1),
+            ],
+            Limits.Tournaments.TopicsMaxMultiplierPerRole);
     }
 
     [Fact]

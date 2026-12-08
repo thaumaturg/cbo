@@ -49,6 +49,12 @@
       ],
       "titleLengthMax": 100,
       "titleLengthMin": 3,
+      "topicsMaxMultiplierPerRole": {
+        "Player": 1,
+        "Organizer": 2,
+        "Creator": 3,
+        "Guest": 1
+      },
       "topicsPerParticipantCeiling": 50,
       "topicsPerParticipantFloor": 0
     }

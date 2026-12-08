@@ -1,3 +1,4 @@
+import { LIMITS } from "@/domain/limits.js";
 import { sameUsername } from "@/utils/username.js";
 
 /**
@@ -73,6 +74,17 @@ export const roleTagSeverity = (role) => {
       return "secondary";
   }
 };
+
+/**
+ * How many priority positions a participant of a role may fill with tournament topics: the tournament's maximum
+ * number of topics per participant, times the role's multiplier.
+ * @param {object} tournament
+ * @param {number} tournament.topicsPerParticipantMax - The tournament's maximum number of topics per participant
+ * @param {string} role - Participant role name
+ * @returns {number}
+ */
+export const topicsMaxFor = ({ topicsPerParticipantMax }, role) =>
+  topicsPerParticipantMax * (LIMITS.tournaments.topicsMaxMultiplierPerRole[role] ?? 1);
 
 /**
  * Where a topic of a tournament opens. Its owner edits it on its own page; anyone else views it through the

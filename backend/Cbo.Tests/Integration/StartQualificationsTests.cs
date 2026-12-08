@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
+using Cbo.Core.Participants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,18 +35,43 @@ public class StartQualificationsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Every_participant_with_too_many_topics_is_reported()
+    public async Task Every_participant_with_more_topics_than_their_role_allows_is_reported()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
         await ChangeInDatabaseAsync(tournament, t => t.TopicsPerParticipantMax = 10);
-        List<string> staff = await StaffUsernamesAsync(tournament);
 
+        HttpResponseMessage response = await tournament.ChangeStageAsync(TournamentStage.Qualifications);
+
+        Assert.Equal(
+            new Dictionary<string, string[]> { ["topics"] = await StaffTopicProblemsAsync(tournament, creatorMax: 30, organizerMax: 20) },
+            await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
+    }
+
+    [Fact]
+    public async Task The_creator_and_an_organizer_can_start_with_more_topics_than_a_player_may_bring()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await ChangeInDatabaseAsync(tournament, t => t.TopicsPerParticipantMax = 25);
+
+        await tournament.StartQualificationsAsync();
+
+        Assert.Equal(nameof(TournamentStage.Qualifications), (await tournament.GetAsync()).CurrentStage);
+    }
+
+    [Fact]
+    public async Task An_organizer_made_a_guest_keeps_their_topics_but_is_reported_when_over_a_guests_limit()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        await ChangeInDatabaseAsync(tournament, t => t.TopicsPerParticipantMax = 25);
+        ParticipantResponse organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer);
+
+        await TestTournament.Succeeded(await tournament.ChangeRoleAsync(organizer.Id, TournamentParticipantRole.Guest));
         HttpResponseMessage response = await tournament.ChangeStageAsync(TournamentStage.Qualifications);
 
         Assert.Equal(
             new Dictionary<string, string[]>
             {
-                ["topics"] = [.. staff.Select(name => $"Participant '{name}' has 50 topics, but the maximum is 10.")],
+                ["topics"] = [$"Participant '{organizer.Username}' has 50 topics, but their role, Guest, allows at most 25."],
             },
             await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
     }
@@ -100,7 +126,7 @@ public class StartQualificationsTests(ApiFactory api)
             t.QualificationLayout = [[1, 2, 3], [13], [5, 5, 0]];
             t.TopicsPerParticipantMax = 10;
         });
-        List<string> staff = await StaffUsernamesAsync(tournament);
+        string[] topicProblems = await StaffTopicProblemsAsync(tournament, creatorMax: 30, organizerMax: 20);
 
         HttpResponseMessage response = await tournament.ChangeStageAsync(TournamentStage.Qualifications);
 
@@ -115,18 +141,22 @@ public class StartQualificationsTests(ApiFactory api)
                     "Match 3: seed 5 appears twice.",
                     "Match 3: seed 0 is outside 1–12.",
                 ],
-                ["topics"] = [.. staff.Select(name => $"Participant '{name}' has 50 topics, but the maximum is 10.")],
+                ["topics"] = topicProblems,
             },
             await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
         Assert.Equal(nameof(TournamentStage.Preparations), (await tournament.GetAsync()).CurrentStage);
     }
 
-    /// <summary>The Creator's and the Organizer's usernames, in the order their problems are reported.</summary>
-    private static async Task<List<string>> StaffUsernamesAsync(TestTournament tournament) =>
+    /// <summary>
+    /// The problems of the Creator and the Organizer, who each bring <see cref="TestTournament.StaffTopicCount"/> topics,
+    /// in the order they are reported: by username.
+    /// </summary>
+    private static async Task<string[]> StaffTopicProblemsAsync(TestTournament tournament, int creatorMax, int organizerMax) =>
         [.. (await tournament.ParticipantsAsync())
             .Where(p => p.Role != TournamentParticipantRole.Player)
-            .Select(p => p.Username)
-            .Order(StringComparer.Ordinal)];
+            .OrderBy(p => p.Username, StringComparer.Ordinal)
+            .Select(p => $"Participant '{p.Username}' has {TestTournament.StaffTopicCount} topics, but their role, {p.Role}, " +
+                $"allows at most {(p.Role == TournamentParticipantRole.Creator ? creatorMax : organizerMax)}.")];
 
     private async Task ChangeInDatabaseAsync(TestTournament tournament, Action<Tournament> change)
     {

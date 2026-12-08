@@ -3,6 +3,7 @@ using Cbo.Core.Data;
 using Cbo.Core.Data.Configuration;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
+using Cbo.Core.TournamentTopics;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -92,7 +93,8 @@ public sealed class StartQualificationsCommandHandler(
     }
 
     /// <summary>
-    /// No participant may have more than the maximum number of topics, reported by username.
+    /// No participant may have more topics than their role allows, reported by username. A role change or a lower
+    /// maximum in the settings can leave someone over their limit until they remove topics.
     /// The minimum is informational (ADR-0007), so a player with fewer topics doesn't block Start Qualifications.
     /// </summary>
     private static IEnumerable<FieldError> TopicCountProblems(Tournament tournament, List<TournamentParticipant> participants)
@@ -100,13 +102,14 @@ public sealed class StartQualificationsCommandHandler(
         foreach (TournamentParticipant participant in participants.OrderBy(p => p.ApplicationUser?.UserName, StringComparer.Ordinal))
         {
             int topicCount = participant.TournamentTopics.Count;
+            int topicsMax = tournament.TopicsMaxFor(participant.Role);
 
-            if (topicCount > tournament.TopicsPerParticipantMax)
+            if (topicCount > topicsMax)
             {
                 string name = participant.ApplicationUser?.UserName ?? participant.Id.ToString();
                 yield return new FieldError(
                     TopicsField,
-                    $"Participant '{name}' has {topicCount} topics, but the maximum is {tournament.TopicsPerParticipantMax}.");
+                    $"Participant '{name}' has {topicCount} topics, but their role, {participant.Role}, allows at most {topicsMax}.");
             }
         }
     }

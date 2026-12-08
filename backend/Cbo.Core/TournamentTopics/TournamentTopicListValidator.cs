@@ -6,7 +6,7 @@ namespace Cbo.Core.TournamentTopics;
 /// <summary>
 /// Checks the topics a participant brings, as far as the list itself shows: no missing entry, no negative priority
 /// position, and no position or topic taken twice. <see cref="SetMyTournamentTopicsCommandHandler"/> checks the rest
-/// against the tournament's maximum and the topics themselves.
+/// against the participant's maximum, which depends on their role, and the topics themselves.
 /// </summary>
 public sealed class TournamentTopicListValidator : RequestValidator<List<TournamentTopicRequest>>
 {

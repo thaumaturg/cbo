@@ -39,6 +39,7 @@ const {
   descriptionLengthMax,
   topicsPerParticipantFloor,
   topicsPerParticipantCeiling,
+  topicsMaxMultiplierPerRole,
 } = LIMITS.tournaments;
 
 const TITLE_RULES = `required|min:${titleLengthMin}|max:${titleLengthMax}`;
@@ -269,6 +270,10 @@ defineExpose({ reset, dirty });
                   :disabled="readOnly"
                 />
               </VeeField>
+              <Message severity="secondary" variant="simple" size="small">
+                For each Player and Guest. Organizers may bring {{ topicsMaxMultiplierPerRole.Organizer }}×, the Creator
+                {{ topicsMaxMultiplierPerRole.Creator }}× as many.
+              </Message>
               <ErrorMessage name="topicsPerParticipantMax" v-slot="{ message }">
                 <Message severity="error" variant="simple">{{ message }}</Message>
               </ErrorMessage>

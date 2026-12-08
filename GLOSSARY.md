@@ -17,7 +17,7 @@ _Avoid_: Contact, buddy, follower, connection
 ### Settings and limits
 
 **Tournament settings**:
-The choices a Creator makes for one tournament: its **Tournament size**, its **Qualification layout**, the minimum number of topics each participant should bring, and the maximum they may bring. The minimum is only a recommendation; the maximum is enforced. A new tournament starts from the defaults, and the Creator can change them.
+The choices a Creator makes for one tournament: its **Tournament size**, its **Qualification layout**, the minimum number of topics each participant should bring, and the maximum a Player or Guest may bring. An Organizer may bring twice that maximum and the Creator three times. The minimum is only a recommendation; the maximum is enforced. A new tournament starts from the defaults, and the Creator can change them.
 _Avoid_: Default settings (for the whole set), config
 
 **Default**:

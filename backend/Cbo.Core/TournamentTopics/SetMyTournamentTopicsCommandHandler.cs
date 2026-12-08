@@ -33,13 +33,18 @@ public sealed class SetMyTournamentTopicsCommandHandler(
 
         Tournament tournament = access.Value;
         TournamentParticipant participant = await GetCurrentParticipantAsync(command.TournamentId, cancellationToken);
+        int topicsMax = tournament.TopicsMaxFor(participant.Role);
+
+        // A role change or a lower maximum in the settings can leave a participant over their limit. They can still
+        // remove and reorder what they have, so they can work their way down, but not take any more positions.
+        int positionsAllowed = Math.Max(topicsMax, await GetPositionsUsedAsync(participant, cancellationToken));
 
         // The count is wrong for the list as a whole, not for one item, so it has no field error
         // The minimum is informational (ADR-0007), so a shorter list is fine
-        if (command.Topics.Count > tournament.TopicsPerParticipantMax)
-            return Failure.Invalid($"You can bring at most {tournament.TopicsPerParticipantMax} topics.");
+        if (command.Topics.Count > positionsAllowed)
+            return Failure.Invalid($"Your role, {participant.Role}, lets you bring at most {topicsMax} topics.");
 
-        List<FieldError> fieldErrors = await ValidateTopicsAsync(command.Topics, tournament.TopicsPerParticipantMax, cancellationToken);
+        List<FieldError> fieldErrors = await ValidateTopicsAsync(command.Topics, positionsAllowed, cancellationToken);
         if (fieldErrors.Count > 0)
             return Failure.Invalid(TournamentTopicFailures.InvalidMessage, fieldErrors);
 
@@ -72,12 +77,12 @@ public sealed class SetMyTournamentTopicsCommandHandler(
     }
 
     /// <summary>
-    /// Every priority index must be a position below the maximum; empty slots between topics take positions too. Every
-    /// topic must exist and be one the current user owns. <see cref="TournamentTopicListValidator"/> has already ruled out
-    /// negative positions and anything listed twice.
+    /// Every priority index must be a position below the participant's allowed positions; empty slots between topics
+    /// take positions too. Every topic must exist and be one the current user owns.
+    /// <see cref="TournamentTopicListValidator"/> has already ruled out negative positions and anything listed twice.
     /// </summary>
     private async Task<List<FieldError>> ValidateTopicsAsync(
-        IReadOnlyList<BroughtTopic> topics, int topicsPerParticipantMax, CancellationToken cancellationToken)
+        IReadOnlyList<BroughtTopic> topics, int positionsAllowed, CancellationToken cancellationToken)
     {
         List<Guid> topicIds = topics.Select(t => t.TopicId).Distinct().ToList();
         Dictionary<Guid, Topic> topicsById = await DbContext.Topics
@@ -90,10 +95,10 @@ public sealed class SetMyTournamentTopicsCommandHandler(
 
         for (int i = 0; i < topics.Count; i++)
         {
-            if (topics[i].PriorityIndex >= topicsPerParticipantMax)
+            if (topics[i].PriorityIndex >= positionsAllowed)
             {
                 fieldErrors.Add(new FieldError(
-                    $"[{i}].priorityIndex", $"The priority position must be between 1 and {topicsPerParticipantMax}."));
+                    $"[{i}].priorityIndex", $"The priority position must be between 1 and {positionsAllowed}."));
             }
 
             string topicField = $"[{i}].topicId";
@@ -110,6 +115,18 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         }
 
         return fieldErrors;
+    }
+
+    /// <summary>
+    /// The priority positions the participant's saved tournament topics take, up to the last one: 0 when they bring none.
+    /// </summary>
+    private async Task<int> GetPositionsUsedAsync(TournamentParticipant participant, CancellationToken cancellationToken)
+    {
+        int? lastPriorityIndex = await DbContext.TournamentTopics
+            .Where(tt => tt.TournamentParticipantId == participant.Id)
+            .MaxAsync(tt => (int?)tt.PriorityIndex, cancellationToken);
+
+        return lastPriorityIndex + 1 ?? 0;
     }
 
     /// <summary>

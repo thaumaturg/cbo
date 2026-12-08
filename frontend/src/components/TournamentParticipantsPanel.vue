@@ -5,7 +5,7 @@ import { tournamentParticipantsService } from "@/services/tournament-participant
 import { toFormFailure } from "@/utils/error.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
-import { isPreparationsStage, roleTagSeverity } from "@/utils/tournament.js";
+import { isPreparationsStage, roleTagSeverity, topicsMaxFor } from "@/utils/tournament.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -102,7 +102,7 @@ const organizerCount = computed(() => participants.value.filter((p) => p.role ==
 const guestCount = computed(() => participants.value.filter((p) => p.role === "Guest").length);
 const participantsMax = computed(() => props.tournament.tournamentSize * LIMITS.tournaments.participantsPerSizeMax);
 
-const topicsLabel = (participant) => `${participant.topicsCount} / ${props.tournament.topicsPerParticipantMax}`;
+const topicsLabel = (participant) => `${participant.topicsCount} / ${topicsMaxFor(props.tournament, participant.role)}`;
 
 // No topic can be played before Qualifications start
 const showPlayedTopics = computed(() => !isPreparationsStage(props.tournament.currentStage));
