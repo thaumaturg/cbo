@@ -21,7 +21,7 @@ public sealed class DeleteParticipantCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(DeleteParticipantCommand command, CancellationToken cancellationToken)
     {
-        // Locked like the round commands, so no round can play one of the participant's topics while they are removed
+        // Takes the tournament's row lock, as the round commands do, so no round can play one of the participant's topics while they are removed
         Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.ManageParticipants, ManageParticipantsForbiddenMessage, cancellationToken);
         if (access.IsFailure)

@@ -68,9 +68,6 @@ const isContentLocked = computed(() => isEditMode.value && !!topic.value?.isCont
 const contentReadOnly = computed(() => readOnly.value || isContentLocked.value);
 // The tournaments that lock it that the current user takes part in
 const lockingTournaments = computed(() => topic.value?.lockingTournaments ?? []);
-const deleteLockedHint = computed(() =>
-  topic.value?.isPlayed ? "Played topics can't be deleted." : "Topics locked in a tournament can't be deleted.",
-);
 
 // What follows each locking tournament's title in a list of them: "A, B and C"
 const listSeparator = (index) => {
@@ -78,6 +75,13 @@ const listSeparator = (index) => {
   if (remaining === 0) return "";
   return remaining === 1 ? " and " : ", ";
 };
+
+const deleteLockedHint = computed(() => {
+  if (topic.value?.isPlayed) return "Played topics can't be deleted.";
+  if (lockingTournaments.value.length === 0) return "Its content is locked in a tournament, so it can't be deleted.";
+  const titles = lockingTournaments.value.map((tournament, index) => `"${tournament.title}"${listSeparator(index)}`);
+  return `Its content is locked in ${titles.join("")}, so it can't be deleted.`;
+});
 
 const pageTitle = computed(() => {
   if (readOnly.value) return "View Topic";
@@ -567,17 +571,18 @@ const handleDelete = () => {
     <Message v-else-if="isContentLocked && !isLoading" severity="info" class="mb-8">
       <template v-if="topic.isPlayed">This topic has been played, so only its authors can be changed.</template>
       <template v-else-if="lockingTournaments.length === 0">
-        This topic is locked in a tournament you don't take part in, so only its authors can be changed.
+        This topic's content is locked in a tournament you don't take part in, so only its authors can be changed.
       </template>
       <template v-else>
-        This topic is locked in {{ lockingTournaments.length === 1 ? "the tournament" : "the tournaments" }}
+        This topic's content is locked in {{ lockingTournaments.length === 1 ? "the tournament" : "the tournaments" }}
         <template v-for="(tournament, index) in lockingTournaments" :key="tournament.id"
           ><RouterLink
             :to="{ name: 'tournament-view', params: { tournamentId: tournament.id } }"
             class="font-semibold hover:underline"
             >{{ tournament.title }}</RouterLink
           >{{ listSeparator(index) }}</template
-        >, so only its authors can be changed. It can change again once the Creator unlocks the topics of whoever brings it there.
+        >, so only its authors can be changed. It can change again once the Creator unlocks the topics of whoever brings
+        it there.
       </template>
     </Message>
 

@@ -26,7 +26,7 @@ public sealed class LockTopicsCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(LockTopicsCommand command, CancellationToken cancellationToken)
     {
-        // Locked like the round commands and Unlock topics, so they take turns
+        // Takes the tournament's row lock, as the round commands and Unlock topics do, so they take turns
         Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.Read, ReadForbiddenMessage, cancellationToken);
         if (access.IsFailure)

@@ -28,7 +28,7 @@ public class LockedTopicContentTests(ApiFactory api)
 
         string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await RetitleAsync(tournament.Creator, topic));
 
-        Assert.Equal($"This topic is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so only its authors can be changed.", detail);
+        Assert.Equal($"This topic's content is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so only its authors can be changed.", detail);
         Assert.Equal(topic.Title, (await TopicRequests.GetAsync(tournament.Creator, topic.Id)).Title);
     }
 
@@ -41,7 +41,7 @@ public class LockedTopicContentTests(ApiFactory api)
 
         string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await TopicRequests.DeleteAsync(tournament.Creator, topicId));
 
-        Assert.Equal($"This topic is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so it can't be deleted.", detail);
+        Assert.Equal($"This topic's content is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so it can't be deleted.", detail);
         await TopicRequests.GetAsync(tournament.Creator, topicId);
     }
 
@@ -86,7 +86,7 @@ public class LockedTopicContentTests(ApiFactory api)
 
         string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await RetitleAsync(first.Creator, topic));
 
-        Assert.Equal($"This topic is locked in the tournament \"{(await second.GetAsync()).Title}\", so only its authors can be changed.", detail);
+        Assert.Equal($"This topic's content is locked in the tournament \"{(await second.GetAsync()).Title}\", so only its authors can be changed.", detail);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class LockedTopicContentTests(ApiFactory api)
         string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await RetitleAsync(older.Creator, topic));
 
         Assert.Equal(
-            $"This topic is locked in the tournaments \"{(await newer.GetAsync()).Title}\" and \"{(await older.GetAsync()).Title}\", so only its authors can be changed.",
+            $"This topic's content is locked in the tournaments \"{(await newer.GetAsync()).Title}\" and \"{(await older.GetAsync()).Title}\", so only its authors can be changed.",
             detail);
     }
 
@@ -116,7 +116,7 @@ public class LockedTopicContentTests(ApiFactory api)
 
         string detail = await TestTournament.FailedWith(HttpStatusCode.Conflict, await RetitleAsync(owner, topic));
 
-        Assert.Equal($"This topic is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so only its authors can be changed.", detail);
+        Assert.Equal($"This topic's content is locked in the tournament \"{(await tournament.GetAsync()).Title}\", so only its authors can be changed.", detail);
     }
 
     [Fact]

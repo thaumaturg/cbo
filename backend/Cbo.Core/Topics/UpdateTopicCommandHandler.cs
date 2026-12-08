@@ -53,7 +53,7 @@ public sealed class UpdateTopicCommandHandler(
         if (fieldErrors.Count > 0)
             return TopicFailures.Invalid(fieldErrors);
 
-        if (await TopicRules.LockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
+        if (await TopicRules.FindContentLockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
         {
             if (ChangesContent(topic, existingQuestions, command))
                 return TopicFailures.ContentLocked(topicLock);

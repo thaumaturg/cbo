@@ -30,9 +30,9 @@ internal static class TopicFailures
         TopicLockReason.Played => "This topic has been played in a match",
         TopicLockReason.LockedInTournaments => topicLock.TournamentTitles switch
         {
-            [string title] => $"This topic is locked in the tournament {Quoted(title)}",
+            [string title] => $"This topic's content is locked in the tournament {Quoted(title)}",
             IReadOnlyList<string> titles =>
-                $"This topic is locked in the tournaments {string.Join(", ", titles.SkipLast(1).Select(Quoted))} and {Quoted(titles[^1])}",
+                $"This topic's content is locked in the tournaments {string.Join(", ", titles.SkipLast(1).Select(Quoted))} and {Quoted(titles[^1])}",
         },
         _ => throw new ArgumentOutOfRangeException(nameof(topicLock), topicLock.Reason, "Unknown topic lock reason."),
     };
