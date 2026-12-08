@@ -27,9 +27,9 @@ public static class TournamentMatchEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        matches.MapGet("{matchId:guid}/available-topics", GetMatchAvailableTopicsAsync)
-            .WithName("GetMatchAvailableTopics")
-            .Produces<List<AvailableTopicResponse>>()
+        matches.MapGet("{matchId:guid}/topics", GetMatchTopicsAsync)
+            .WithName("GetMatchTopics")
+            .Produces<List<MatchTopicResponse>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -80,14 +80,14 @@ public static class TournamentMatchEndpoints
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Failure.ToProblem();
     }
 
-    private static async Task<IResult> GetMatchAvailableTopicsAsync(
+    private static async Task<IResult> GetMatchTopicsAsync(
         Guid tournamentId,
         Guid matchId,
-        [FromServices] IQueryHandler<GetAvailableTopicsQuery, List<AvailableTopicResponse>> getAvailableTopics,
+        [FromServices] IQueryHandler<GetMatchTopicsQuery, List<MatchTopicResponse>> getMatchTopics,
         CancellationToken cancellationToken)
     {
-        Result<List<AvailableTopicResponse>> result = await getAvailableTopics.HandleAsync(
-            new GetAvailableTopicsQuery(tournamentId, matchId), cancellationToken);
+        Result<List<MatchTopicResponse>> result = await getMatchTopics.HandleAsync(
+            new GetMatchTopicsQuery(tournamentId, matchId), cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Failure.ToProblem();
     }
 

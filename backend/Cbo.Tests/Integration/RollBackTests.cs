@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
@@ -189,6 +188,5 @@ public class RollBackTests(ApiFactory api)
     }
 
     private static async Task<List<Guid>> AvailableTopicsAsync(TestTournament tournament, Guid matchId) =>
-        [.. (await tournament.Creator.GetFromJsonAsync<List<AvailableTopicResponse>>(
-            $"/api/Tournaments/{tournament.Id}/matches/{matchId}/available-topics", TestTournament.JsonOptions))!.Select(t => t.TopicId)];
+        [.. (await tournament.MatchTopicsAsync(matchId)).Where(t => t.IsAvailable).Select(t => t.TopicId)];
 }

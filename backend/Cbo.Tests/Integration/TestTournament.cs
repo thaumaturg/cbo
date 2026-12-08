@@ -215,6 +215,10 @@ internal sealed class TestTournament
     public async Task<MatchResponse> MatchAsync(BracketPosition position) =>
         (await MatchesAsync()).Single(m => m.BracketPosition == position);
 
+    /// <summary>Every topic of the tournament as the match's rounds are offered them.</summary>
+    public async Task<List<MatchTopicResponse>> MatchTopicsAsync(Guid matchId) =>
+        (await Creator.GetFromJsonAsync<List<MatchTopicResponse>>($"/api/Tournaments/{Id}/matches/{matchId}/topics", JsonOptions))!;
+
     /// <summary>Plays every round of the match: each player scores their score in the first round and nothing after.</summary>
     public async Task PlayAsync(MatchResponse match, IReadOnlyDictionary<string, int> scores)
     {

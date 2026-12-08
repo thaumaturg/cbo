@@ -146,9 +146,9 @@ const loadAvailableTopics = async () => {
     return;
   }
 
-  const topicsResult = await tournamentMatchesService.getAvailableTopics(tournamentId.value, matchId.value);
+  const topicsResult = await tournamentMatchesService.getMatchTopics(tournamentId.value, matchId.value);
   if (topicsResult.success) {
-    availableTopics.value = topicsResult.data;
+    availableTopics.value = topicsResult.data.filter((topic) => topic.isAvailable);
   }
 };
 
