@@ -35,4 +35,7 @@ internal static class ParticipantFailures
 
     public static Failure AlreadyAParticipant(string username) =>
         Failure.Conflict($"'{username}' is already a participant in this tournament.");
+
+    public static Failure TopicLocksOutsideStages() =>
+        Failure.Conflict("Topics can only be locked or unlocked during the Qualifications or the Playoff.");
 }

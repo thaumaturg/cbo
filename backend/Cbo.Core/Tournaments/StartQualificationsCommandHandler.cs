@@ -67,6 +67,11 @@ public sealed class StartQualificationsCommandHandler(
         List<Match> matches = _matchGenerationService.GenerateQualificationMatches(tournament, players);
         DbContext.Matches.AddRange(matches);
 
+        // Everyone starts Locked. Run now, but undone with the rest if the save fails
+        await DbContext.TournamentParticipants
+            .Where(tp => tp.TournamentId == command.TournamentId)
+            .ExecuteUpdateAsync(s => s.SetProperty(tp => tp.TopicsUnlocked, false), cancellationToken);
+
         tournament.CurrentStage = TournamentStage.Qualifications;
         tournament.StartedAt = DateTime.UtcNow;
 

@@ -13,6 +13,8 @@ public record ParticipantResponse
     public decimal? PointsSum { get; set; }
     public required int TopicsCount { get; set; }
     public required int PlayedTopicsCount { get; set; }
+    /// <summary>Whether the participant is Locked, see the glossary. Never true outside Qualifications and Playoff.</summary>
+    public required bool AreTopicsLocked { get; set; }
     public required Guid TournamentId { get; set; }
     public required Guid ApplicationUserId { get; set; }
 }

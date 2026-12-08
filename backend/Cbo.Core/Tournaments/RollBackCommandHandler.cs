@@ -55,7 +55,7 @@ public sealed class RollBackCommandHandler(
             player.QualificationPlace = null;
     }
 
-    /// <summary>Deletes the qualification matches, and the totals and start time they gave.</summary>
+    /// <summary>Deletes the qualification matches, and the totals and start time they gave. Locks every participant again.</summary>
     private async Task WipeQualificationsAsync(Tournament tournament, CancellationToken cancellationToken)
     {
         await DeleteMatchesAsync(m => m.TournamentId == tournament.Id, cancellationToken);
@@ -66,6 +66,10 @@ public sealed class RollBackCommandHandler(
             player.ScoreSum = null;
             player.PositiveScoreSum = null;
         }
+
+        await DbContext.TournamentParticipants
+            .Where(tp => tp.TournamentId == tournament.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(tp => tp.TopicsUnlocked, false), cancellationToken);
 
         tournament.StartedAt = null;
     }

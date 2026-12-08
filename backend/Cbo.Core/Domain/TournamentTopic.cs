@@ -4,7 +4,6 @@ public class TournamentTopic : IAuditable
 {
     public Guid Id { get; set; }
     public required int PriorityIndex { get; set; }
-    public bool IsApproved { get; set; }
     public required Guid TournamentId { get; set; }
     public required Guid TopicId { get; set; }
     public required Guid TournamentParticipantId { get; set; }
