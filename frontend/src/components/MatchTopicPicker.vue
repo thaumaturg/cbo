@@ -1,7 +1,8 @@
 <script setup>
+import MatchTopicFilterMenu from "@/components/MatchTopicFilterMenu.vue";
 import MatchTopicRow from "@/components/MatchTopicRow.vue";
 import MatchTopicSortMenu from "@/components/MatchTopicSortMenu.vue";
-import { matchesTopicSearch, sortTopics } from "@/utils/match-topics.js";
+import { matchesTopicFilters, matchesTopicSearch, sortTopics } from "@/utils/match-topics.js";
 import AutoComplete from "primevue/autocomplete";
 import { computed, ref } from "vue";
 
@@ -45,18 +46,24 @@ const canClear = computed(() => props.showClear && !!chosenTopic.value);
 
 const isUnavailable = (topic) => !topic.isAvailable || props.takenTopicIds.includes(topic.topicId);
 
+const shownTopics = computed(() =>
+  props.topics.filter((topic) => props.settings.showUnavailable || !isUnavailable(topic)),
+);
+
 const listedTopics = computed(() =>
   sortTopics(
-    props.topics.filter((topic) => props.settings.showUnavailable || !isUnavailable(topic)),
+    shownTopics.value.filter((topic) => matchesTopicFilters(topic, props.settings)),
     props.settings,
   ),
 );
 
 const updateSettings = (changes) => emit("update:settings", { ...props.settings, ...changes });
 
-const emptyMessage = computed(() =>
-  listedTopics.value.length === 0 ? "No available topics" : "No topics match the search",
-);
+const emptyMessage = computed(() => {
+  if (shownTopics.value.length === 0) return "No available topics";
+  if (listedTopics.value.length === 0) return "No topics match the filters";
+  return "No topics match the search";
+});
 
 const search = (event) => {
   searchResults.value = listedTopics.value.filter((topic) => matchesTopicSearch(topic, event.query));
@@ -127,6 +134,15 @@ const pickTopic = (event) => {
       :sortDirection="settings.sortDirection"
       @update:sortKey="(sortKey) => updateSettings({ sortKey })"
       @update:sortDirection="(sortDirection) => updateSettings({ sortDirection })"
+    />
+    <MatchTopicFilterMenu
+      :topics="topics"
+      :hiddenPriorities="settings.hiddenPriorities"
+      :hiddenOwners="settings.hiddenOwners"
+      :showUnavailable="settings.showUnavailable"
+      @update:hiddenPriorities="(hiddenPriorities) => updateSettings({ hiddenPriorities })"
+      @update:hiddenOwners="(hiddenOwners) => updateSettings({ hiddenOwners })"
+      @update:showUnavailable="(showUnavailable) => updateSettings({ showUnavailable })"
     />
   </div>
 </template>
