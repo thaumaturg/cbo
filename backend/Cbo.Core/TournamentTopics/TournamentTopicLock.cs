@@ -17,6 +17,13 @@ public static class TournamentTopicLock
         AppliesIn(stage) && !topicsUnlocked;
 
     /// <summary>
+    /// Whether the Creator has let the participant Unlock topics at a stage where that applies. Not the opposite of
+    /// <see cref="IsLocked"/>: before the start and once ended, a participant is neither.
+    /// </summary>
+    public static bool IsUnlocked(TournamentStage stage, bool topicsUnlocked) =>
+        AppliesIn(stage) && topicsUnlocked;
+
+    /// <summary>
     /// <see cref="IsLocked"/> in a form that translates to SQL, reading the stage from the participant's tournament.
     /// Inside another expression, keep it in a local and apply it to a query of participants, such as
     /// <c>tt.Topic.TournamentTopics.AsQueryable().Select(x => x.TournamentParticipant!).Any(...)</c>.

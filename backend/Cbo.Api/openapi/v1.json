@@ -3920,7 +3920,8 @@
           "topicTitle",
           "ownerUsername",
           "coAuthorUsernames",
-          "isAvailable"
+          "isAvailable",
+          "isOwnerUnlocked"
         ],
         "type": "object",
         "properties": {
@@ -3949,6 +3950,9 @@
             }
           },
           "isAvailable": {
+            "type": "boolean"
+          },
+          "isOwnerUnlocked": {
             "type": "boolean"
           }
         }

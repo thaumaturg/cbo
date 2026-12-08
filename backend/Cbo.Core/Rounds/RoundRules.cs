@@ -1,6 +1,7 @@
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
+using Cbo.Core.TournamentTopics;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,9 +49,10 @@ internal static class RoundRules
 
     /// <summary>
     /// Checks the parts of the round that need the database: the topic, which no other round of the tournament may
-    /// play and whose owner and authors may not play in the match, and the questions and participants the answers are
-    /// about. <paramref name="roundId"/> is the round being changed, whose own topic doesn't count as played, though
-    /// its match's players still can't have written it; null for a new round. All of it is
+    /// play, whose owner and authors may not play in the match, and whose participant must be Locked when the round
+    /// takes it up, and the questions and participants the answers are about. <paramref name="changedRound"/> is the
+    /// round being changed, whose own topic doesn't count as played, though its match's players still can't have
+    /// written it, and which keeps that topic even once its participant is unlocked; null for a new round. All of it is
     /// <see cref="FailureKind.Invalid"/>. The request validators have already checked what the body shows on its own. On success returns the round topic's questions by id, tracked, for
     /// <see cref="ToRoundAnswers"/>.
     /// </summary>
@@ -59,7 +61,7 @@ internal static class RoundRules
         Match match,
         Guid topicId,
         IReadOnlyList<GivenAnswer> answers,
-        Guid? roundId,
+        Round? changedRound,
         CancellationToken cancellationToken)
     {
         Topic? topic = await dbContext.Topics
@@ -68,11 +70,25 @@ internal static class RoundRules
         if (topic is null)
             return RoundFailures.InvalidField("topicId", "Topic not found.");
 
-        bool isTournamentTopic = await dbContext.TournamentTopics
-            .AnyAsync(tt => tt.TournamentId == match.TournamentId && tt.TopicId == topicId, cancellationToken);
-        if (!isTournamentTopic)
+        var bringer = await dbContext.TournamentTopics
+            .Where(tt => tt.TournamentId == match.TournamentId && tt.TopicId == topicId)
+            .Select(tt => new
+            {
+                tt.TournamentParticipant!.ApplicationUser!.UserName,
+                tt.TournamentParticipant.TopicsUnlocked,
+                tt.TournamentParticipant.Tournament!.CurrentStage,
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (bringer is null)
             return RoundFailures.InvalidField("topicId", "This topic is not part of this tournament.");
 
+        // Rounds are saved only in Qualifications and the Playoff, where this is the same as not being Locked.
+        // Elsewhere the match's own lock rejects the round.
+        bool isNewTopic = changedRound is null || changedRound.TopicId != topicId;
+        if (isNewTopic && TournamentTopicLock.IsUnlocked(bringer.CurrentStage, bringer.TopicsUnlocked))
+            return RoundFailures.InvalidField("topicId", $"{bringer.UserName}'s topics are unlocked, so they can't be played until they're locked again.");
+
+        Guid? roundId = changedRound?.Id;
         bool isPlayedElsewhere = await dbContext.Rounds
             .AnyAsync(r => r.TopicId == topicId && r.Match!.TournamentId == match.TournamentId && r.Id != roundId, cancellationToken);
         if (isPlayedElsewhere)

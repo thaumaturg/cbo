@@ -2,6 +2,7 @@ using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Tournaments;
+using Cbo.Core.TournamentTopics;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,9 @@ public sealed class GetMatchTopicsQueryHandler(
             .Where(mp => mp.MatchId == query.MatchId)
             .Select(mp => mp.TournamentParticipant!.ApplicationUserId);
 
+        // As RoundRules, with TournamentTopicLock.IsUnlocked and the stage already loaded
+        bool locksApply = TournamentTopicLock.AppliesIn(access.Value.CurrentStage);
+
         return await _dbContext.TournamentTopics
             .Where(tt => tt.TournamentId == query.TournamentId)
             .OrderBy(tt => tt.PriorityIndex)
@@ -50,7 +54,10 @@ public sealed class GetMatchTopicsQueryHandler(
                 IsAvailable =
                     !_dbContext.Rounds.Any(r =>
                         r.TopicId == tt.TopicId && r.Match!.TournamentId == query.TournamentId && r.MatchId != query.MatchId)
-                    && !tt.Topic.TopicAuthors.Any(ta => (ta.IsOwner || ta.IsAuthor) && matchPlayerUserIds.Contains(ta.ApplicationUserId)),
+                    && !tt.Topic.TopicAuthors.Any(ta => (ta.IsOwner || ta.IsAuthor) && matchPlayerUserIds.Contains(ta.ApplicationUserId))
+                    && (!(locksApply && tt.TournamentParticipant!.TopicsUnlocked)
+                        || _dbContext.Rounds.Any(r => r.TopicId == tt.TopicId && r.MatchId == query.MatchId)),
+                IsOwnerUnlocked = locksApply && tt.TournamentParticipant!.TopicsUnlocked,
             })
             .ToListAsync(cancellationToken);
     }
