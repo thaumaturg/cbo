@@ -23,7 +23,8 @@ public sealed class SetMyTournamentTopicsCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(SetMyTournamentTopicsCommand command, CancellationToken cancellationToken)
     {
-        Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
+        // Takes the tournament's row lock, as the round commands do, so a round can't pick a topic while it's being moved or removed (ADR-0012)
+        Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.Read, BringTopicsForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;
@@ -31,10 +32,12 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         Tournament tournament = access.Value;
         TournamentParticipant participant = await GetCurrentParticipantAsync(command.TournamentId, cancellationToken);
         int topicsMax = tournament.TopicsMaxFor(participant.Role);
+        List<SavedTopic> saved = await GetSavedTopicsAsync(participant, cancellationToken);
 
         // A role change or a lower maximum in the settings can leave a participant over their limit. They can still
         // remove and reorder what they have, so they can work their way down, but not take any more positions.
-        int positionsAllowed = Math.Max(topicsMax, await GetPositionsUsedAsync(participant, cancellationToken));
+        int positionsUsed = PositionsUsed(saved);
+        int positionsAllowed = Math.Max(topicsMax, positionsUsed);
 
         // The count is wrong for the list as a whole, not for one item, so it has no field error
         // The minimum is informational (ADR-0007), so a shorter list is fine
@@ -46,8 +49,24 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         if (fieldErrors.Count > 0)
             return Failure.Invalid(TournamentTopicFailures.InvalidMessage, fieldErrors);
 
-        if (tournament.CurrentStage != TournamentStage.Preparations)
-            return Failure.Conflict("Topics can only be changed during the Preparations stage.");
+        if (tournament.CurrentStage == TournamentStage.Ended)
+            return Failure.Conflict("Topics can't be changed once the tournament has ended.");
+
+        HashSet<BroughtTopic> requested = [.. command.Topics];
+
+        // Checked before whether the participant is Locked, as unlocking wouldn't help
+        if (saved.FirstOrDefault(s => s.IsPlayedInTournament && !requested.Contains(s.AsBrought)) is SavedTopic moved)
+        {
+            return Failure.Conflict(
+                $"\"{moved.Title}\" has been played in this tournament, so it has to stay at priority position {moved.PriorityIndex + 1}.");
+        }
+
+        if (TournamentTopicLock.IsLocked(tournament.CurrentStage, participant.TopicsUnlocked) &&
+            !OnlyAddsAfterTheLastTopic(saved, requested))
+        {
+            return Failure.Conflict(
+                "Your topics are locked, so you can only add topics after your last one. Ask the tournament's creator to unlock them to change anything else.");
+        }
 
         await DbContext.TournamentTopics
             .Where(tt => tt.TournamentId == command.TournamentId && tt.TournamentParticipantId == participant.Id)
@@ -117,16 +136,33 @@ public sealed class SetMyTournamentTopicsCommandHandler(
     }
 
     /// <summary>
-    /// The priority positions the participant's saved tournament topics take, up to the last one: 0 when they bring none.
+    /// While Locked, a save must keep every saved tournament topic at its priority, and may only add topics at the
+    /// positions straight after the last one, with no empty slot between them.
     /// </summary>
-    private async Task<int> GetPositionsUsedAsync(TournamentParticipant participant, CancellationToken cancellationToken)
+    private static bool OnlyAddsAfterTheLastTopic(List<SavedTopic> saved, HashSet<BroughtTopic> requested)
     {
-        int? lastPriorityIndex = await DbContext.TournamentTopics
-            .Where(tt => tt.TournamentParticipantId == participant.Id)
-            .MaxAsync(tt => (int?)tt.PriorityIndex, cancellationToken);
+        if (!saved.All(s => requested.Contains(s.AsBrought)))
+            return false;
 
-        return lastPriorityIndex + 1 ?? 0;
+        HashSet<Guid> savedTopicIds = [.. saved.Select(s => s.TopicId)];
+        List<int> addedPriorityIndexes = [.. requested.Where(t => !savedTopicIds.Contains(t.TopicId)).Select(t => t.PriorityIndex).Order()];
+
+        return addedPriorityIndexes.SequenceEqual(Enumerable.Range(PositionsUsed(saved), addedPriorityIndexes.Count));
     }
+
+    /// <summary>The priority positions the saved tournament topics take, up to the last one: 0 when there are none.</summary>
+    private static int PositionsUsed(List<SavedTopic> saved) =>
+        saved.Count == 0 ? 0 : saved.Max(s => s.PriorityIndex) + 1;
+
+    private Task<List<SavedTopic>> GetSavedTopicsAsync(TournamentParticipant participant, CancellationToken cancellationToken) =>
+        DbContext.TournamentTopics
+            .Where(tt => tt.TournamentParticipantId == participant.Id)
+            .Select(tt => new SavedTopic(
+                tt.TopicId,
+                tt.PriorityIndex,
+                tt.Topic!.Title,
+                tt.Topic.Rounds.Any(r => r.Match!.TournamentId == tt.TournamentId)))
+            .ToListAsync(cancellationToken);
 
     /// <summary>
     /// Every user who passed a tournament permission check is a participant of it, so a missing participant is a bug.
@@ -139,5 +175,11 @@ public sealed class SetMyTournamentTopicsCommandHandler(
             .AsNoTracking()
             .FirstOrDefaultAsync(tp => tp.ApplicationUserId == currentUserId && tp.TournamentId == tournamentId, cancellationToken)
             ?? throw new InvalidOperationException($"User {currentUserId} passed a permission check on tournament {tournamentId} but isn't a participant of it.");
+    }
+
+    /// <summary>A tournament topic the participant brings, as saved before this request.</summary>
+    private sealed record SavedTopic(Guid TopicId, int PriorityIndex, string Title, bool IsPlayedInTournament)
+    {
+        public BroughtTopic AsBrought => new(TopicId, PriorityIndex);
     }
 }
