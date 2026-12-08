@@ -1,7 +1,7 @@
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Matches;
-using Cbo.Core.TournamentTopics;
+using Cbo.Core.Participants;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -85,7 +85,7 @@ internal static class RoundRules
         // Not !IsLocked: this runs before the match's lock check, and an Ended tournament keeps its unlocks, so a round
         // saved there must still fail as locked rather than for an unlocked participant
         bool isNewTopic = changedRound is null || changedRound.TopicId != topicId;
-        if (isNewTopic && TournamentTopicLock.IsUnlocked(bringer.CurrentStage, bringer.TopicsUnlocked))
+        if (isNewTopic && ParticipantTopicsLock.IsUnlocked(bringer.CurrentStage, bringer.TopicsUnlocked))
             return RoundFailures.InvalidField("topicId", $"{bringer.UserName}'s topics are unlocked, so they can't be played until they're locked again.");
 
         Guid? roundId = changedRound?.Id;

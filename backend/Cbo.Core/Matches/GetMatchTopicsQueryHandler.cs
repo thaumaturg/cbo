@@ -1,8 +1,8 @@
 using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
+using Cbo.Core.Participants;
 using Cbo.Core.Tournaments;
-using Cbo.Core.TournamentTopics;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,8 +33,8 @@ public sealed class GetMatchTopicsQueryHandler(
             .Where(mp => mp.MatchId == query.MatchId)
             .Select(mp => mp.TournamentParticipant!.ApplicationUserId);
 
-        // As RoundRules, with TournamentTopicLock.IsUnlocked and the stage already loaded
-        bool locksApply = TournamentTopicLock.AppliesIn(access.Value.CurrentStage);
+        // As RoundRules, with ParticipantTopicsLock.IsUnlocked and the stage already loaded
+        bool locksApply = ParticipantTopicsLock.AppliesIn(access.Value.CurrentStage);
 
         return await _dbContext.TournamentTopics
             .Where(tt => tt.TournamentId == query.TournamentId)

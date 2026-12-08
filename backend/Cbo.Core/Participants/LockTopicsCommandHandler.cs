@@ -43,7 +43,7 @@ public sealed class LockTopicsCommandHandler(
         if (!isThemselves && !await _tournamentAccessService.HasAccessAsync(tournament, TournamentOperations.ManageParticipants))
             return Failure.Forbidden(ForbiddenMessage);
 
-        if (!TournamentTopicLock.AppliesIn(tournament.CurrentStage))
+        if (!ParticipantTopicsLock.AppliesIn(tournament.CurrentStage))
             return ParticipantFailures.TopicLocksOutsideStages();
 
         participant.TopicsUnlocked = false;

@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
-using Cbo.Core.TournamentTopics;
+using Cbo.Core.Participants;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cbo.Core.Topics;
@@ -43,7 +43,7 @@ internal static class TopicRules
         if (await dbContext.Rounds.AnyAsync(r => r.TopicId == topicId, cancellationToken))
             return TopicLock.Played;
 
-        Expression<Func<TournamentParticipant, bool>> isLocked = TournamentTopicLock.IsLockedParticipant();
+        Expression<Func<TournamentParticipant, bool>> isLocked = ParticipantTopicsLock.IsLockedParticipant();
         List<string> lockingTitles = await dbContext.TournamentTopics
             .Where(tt => tt.TopicId == topicId)
             .Select(tt => tt.TournamentParticipant!)

@@ -32,7 +32,7 @@ public sealed class UnlockTopicsCommandHandler(
         if (participant is null)
             return ParticipantFailures.NotFound();
 
-        if (!TournamentTopicLock.AppliesIn(access.Value.CurrentStage))
+        if (!ParticipantTopicsLock.AppliesIn(access.Value.CurrentStage))
             return ParticipantFailures.TopicLocksOutsideStages();
 
         participant.TopicsUnlocked = true;

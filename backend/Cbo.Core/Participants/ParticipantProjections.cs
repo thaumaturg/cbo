@@ -20,7 +20,7 @@ public static class ParticipantProjections
             PointsSum = tp.PointsSum,
             TopicsCount = tp.TournamentTopics.Count,
             PlayedTopicsCount = tp.TournamentTopics.Count(tt => tt.Topic!.Rounds.Any(r => r.Match!.TournamentId == tp.TournamentId)),
-            AreTopicsLocked = TournamentTopicLock.IsLocked(tp.Tournament!.CurrentStage, tp.TopicsUnlocked),
+            AreTopicsLocked = ParticipantTopicsLock.IsLocked(tp.Tournament!.CurrentStage, tp.TopicsUnlocked),
             TournamentId = tp.TournamentId,
             ApplicationUserId = tp.ApplicationUserId,
         };
