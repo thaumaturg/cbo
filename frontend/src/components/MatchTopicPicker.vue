@@ -1,6 +1,7 @@
 <script setup>
 import MatchTopicRow from "@/components/MatchTopicRow.vue";
-import { matchesTopicSearch } from "@/utils/match-topics.js";
+import MatchTopicSortMenu from "@/components/MatchTopicSortMenu.vue";
+import { matchesTopicSearch, sortTopics } from "@/utils/match-topics.js";
 import AutoComplete from "primevue/autocomplete";
 import { computed, ref } from "vue";
 
@@ -45,10 +46,13 @@ const canClear = computed(() => props.showClear && !!chosenTopic.value);
 const isUnavailable = (topic) => !topic.isAvailable || props.takenTopicIds.includes(topic.topicId);
 
 const listedTopics = computed(() =>
-  props.topics
-    .filter((topic) => props.settings.showUnavailable || !isUnavailable(topic))
-    .sort((a, b) => a.priorityIndex - b.priorityIndex),
+  sortTopics(
+    props.topics.filter((topic) => props.settings.showUnavailable || !isUnavailable(topic)),
+    props.settings,
+  ),
 );
+
+const updateSettings = (changes) => emit("update:settings", { ...props.settings, ...changes });
 
 const emptyMessage = computed(() =>
   listedTopics.value.length === 0 ? "No available topics" : "No topics match the search",
@@ -70,47 +74,59 @@ const pickTopic = (event) => {
 </script>
 
 <template>
-  <div class="relative">
-    <AutoComplete
-      v-model="boxValue"
-      :suggestions="searchResults"
-      optionLabel="topicTitle"
-      :optionDisabled="isUnavailable"
-      :placeholder="chosenTopic ? '' : 'Search topics…'"
-      :ariaLabel="chosenTopic ? `Search topics, chosen: #${chosenTopic.priorityIndex + 1} ${chosenTopic.topicTitle}` : 'Search topics'"
-      fluid
-      dropdown
-      :inputStyle="canClear ? { paddingInlineEnd: '2.25rem' } : undefined"
-      @complete="search"
-      @option-select="pickTopic"
-      @hide="clearSearch"
-    >
-      <template #option="{ option }">
-        <MatchTopicRow :topic="option" />
-      </template>
-      <template #empty>
-        <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
-      </template>
-    </AutoComplete>
-    <!-- Over the empty input, so clicking it still focuses the input to search. The offsets clear the 2.5rem
-         dropdown button and, left of it, the clear button, which the input's padding keeps typed text from -->
-    <div
-      v-if="chosenTopic && !isSearching"
-      :class="[
-        'pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 overflow-hidden',
-        canClear ? 'right-18' : 'right-10',
-      ]"
-    >
-      <MatchTopicRow :topic="chosenTopic" />
+  <div class="flex items-center gap-2">
+    <div class="relative flex-1 min-w-0">
+      <AutoComplete
+        v-model="boxValue"
+        :suggestions="searchResults"
+        optionLabel="topicTitle"
+        :optionDisabled="isUnavailable"
+        :placeholder="chosenTopic ? '' : 'Search topics…'"
+        :ariaLabel="
+          chosenTopic
+            ? `Search topics, chosen: #${chosenTopic.priorityIndex + 1} ${chosenTopic.topicTitle}`
+            : 'Search topics'
+        "
+        fluid
+        dropdown
+        :inputStyle="canClear ? { paddingInlineEnd: '2.25rem' } : undefined"
+        @complete="search"
+        @option-select="pickTopic"
+        @hide="clearSearch"
+      >
+        <template #option="{ option }">
+          <MatchTopicRow :topic="option" />
+        </template>
+        <template #empty>
+          <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
+        </template>
+      </AutoComplete>
+      <!-- Over the empty input, so clicking it still focuses the input to search. The offsets clear the 2.5rem
+           dropdown button and, left of it, the clear button, which the input's padding keeps typed text from -->
+      <div
+        v-if="chosenTopic && !isSearching"
+        :class="[
+          'pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 overflow-hidden',
+          canClear ? 'right-18' : 'right-10',
+        ]"
+      >
+        <MatchTopicRow :topic="chosenTopic" />
+      </div>
+      <button
+        v-if="canClear"
+        type="button"
+        class="absolute top-1/2 -translate-y-1/2 right-12 flex text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+        aria-label="Clear the topic"
+        @click="emit('update:modelValue', null)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     </div>
-    <button
-      v-if="canClear"
-      type="button"
-      class="absolute top-1/2 -translate-y-1/2 right-12 flex text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
-      aria-label="Clear the topic"
-      @click="emit('update:modelValue', null)"
-    >
-      <i class="pi pi-times" aria-hidden="true"></i>
-    </button>
+    <MatchTopicSortMenu
+      :sortKey="settings.sortKey"
+      :sortDirection="settings.sortDirection"
+      @update:sortKey="(sortKey) => updateSettings({ sortKey })"
+      @update:sortDirection="(sortDirection) => updateSettings({ sortDirection })"
+    />
   </div>
 </template>

@@ -13,6 +13,34 @@ export const defaultTopicPickerSettings = () => ({
 });
 
 /**
+ * Whether a round's topic picker sorts as it starts: A–Z by priority.
+ * @param {{ sortKey: string, sortDirection: string }} settings - The round's topic picker settings
+ * @returns {boolean}
+ */
+export const isDefaultTopicSort = ({ sortKey, sortDirection }) => {
+  const defaults = defaultTopicPickerSettings();
+  return sortKey === defaults.sortKey && sortDirection === defaults.sortDirection;
+};
+
+/**
+ * Sort match topics as a round's topic picker lists them. The direction orders owners' usernames, ignoring case;
+ * priority always runs low to high. `priority` sorts by priority, then owner; `owner` by owner, then priority.
+ * Owner and priority together identify one topic, so no further tie-break is needed.
+ * @param {Array<Object>} topics - Match topics from the API
+ * @param {{ sortKey: string, sortDirection: string }} settings - The round's topic picker settings
+ * @returns {Array<Object>} A sorted copy
+ */
+export const sortTopics = (topics, { sortKey, sortDirection }) => {
+  const direction = sortDirection === "desc" ? -1 : 1;
+  const byOwner = (a, b) =>
+    direction * a.ownerUsername.localeCompare(b.ownerUsername, undefined, { sensitivity: "base" });
+  const byPriority = (a, b) => a.priorityIndex - b.priorityIndex;
+  const [first, second] = sortKey === "owner" ? [byOwner, byPriority] : [byPriority, byOwner];
+
+  return [...topics].sort((a, b) => first(a, b) || second(a, b));
+};
+
+/**
  * Whether a match topic matches a search, ignoring case. Text matches anywhere in the title, the owner's or a
  * co-author's username. A whole number also matches that priority, and `#N` matches priority N only.
  * @param {Object} topic - A match topic from the API
