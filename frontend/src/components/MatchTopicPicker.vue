@@ -4,7 +4,7 @@ import MatchTopicRow from "@/components/MatchTopicRow.vue";
 import MatchTopicSortMenu from "@/components/MatchTopicSortMenu.vue";
 import { matchesTopicFilters, matchesTopicSearch, sortTopics } from "@/utils/match-topics.js";
 import AutoComplete from "primevue/autocomplete";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 const props = defineProps({
   // The chosen topic's id, or null
@@ -74,8 +74,10 @@ const clearSearch = () => {
   boxValue.value = "";
 };
 
+// AutoComplete keeps the picked topic as its own value until ours changes, so clearing in the same tick as the pick,
+// when the search was already empty, leaves its title typed in the field under the chosen topic's row
 const pickTopic = (event) => {
-  clearSearch();
+  nextTick(clearSearch);
   if (event.value.topicId !== props.modelValue) emit("update:modelValue", event.value.topicId);
 };
 </script>
