@@ -87,7 +87,7 @@ const players = computed(() => {
   return participants.value
     .filter((p) => p.role === "Player")
     .sort((a, b) => {
-      if (a.seed !== b.seed) return (a.seed ?? Infinity) - (b.seed ?? Infinity);
+      if (a.seed !== b.seed) return a.seed - b.seed;
       return a.username.localeCompare(b.username);
     });
 });
