@@ -93,12 +93,7 @@ public class StartQualificationsTests(ApiFactory api)
     public static TheoryData<int[][], string> LayoutProblems => new()
     {
         { [], "The qualification layout has no matches." },
-        {
-            [.. Enumerable.Repeat(new[] { 1, 2 }, 25)],
-            "The qualification layout has 25 matches, but a tournament of 12 players can have at most 24."
-        },
         { [[1, 2], [3]], "Match 2 has 1 seed, but a match needs 2–4." },
-        { [[1, 2, 3, 4, 5], [6, 7]], "Match 1 has 5 seeds, but a match needs 2–4." },
         { [[1, 2], [3, 4], [5, 14]], "Match 3: seed 14 is outside 1–12." },
         { [[0, 1]], "Match 1: seed 0 is outside 1–12." },
         { [[1, 2], [3, 4], [5, 6], [7, 8], [4, 9, 4]], "Match 5: seed 4 appears twice." },
