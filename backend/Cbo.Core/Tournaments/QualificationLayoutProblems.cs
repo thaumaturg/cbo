@@ -8,25 +8,25 @@ namespace Cbo.Core.Tournaments;
 /// </summary>
 internal static class QualificationLayoutProblems
 {
-    /// <summary>What stops a tournament of this size from playing the layout when Qualifications start.</summary>
+    /// <summary>
+    /// What stops a tournament of this size from playing the layout when Qualifications start. <see cref="OnSave"/>
+    /// has already capped the number of matches and the seeds per match.
+    /// </summary>
     public static IEnumerable<string> Of(int[][] layout, int tournamentSize)
     {
         if (layout.Length == 0)
             yield return "The qualification layout has no matches.";
-
-        if (layout.Length > MatchesMax(tournamentSize))
-            yield return TooManyMatches(layout.Length, tournamentSize);
 
         for (int index = 0; index < layout.Length; index++)
         {
             int matchNumber = index + 1;
             int[] seeds = layout[index];
 
-            if (seeds.Length is < Limits.Matches.ParticipantsMin or > Limits.Matches.ParticipantsMax)
+            if (seeds.Length < Limits.Matches.ParticipantsMin)
             {
                 string seedCount = seeds.Length == 1 ? "1 seed" : $"{seeds.Length} seeds";
                 yield return
-                    $"Match {matchNumber} has {seedCount}, but a match needs {Limits.Matches.ParticipantsMin}–{Limits.Matches.ParticipantsMax}.";
+                    $"Match {matchNumber} has {seedCount}, but a match needs {Limits.Matches.ParticipantsMin}-{Limits.Matches.ParticipantsMax}.";
             }
 
             foreach (IGrouping<int, int> seed in seeds.GroupBy(seed => seed))
