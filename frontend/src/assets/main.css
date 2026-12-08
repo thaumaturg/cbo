@@ -26,8 +26,10 @@ body {
 }
 
 /* A disabled option ignores the mouse down to its children (`.p-disabled *`), which beats Tailwind's layered
-   `pointer-events-auto`; the co-author count of an unavailable topic takes it back so its tooltip shows */
-.p-autocomplete-option.p-disabled .match-topic-co-authors {
+   `pointer-events-auto`; the co-author count and the unlocked mark of an unavailable topic take it back so their
+   tooltips show */
+.p-autocomplete-option.p-disabled .match-topic-co-authors,
+.p-autocomplete-option.p-disabled .match-topic-unlocked {
   pointer-events: auto;
 }
 
