@@ -21,8 +21,9 @@ public interface ITournamentAccessService
 
     /// <summary>
     /// Like <see cref="LoadTournamentWithAccessAsync"/>, but also locks the tournament's row until the command's
-    /// transaction ends. Commands that change the Playoff, or the rounds it is settled from, take this lock, so they
-    /// run one at a time per tournament and each sees what the one before it saved.
+    /// transaction ends. Commands that move the tournament between stages, or change what a stage move reads or writes
+    /// (its settings, participants, topics and rounds), take this lock, so they run one at a time per tournament and
+    /// each sees what the one before it saved.
     /// </summary>
     Task<Result<Tournament>> LockTournamentWithAccessAsync(
         Guid tournamentId,

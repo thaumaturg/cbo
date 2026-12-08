@@ -15,7 +15,8 @@ public sealed class UpdateTournamentCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(UpdateTournamentCommand command, CancellationToken cancellationToken)
     {
-        Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
+        // Takes the tournament's row lock, so the settings can't change while Start Qualifications checks and uses them
+        Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.Update, UpdateForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;

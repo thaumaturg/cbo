@@ -22,7 +22,8 @@ public sealed class UpdateParticipantCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(UpdateParticipantCommand command, CancellationToken cancellationToken)
     {
-        Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
+        // Takes the tournament's row lock, so a role change can't slip in while Start Qualifications generates the matches
+        Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.ManageParticipants, ManageParticipantsForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;

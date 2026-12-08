@@ -9,6 +9,7 @@ using Cbo.Core.Domain;
 using Cbo.Core.Matches;
 using Cbo.Core.Participants;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cbo.Tests.Integration;
@@ -142,6 +143,36 @@ public class StartQualificationsTests(ApiFactory api)
         Assert.Equal(nameof(TournamentStage.Preparations), (await tournament.GetAsync()).CurrentStage);
     }
 
+    // The test holds the player's row lock, so Start Qualifications reads the players, then waits to save, while the
+    // role change arrives. Without the tournament's row lock the role change would be saved right after the start.
+    [Fact]
+    public async Task A_player_cant_be_made_a_guest_while_qualifications_start()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        ParticipantResponse player = (await tournament.PlayersAsync()).Last();
+
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+        await using (IDbContextTransaction rowLock = await dbContext.Database.BeginTransactionAsync(TestContext.Current.CancellationToken))
+        {
+            await dbContext.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM tournament_participants WHERE id = {player.Id} FOR UPDATE", TestContext.Current.CancellationToken);
+            int lockHolderPid = (await dbContext.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """)
+                .ToListAsync(TestContext.Current.CancellationToken)).Single();
+
+            Task<HttpResponseMessage> start = tournament.ChangeStageAsync(TournamentStage.Qualifications);
+            await WaitForRequestsBlockedByAsync(lockHolderPid, 1);
+            Task<HttpResponseMessage> roleChange = tournament.ChangeRoleAsync(player.Id, TournamentParticipantRole.Guest);
+            await WaitForRequestsBlockedByAsync(lockHolderPid, 2);
+            await rowLock.RollbackAsync(TestContext.Current.CancellationToken);
+
+            await TestTournament.Succeeded(await start);
+            await TestTournament.FailedWith(HttpStatusCode.Conflict, await roleChange);
+        }
+
+        Assert.Equal(12, (await tournament.PlayersAsync()).Count);
+    }
+
     /// <summary>
     /// The problems of the Creator and the Organizer, who each bring <see cref="TestTournament.StaffTopicCount"/> topics,
     /// in the order they are reported: by username.
@@ -152,6 +183,33 @@ public class StartQualificationsTests(ApiFactory api)
             .OrderBy(p => p.Username, StringComparer.Ordinal)
             .Select(p => $"Participant '{p.Username}' has {TestTournament.StaffTopicCount} topics, but their role, {p.Role}, " +
                 $"allows at most {(p.Role == TournamentParticipantRole.Creator ? creatorMax : organizerMax)}.")];
+
+    /// <summary>
+    /// Waits until this many database sessions wait for a lock this session holds, or for one held by a session that
+    /// does. Asks from a session of its own: within a transaction, Postgres keeps showing the activity it first saw.
+    /// </summary>
+    private async Task WaitForRequestsBlockedByAsync(int lockHolderPid, int count)
+    {
+        using IServiceScope scope = api.Services.CreateScope();
+        CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
+
+        for (int attempt = 0; attempt < 500; attempt++)
+        {
+            List<int> blocked = await dbContext.Database.SqlQuery<int>($"""
+                WITH waiting AS (
+                    SELECT pid, pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE wait_event_type = 'Lock')
+                SELECT count(*)::int AS "Value" FROM waiting w
+                WHERE {lockHolderPid} = ANY(w.blockers)
+                    OR EXISTS (SELECT 1 FROM waiting d WHERE {lockHolderPid} = ANY(d.blockers) AND d.pid = ANY(w.blockers))
+                """).ToListAsync(TestContext.Current.CancellationToken);
+            if (blocked.Single() >= count)
+                return;
+
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Fail($"{count} requests never waited for the test's lock.");
+    }
 
     private async Task ChangeInDatabaseAsync(TestTournament tournament, Action<Tournament> change)
     {

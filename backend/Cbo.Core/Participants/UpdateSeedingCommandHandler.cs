@@ -17,7 +17,8 @@ public sealed class UpdateSeedingCommandHandler(
 
     protected override async Task<Result> ExecuteAsync(UpdateSeedingCommand command, CancellationToken cancellationToken)
     {
-        Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
+        // Takes the tournament's row lock, so the seeding can't change while Start Qualifications generates the matches from it
+        Result<Tournament> access = await _tournamentAccessService.LockTournamentWithAccessAsync(
             command.TournamentId, TournamentOperations.ManageParticipants, ManageParticipantsForbiddenMessage, cancellationToken);
         if (access.IsFailure)
             return access.Failure;
