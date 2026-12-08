@@ -15,6 +15,7 @@ using Cbo.Core.Matches;
 using Cbo.Core.Participants;
 using Cbo.Core.Rounds;
 using Cbo.Core.Tournaments;
+using Cbo.Core.TournamentTopics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cbo.Tests.Integration;
@@ -395,6 +396,18 @@ internal sealed class TestTournament
         });
         await dbContext.SaveChangesAsync();
     }
+
+    /// <summary>The tournament topics the client's participant brings, in priority order, as the API gives them.</summary>
+    public async Task<List<TournamentTopicResponse>> MyTopicsAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<List<TournamentTopicResponse>>($"/api/Tournaments/{Id}/topics", JsonOptions))!;
+
+    /// <summary>Saves the client's participant's tournament topics through the API, these topics at these positions.</summary>
+    public Task<HttpResponseMessage> SetMyTopicsAsync(HttpClient client, IEnumerable<TournamentTopicRequest> topics) =>
+        client.PutAsJsonAsync($"/api/Tournaments/{Id}/topics", topics.ToList(), JsonOptions);
+
+    /// <summary>Saves the client's participant's tournament topics through the API, these topics in this order with no gaps.</summary>
+    public Task<HttpResponseMessage> SetMyTopicsAsync(HttpClient client, IEnumerable<Guid> topicIds) =>
+        SetMyTopicsAsync(client, topicIds.Select((topicId, index) => new TournamentTopicRequest { TopicId = topicId, PriorityIndex = index }));
 
     public Task<HttpResponseMessage> DeleteRoundAsync(Guid matchId, int roundNumber) =>
         Creator.DeleteAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}");

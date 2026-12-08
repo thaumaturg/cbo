@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
@@ -35,7 +34,7 @@ public class TopicsMaxTests(ApiFactory api)
         (TestTournament tournament, HttpClient client, string username) = await TournamentWithParticipantAsync(role);
         List<Guid> topicIds = await TestTournament.CreateOwnedTopicsAsync(api, username, topicsMax);
 
-        await TestTournament.Succeeded(await BringAsync(client, tournament, topicIds));
+        await TestTournament.Succeeded(await tournament.SetMyTopicsAsync(client, topicIds));
     }
 
     [Theory]
@@ -45,7 +44,7 @@ public class TopicsMaxTests(ApiFactory api)
         (TestTournament tournament, HttpClient client, string username) = await TournamentWithParticipantAsync(role);
         List<Guid> topicIds = await TestTournament.CreateOwnedTopicsAsync(api, username, topicsMax + 1);
 
-        HttpResponseMessage response = await BringAsync(client, tournament, topicIds);
+        HttpResponseMessage response = await tournament.SetMyTopicsAsync(client, topicIds);
 
         Assert.Equal(
             $"Your role, {role}, lets you bring at most {topicsMax} topics.",
@@ -59,8 +58,8 @@ public class TopicsMaxTests(ApiFactory api)
         (TestTournament tournament, HttpClient client, string username) = await TournamentWithParticipantAsync(role);
         Guid topicId = (await TestTournament.CreateOwnedTopicsAsync(api, username, 1))[0];
 
-        await TestTournament.Succeeded(await BringAsync(client, tournament, [new TournamentTopicRequest { TopicId = topicId, PriorityIndex = topicsMax - 1 }]));
-        HttpResponseMessage response = await BringAsync(client, tournament, [new TournamentTopicRequest { TopicId = topicId, PriorityIndex = topicsMax }]);
+        await TestTournament.Succeeded(await tournament.SetMyTopicsAsync(client, [new TournamentTopicRequest { TopicId = topicId, PriorityIndex = topicsMax - 1 }]));
+        HttpResponseMessage response = await tournament.SetMyTopicsAsync(client, [new TournamentTopicRequest { TopicId = topicId, PriorityIndex = topicsMax }]);
 
         Assert.Equal(
             new Dictionary<string, string[]> { ["[0].priorityIndex"] = [$"The priority position must be between 1 and {topicsMax}."] },
@@ -71,18 +70,18 @@ public class TopicsMaxTests(ApiFactory api)
     public async Task A_participant_over_their_limit_can_remove_topics_but_not_take_back_a_freed_position()
     {
         (TestTournament tournament, HttpClient organizer, _) = await TournamentWithParticipantAsync(TournamentParticipantRole.Organizer, keepStaffTopics: true);
-        List<TournamentTopicRequest> brought = [.. (await MyTopicsAsync(organizer, tournament))
+        List<TournamentTopicRequest> brought = [.. (await tournament.MyTopicsAsync(organizer))
             .OrderBy(tt => tt.PriorityIndex)
             .Select(tt => new TournamentTopicRequest { TopicId = tt.TopicId, PriorityIndex = tt.PriorityIndex })];
         Assert.Equal(TestTournament.StaffTopicCount, brought.Count);
 
-        await TestTournament.Succeeded(await BringAsync(organizer, tournament, brought[..^1]));
-        HttpResponseMessage response = await BringAsync(organizer, tournament, brought);
+        await TestTournament.Succeeded(await tournament.SetMyTopicsAsync(organizer, brought[..^1]));
+        HttpResponseMessage response = await tournament.SetMyTopicsAsync(organizer, brought);
 
         Assert.Equal(
             $"Your role, Organizer, lets you bring at most {2 * TopicsPerParticipantMax} topics.",
             await TestTournament.FailedWith(HttpStatusCode.BadRequest, response));
-        Assert.Equal(TestTournament.StaffTopicCount - 1, (await MyTopicsAsync(organizer, tournament)).Count);
+        Assert.Equal(TestTournament.StaffTopicCount - 1, (await tournament.MyTopicsAsync(organizer)).Count);
     }
 
     /// <summary>
@@ -111,7 +110,7 @@ public class TopicsMaxTests(ApiFactory api)
 
         HttpClient client = TestTournament.ClientFor(api, username);
         if (!keepStaffTopics)
-            await TestTournament.Succeeded(await BringAsync(client, tournament, new List<TournamentTopicRequest>()));
+            await TestTournament.Succeeded(await tournament.SetMyTopicsAsync(client, new List<TournamentTopicRequest>()));
 
         return (tournament, client, username);
     }
@@ -123,14 +122,4 @@ public class TopicsMaxTests(ApiFactory api)
         (await dbContext.Tournaments.SingleAsync(t => t.Id == tournament.Id)).TopicsPerParticipantMax = TopicsPerParticipantMax;
         await dbContext.SaveChangesAsync();
     }
-
-    private static async Task<List<TournamentTopicResponse>> MyTopicsAsync(HttpClient client, TestTournament tournament) =>
-        (await client.GetFromJsonAsync<List<TournamentTopicResponse>>(
-            $"/api/Tournaments/{tournament.Id}/topics", TestTournament.JsonOptions, TestContext.Current.CancellationToken))!;
-
-    private static Task<HttpResponseMessage> BringAsync(HttpClient client, TestTournament tournament, List<Guid> topicIds) =>
-        BringAsync(client, tournament, [.. topicIds.Select((topicId, index) => new TournamentTopicRequest { TopicId = topicId, PriorityIndex = index })]);
-
-    private static Task<HttpResponseMessage> BringAsync(HttpClient client, TestTournament tournament, List<TournamentTopicRequest> topics) =>
-        client.PutAsJsonAsync($"/api/Tournaments/{tournament.Id}/topics", topics, TestTournament.JsonOptions, TestContext.Current.CancellationToken);
 }
