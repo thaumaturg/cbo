@@ -154,8 +154,8 @@ What a player got from a **Decided** match: 1st winner, 2nd winner or loser in a
 _Avoid_: Result, finish
 
 **Locked**:
-Said of a match whose rounds can no longer be added, changed or deleted: a **Playoff match**, **Shootout** or **Final** once **Confirmed**, a qualification match once the **Playoff** has started.
-_Avoid_: Closed, frozen
+Said of a match whose rounds can no longer be added, changed or deleted: a **Playoff match**, **Shootout** or **Final** once **Confirmed**, a qualification match once the **Playoff** has started. Also said of a participant of a **Started** tournament that hasn't **Ended**, until the Creator lets them **Unlock topics**: they can only bring more topics at the end of their list, and the content of the topics they bring can't change in any tournament.
+_Avoid_: Closed, frozen, confirmed (for topics)
 
 **Confirm**:
 The Creator's act of accepting the result of a finished **Playoff match**, **Shootout** or **Final**, which locks it and lets the tournament go on from it: to a next **Shootout**, or to the next matches.
@@ -184,7 +184,7 @@ An author of a topic who isn't its owner. The owner decides who the co-authors a
 _Avoid_: Contributor
 
 **Played**:
-Said of a topic while a round uses it; a played topic can't be changed or deleted.
+Said of a topic while a round uses it. A played topic can't be deleted, and its content and its priority in that tournament can't be changed; its owner can still change its authors. It stops being played if every round that uses it is deleted.
 
 **Import**:
 Creating many topics at once from rows copied out of a spreadsheet.
@@ -203,9 +203,17 @@ The numbered position, from 1, of a **Tournament topic** among those its partici
 _Avoid_: Number, index, order
 
 **Available**:
-Said of a **Tournament topic** that a round can use: no other round of the tournament uses it, and neither its **Owner** nor any of its **Authors** plays in the round's match.
+Said of a **Tournament topic** that a round can use: no other round of the tournament uses it, neither its **Owner** nor any of its **Authors** plays in the round's match, and the participant who brings it is **Locked**.
 _Avoid_: Free, unused, playable
 
 **Empty slot**:
 A skipped priority position among a participant's tournament topics; the tournament topics after it keep their lower priority.
 _Avoid_: Placeholder
+
+**Unlock topics**:
+The Creator's act of letting one **Locked** participant change their **Tournament topics**: reorder, remove and edit the ones not **Played**. While unlocked, none of their tournament topics is **Available**.
+_Avoid_: Unfreeze, release, unlock (alone)
+
+**Lock topics**:
+The act, by the Creator or by the participant themselves, of making an unlocked participant **Locked** again, so their tournament topics can be played.
+_Avoid_: Confirm, approve, freeze
