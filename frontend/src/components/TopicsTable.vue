@@ -9,7 +9,9 @@ import { RouterLink, useRouter } from "vue-router";
 
 const props = defineProps({
   // Topic rows, or empty-slot rows ({ key, isEmptySlot: true }) in reorder mode. A row can carry its own `position`
-  // for the # column, and `isHidden: true` for a topic the user may not see, which shows no title and doesn't open.
+  // for the # column, `isHidden: true` for a topic the user may not see, which shows no title and doesn't open, and
+  // `pinnedReason` for a row that can't be dragged or removed, such as a tournament topic Played in that tournament,
+  // shown on its lock icon.
   topics: {
     type: Array,
     required: true,
@@ -148,7 +150,19 @@ const handleSort = (event) => {
     @page="handlePage"
     @sort="handleSort"
   >
-    <Column v-if="reorderable" rowReorder style="width: 3rem" :bodyClass="REORDER_CELL_CLASS" />
+    <Column v-if="reorderable" rowReorder style="width: 3rem" :bodyClass="REORDER_CELL_CLASS">
+      <!-- Replaces PrimeVue's handle so pinned rows have none; DataTable only drags by this data-pc-section -->
+      <template #body="{ data }">
+        <i
+          v-if="data.pinnedReason"
+          class="pi pi-lock text-gray-500 dark:text-gray-400"
+          role="img"
+          :aria-label="data.pinnedReason"
+          v-tooltip.right="data.pinnedReason"
+        ></i>
+        <i v-else class="pi pi-bars p-datatable-reorderable-row-handle" data-pc-section="reorderablerowhandle"></i>
+      </template>
+    </Column>
     <Column
       v-if="groupBy"
       :field="groupBy.field"
@@ -202,8 +216,9 @@ const handleSort = (event) => {
       </template>
     </Column>
     <Column v-if="removable" style="width: 4rem" class="text-center">
-      <template #body="{ index }">
+      <template #body="{ data, index }">
         <Button
+          v-if="!data.pinnedReason"
           icon="pi pi-times"
           severity="danger"
           text
