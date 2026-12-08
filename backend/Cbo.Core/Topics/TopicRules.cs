@@ -22,7 +22,7 @@ public enum TopicLockReason
 /// <summary>
 /// Why a topic's content is locked. For <see cref="TopicLockReason.LockedInTournaments"/>,
 /// <see cref="TournamentTitles"/> are all the locking tournaments, newest first. Only the owner changes or deletes a
-/// topic, and only the owner brings it (R11), so they take part in every one of them.
+/// topic, and only the owner brings it, so they take part in every one of them.
 /// </summary>
 public sealed record TopicLock(TopicLockReason Reason, IReadOnlyList<string> TournamentTitles)
 {
@@ -38,7 +38,7 @@ internal static class TopicRules
     /// Why the topic's content is locked, or null when it can still change and the topic can be deleted. Played comes
     /// first, since it lasts.
     /// </summary>
-    public static async Task<TopicLock?> LockAsync(CboDbContext dbContext, Guid topicId, CancellationToken cancellationToken)
+    public static async Task<TopicLock?> FindContentLockAsync(CboDbContext dbContext, Guid topicId, CancellationToken cancellationToken)
     {
         if (await dbContext.Rounds.AnyAsync(r => r.TopicId == topicId, cancellationToken))
             return TopicLock.Played;

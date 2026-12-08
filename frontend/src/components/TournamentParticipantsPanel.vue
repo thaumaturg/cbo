@@ -268,7 +268,10 @@ const handleTopicLockChange = async (participant) => {
       await fetchParticipants();
     }
   } catch (error) {
-    notify.error(unlocking ? "Unlock Topics Failed" : "Lock Topics Failed", "An unexpected error occurred. Please try again.");
+    notify.error(
+      unlocking ? "Unlock Topics Failed" : "Lock Topics Failed",
+      "An unexpected error occurred. Please try again.",
+    );
     console.error("Error changing topic lock:", error);
   } finally {
     changingTopicLockId.value = null;

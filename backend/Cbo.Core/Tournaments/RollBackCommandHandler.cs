@@ -55,7 +55,7 @@ public sealed class RollBackCommandHandler(
             player.QualificationPlace = null;
     }
 
-    /// <summary>Deletes the qualification matches, and the totals and start time they gave. Locks every participant again.</summary>
+    /// <summary>Deletes the qualification matches, and the totals and start time they gave. Clears every participant's unlock.</summary>
     private async Task WipeQualificationsAsync(Tournament tournament, CancellationToken cancellationToken)
     {
         await DeleteMatchesAsync(m => m.TournamentId == tournament.Id, cancellationToken);

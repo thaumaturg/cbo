@@ -12,7 +12,7 @@ public static class TopicProjections
     /// Questions come ordered by number. Authors come with the owner first, then by username, case-insensitively.
     /// <see cref="TopicResponse.IsAuthor"/> and <see cref="TopicResponse.IsOwner"/> are the current user's flags.
     /// Tournaments, and the tournaments that lock the content, are only those the current user takes part in, newest
-    /// first. <see cref="TopicResponse.IsContentLocked"/> follows <see cref="TopicRules.LockAsync"/>.
+    /// first. <see cref="TopicResponse.IsContentLocked"/> follows <see cref="TopicRules.FindContentLockAsync"/>.
     /// </summary>
     public static Expression<Func<Topic, TopicResponse>> ToResponse(Guid currentUserId)
     {

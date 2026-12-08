@@ -24,7 +24,7 @@ public sealed class DeleteTopicCommandHandler(
         if (access.IsFailure)
             return access.Failure;
 
-        if (await TopicRules.LockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
+        if (await TopicRules.FindContentLockAsync(DbContext, command.TopicId, cancellationToken) is TopicLock topicLock)
             return TopicFailures.CannotBeDeleted(topicLock);
 
         DbContext.Topics.Remove(access.Value);
