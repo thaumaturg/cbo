@@ -32,7 +32,7 @@ internal static class QualificationLayoutProblems
             foreach (IGrouping<int, int> seed in seeds.GroupBy(seed => seed))
             {
                 if (seed.Key < 1 || seed.Key > tournamentSize)
-                    yield return $"Match {matchNumber}: seed {seed.Key} is outside 1–{tournamentSize}.";
+                    yield return $"Match {matchNumber}: seed {seed.Key} is outside 1-{tournamentSize}.";
 
                 int appearances = seed.Count();
                 if (appearances > 1)

@@ -94,9 +94,9 @@ public class StartQualificationsTests(ApiFactory api)
     public static TheoryData<int[][], string> LayoutProblems => new()
     {
         { [], "The qualification layout has no matches." },
-        { [[1, 2], [3]], "Match 2 has 1 seed, but a match needs 2–4." },
-        { [[1, 2], [3, 4], [5, 14]], "Match 3: seed 14 is outside 1–12." },
-        { [[0, 1]], "Match 1: seed 0 is outside 1–12." },
+        { [[1, 2], [3]], "Match 2 has 1 seed, but a match needs 2-4." },
+        { [[1, 2], [3, 4], [5, 14]], "Match 3: seed 14 is outside 1-12." },
+        { [[0, 1]], "Match 1: seed 0 is outside 1-12." },
         { [[1, 2], [3, 4], [5, 6], [7, 8], [4, 9, 4]], "Match 5: seed 4 appears twice." },
         { [[2, 2, 2]], "Match 1: seed 2 appears 3 times." },
     };
@@ -132,10 +132,10 @@ public class StartQualificationsTests(ApiFactory api)
                 ["players"] = ["The tournament needs exactly 12 players to start the qualifications. It has 11."],
                 ["qualificationLayout"] =
                 [
-                    "Match 2 has 1 seed, but a match needs 2–4.",
-                    "Match 2: seed 13 is outside 1–12.",
+                    "Match 2 has 1 seed, but a match needs 2-4.",
+                    "Match 2: seed 13 is outside 1-12.",
                     "Match 3: seed 5 appears twice.",
-                    "Match 3: seed 0 is outside 1–12.",
+                    "Match 3: seed 0 is outside 1-12.",
                 ],
                 ["topics"] = topicProblems,
             },

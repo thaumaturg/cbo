@@ -112,8 +112,8 @@ public class SaveQualificationLayoutTests(ApiFactory api)
             {
                 ["qualificationLayout"] =
                 [
-                    "Match 1: seed 14 is outside 1–12.",
-                    "Match 2 has 1 seed, but a match needs 2–4.",
+                    "Match 1: seed 14 is outside 1-12.",
+                    "Match 2 has 1 seed, but a match needs 2-4.",
                 ],
             },
             await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
