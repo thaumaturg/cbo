@@ -19,6 +19,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Cbo.Tests.Integration;
 
+/// <summary>How a participant is credited on a topic: as its owner and an author, as its owner only, or as a co-author.</summary>
+public enum TopicRole
+{
+    OwnerAuthor,
+    NonAuthorOwner,
+    CoAuthor,
+}
+
 /// <summary>
 /// A tournament in its own accounts, set up in the database ready for Start Qualifications, then played through the
 /// API. Its Creator and an Organizer bring enough topics for every round. Players are named by the caller and seeded
@@ -287,14 +295,22 @@ internal sealed class TestTournament
         return await Creator.PutAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}", request, JsonOptions);
     }
 
+    /// <summary>Changes the round to this topic with no answers.</summary>
+    public Task<HttpResponseMessage> ChangeRoundTopicAsync(Guid matchId, int roundNumber, Guid topicId)
+    {
+        var request = new UpdateRoundRequest { NumberInMatch = roundNumber, TopicId = topicId, IsOverrideMode = false, Answers = [] };
+        return Creator.PutAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}", request, JsonOptions);
+    }
+
     /// <summary>A topic of the tournament that no round has been given yet, with its only question.</summary>
     public (Guid TopicId, Guid QuestionId) TakeUnplayedTopic() => _unplayedTopics.Dequeue();
 
     /// <summary>
     /// Has the participant with this username bring a new topic of their own with one question, at this priority, set
-    /// up in the database. Returns the topic's id.
+    /// up in the database. Unless <paramref name="ownerIsAuthor"/> is false, they are its author too. Returns the
+    /// topic's id.
     /// </summary>
-    public async Task<Guid> BringNewTopicAsync(ApiFactory api, string username, int priorityIndex)
+    public async Task<Guid> BringNewTopicAsync(ApiFactory api, string username, int priorityIndex, bool ownerIsAuthor = true)
     {
         using IServiceScope scope = api.Services.CreateScope();
         CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
@@ -302,7 +318,7 @@ internal sealed class TestTournament
 
         var topic = new Topic { Id = Guid.NewGuid(), Title = $"{username} topic {priorityIndex}" };
         topic.Questions.Add(new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id });
-        topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = true });
+        topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = ownerIsAuthor });
         dbContext.Topics.Add(topic);
         await dbContext.SaveChangesAsync();
 
@@ -319,6 +335,17 @@ internal sealed class TestTournament
 
         dbContext.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = coAuthor.Id, TopicId = topicId, IsOwner = false, IsAuthor = true });
         await dbContext.SaveChangesAsync();
+    }
+
+    /// <summary>A tournament topic that no round has been given yet, on which the participant with this username has this role.</summary>
+    public async Task<Guid> TopicHeldByAsync(ApiFactory api, string username, TopicRole role)
+    {
+        if (role != TopicRole.CoAuthor)
+            return await BringNewTopicAsync(api, username, priorityIndex: 0, ownerIsAuthor: role == TopicRole.OwnerAuthor);
+
+        (Guid topicId, _) = TakeUnplayedTopic();
+        await AddCoAuthorAsync(api, username, topicId);
+        return topicId;
     }
 
     /// <summary>
