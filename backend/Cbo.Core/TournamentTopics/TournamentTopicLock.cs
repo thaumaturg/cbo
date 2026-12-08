@@ -18,7 +18,8 @@ public static class TournamentTopicLock
 
     /// <summary>
     /// Whether the Creator has let the participant Unlock topics at a stage where that applies. Not the opposite of
-    /// <see cref="IsLocked"/>: before the start and once ended, a participant is neither.
+    /// <see cref="IsLocked"/>: before the start and once ended, a participant is neither, though an Ended tournament
+    /// keeps its unlocks for a Roll back to Playoff.
     /// </summary>
     public static bool IsUnlocked(TournamentStage stage, bool topicsUnlocked) =>
         AppliesIn(stage) && topicsUnlocked;
