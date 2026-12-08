@@ -48,8 +48,9 @@ internal static class RoundRules
 
     /// <summary>
     /// Checks the parts of the round that need the database: the topic, which no other round of the tournament may
-    /// play, and whose questions and participants the answers are about. <paramref name="roundId"/> is the round being
-    /// changed, whose own topic doesn't count as played; null for a new round. All of it is
+    /// play and whose owner and authors may not play in the match, and the questions and participants the answers are
+    /// about. <paramref name="roundId"/> is the round being changed, whose own topic doesn't count as played, though
+    /// its match's players still can't have written it; null for a new round. All of it is
     /// <see cref="FailureKind.Invalid"/>. The request validators have already checked what the body shows on its own. On success returns the round topic's questions by id, tracked, for
     /// <see cref="ToRoundAnswers"/>.
     /// </summary>
@@ -76,6 +77,13 @@ internal static class RoundRules
             .AnyAsync(r => r.TopicId == topicId && r.Match!.TournamentId == match.TournamentId && r.Id != roundId, cancellationToken);
         if (isPlayedElsewhere)
             return RoundFailures.InvalidField("topicId", "This topic is already played in this tournament.");
+
+        bool isWrittenByAPlayer = await dbContext.TopicAuthors
+            .AnyAsync(ta => ta.TopicId == topicId && (ta.IsOwner || ta.IsAuthor)
+                && dbContext.MatchParticipants.Any(mp => mp.MatchId == match.Id && mp.TournamentParticipant!.ApplicationUserId == ta.ApplicationUserId),
+                cancellationToken);
+        if (isWrittenByAPlayer)
+            return RoundFailures.InvalidField("topicId", "This topic's owner or one of its authors plays in this match.");
 
         Dictionary<Guid, Question> questionsById = topic.Questions.ToDictionary(q => q.Id);
         GivenAnswer? foreignQuestionAnswer = answers.FirstOrDefault(a => !questionsById.ContainsKey(a.QuestionId));

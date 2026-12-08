@@ -15,6 +15,7 @@ public class ChangeRoundTests(ApiFactory api)
     private static readonly string[] s_playersBySeed = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"];
 
     private const string TopicPlayedMessage = "This topic is already played in this tournament.";
+    private const string TopicWrittenByAPlayerMessage = "This topic's owner or one of its authors plays in this match.";
 
     [Fact]
     public async Task A_played_round_gets_a_new_topic_and_scoring_mode_and_the_scores_follow_its_new_answers()
@@ -62,6 +63,44 @@ public class ChangeRoundTests(ApiFactory api)
             await TestTournament.FailedWith(HttpStatusCode.BadRequest, response);
             Assert.Contains(TopicPlayedMessage, await response.Content.ReadAsStringAsync());
         }
+    }
+
+    [Theory]
+    [InlineData(TopicRole.OwnerAuthor)]
+    [InlineData(TopicRole.NonAuthorOwner)]
+    [InlineData(TopicRole.CoAuthor)]
+    public async Task A_topic_whose_owner_or_an_author_plays_in_the_match_cant_be_given_to_its_round(TopicRole role)
+    {
+        TestTournament tournament = await InQualificationsAsync();
+        MatchResponse match = await FirstQualificationAsync(tournament);
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1));
+        Guid topicId = await tournament.TopicHeldByAsync(api, match.MatchParticipants[0].Username, role);
+
+        HttpResponseMessage added = await tournament.AddRoundAsync(match.Id, 2, topicId);
+        HttpResponseMessage changed = await tournament.ChangeRoundTopicAsync(match.Id, 1, topicId);
+
+        foreach (HttpResponseMessage response in new[] { added, changed })
+        {
+            Assert.Equal(
+                new Dictionary<string, string[]> { ["topicId"] = [TopicWrittenByAPlayerMessage] },
+                await TestTournament.FieldErrorsAsync(HttpStatusCode.BadRequest, response));
+        }
+    }
+
+    [Fact]
+    public async Task A_round_cant_be_saved_again_with_its_topic_once_a_player_of_the_match_co_authors_it()
+    {
+        TestTournament tournament = await InQualificationsAsync();
+        MatchResponse match = await FirstQualificationAsync(tournament);
+        (Guid topicId, _) = tournament.TakeUnplayedTopic();
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(match.Id, 1, topicId));
+        await TestTournament.AddCoAuthorAsync(api, match.MatchParticipants[0].Username, topicId);
+
+        HttpResponseMessage changed = await tournament.ChangeRoundTopicAsync(match.Id, 1, topicId);
+
+        Assert.Equal(
+            new Dictionary<string, string[]> { ["topicId"] = [TopicWrittenByAPlayerMessage] },
+            await TestTournament.FieldErrorsAsync(HttpStatusCode.BadRequest, changed));
     }
 
     private static async Task<MatchResponse> FirstQualificationAsync(TestTournament tournament) =>
