@@ -31,11 +31,15 @@ public class TopicTournamentsTests(ApiFactory api)
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
         (Guid topicId, _) = tournament.TakeUnplayedTopic();
+        string owner = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Creator).Username;
         TestTournament other = await TestTournament.CreateAsync(api, s_playersBySeed);
-        string otherOrganizer = (await other.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer).Username;
-        await other.BringAsync(api, otherOrganizer, topicId, priorityIndex: TestTournament.StaffTopicCount);
+        await TestTournament.Succeeded(await other.AddParticipantAsync(owner, TournamentParticipantRole.Organizer));
+        await other.BringAsync(api, owner, topicId, priorityIndex: 0);
+        string coAuthor = (await TestTournament.CreateAccountsAsync(api, "coauth", 1)).Single();
+        await TestTournament.AddCoAuthorAsync(api, coAuthor, topicId);
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(coAuthor, TournamentParticipantRole.Guest));
 
-        TopicResponse topic = await TopicAsync(tournament.Creator, topicId);
+        TopicResponse topic = await TopicAsync(TestTournament.ClientFor(api, coAuthor), topicId);
 
         Assert.Equal([tournament.Id], topic.Tournaments.Select(t => t.Id));
     }

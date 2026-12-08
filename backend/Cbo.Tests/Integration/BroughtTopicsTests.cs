@@ -89,9 +89,10 @@ public class BroughtTopicsTests(ApiFactory api)
         MatchResponse match = (await other.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
         (Guid playedTopicId, _) = other.TakeUnplayedTopic();
         await TestTournament.Succeeded(await other.AddRoundAsync(match.Id, 1, playedTopicId));
+        string owner = (await other.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Creator).Username;
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
-        string organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer).Username;
-        await tournament.BringAsync(api, organizer, playedTopicId, priorityIndex: TestTournament.StaffTopicCount);
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(owner, TournamentParticipantRole.Organizer));
+        await tournament.BringAsync(api, owner, playedTopicId, priorityIndex: 0);
 
         List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
 
@@ -109,10 +110,11 @@ public class BroughtTopicsTests(ApiFactory api)
         MatchResponse match = (await other.MatchesAsync()).First(m => m.Type == MatchType.Qualification);
         (Guid playedTopicId, _) = other.TakeUnplayedTopic();
         await TestTournament.Succeeded(await other.AddRoundAsync(match.Id, 1, playedTopicId));
+        string owner = (await other.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Creator).Username;
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
-        string organizer = (await tournament.ParticipantsAsync()).Single(p => p.Role == TournamentParticipantRole.Organizer).Username;
         string player = (await tournament.PlayersAsync())[0].Username;
-        await tournament.BringAsync(api, organizer, playedTopicId, priorityIndex: TestTournament.StaffTopicCount);
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(owner, TournamentParticipantRole.Organizer));
+        await tournament.BringAsync(api, owner, playedTopicId, priorityIndex: 0);
         await TestTournament.Succeeded(await other.AddParticipantAsync(player, TournamentParticipantRole.Guest));
 
         List<TournamentTopicListItemResponse> topics = await BroughtTopicsAsync(tournament.Player, tournament);
