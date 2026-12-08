@@ -7,16 +7,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cbo.Core.Matches;
 
-public sealed class GetAvailableTopicsQueryHandler(
+public sealed class GetMatchTopicsQueryHandler(
     CboDbContext dbContext,
-    ITournamentAccessService tournamentAccessService) : IQueryHandler<GetAvailableTopicsQuery, List<AvailableTopicResponse>>
+    ITournamentAccessService tournamentAccessService) : IQueryHandler<GetMatchTopicsQuery, List<MatchTopicResponse>>
 {
     private const string ViewAllTopicsForbiddenMessage = "You don't have permission to view all topics of this tournament.";
 
     private readonly CboDbContext _dbContext = dbContext;
     private readonly ITournamentAccessService _tournamentAccessService = tournamentAccessService;
 
-    public async Task<Result<List<AvailableTopicResponse>>> HandleAsync(GetAvailableTopicsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<List<MatchTopicResponse>>> HandleAsync(GetMatchTopicsQuery query, CancellationToken cancellationToken)
     {
         Result<Tournament> access = await _tournamentAccessService.LoadTournamentWithAccessAsync(
             query.TournamentId, TournamentOperations.ViewAllTopics, ViewAllTopicsForbiddenMessage, cancellationToken);
@@ -34,16 +34,23 @@ public sealed class GetAvailableTopicsQueryHandler(
 
         return await _dbContext.TournamentTopics
             .Where(tt => tt.TournamentId == query.TournamentId)
-            .Where(tt => !_dbContext.Rounds.Any(r => r.TopicId == tt.TopicId && r.Match!.TournamentId == query.TournamentId))
-            .Where(tt => !tt.Topic!.TopicAuthors.Any(ta => ta.IsAuthor && matchPlayerUserIds.Contains(ta.ApplicationUserId)))
             .OrderBy(tt => tt.PriorityIndex)
-            .ThenBy(tt => tt.Id)
-            .Select(tt => new AvailableTopicResponse
+            .ThenBy(tt => tt.TournamentParticipant!.ApplicationUser!.UserName)
+            .Select(tt => new MatchTopicResponse
             {
                 PriorityIndex = tt.PriorityIndex,
                 TopicId = tt.TopicId,
                 TopicTitle = tt.Topic!.Title,
                 OwnerUsername = tt.TournamentParticipant!.ApplicationUser!.UserName ?? string.Empty,
+                CoAuthorUsernames = tt.Topic.TopicAuthors
+                    .Where(ta => !ta.IsOwner)
+                    .Select(ta => ta.ApplicationUser!.UserName ?? string.Empty)
+                    .OrderBy(username => username)
+                    .ToList(),
+                IsAvailable =
+                    !_dbContext.Rounds.Any(r =>
+                        r.TopicId == tt.TopicId && r.Match!.TournamentId == query.TournamentId && r.MatchId != query.MatchId)
+                    && !tt.Topic.TopicAuthors.Any(ta => (ta.IsOwner || ta.IsAuthor) && matchPlayerUserIds.Contains(ta.ApplicationUserId)),
             })
             .ToListAsync(cancellationToken);
     }

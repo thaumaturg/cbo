@@ -96,8 +96,8 @@ onMounted(async () => {
   }
 });
 
-// A saved round's own topic counts as played, so the server leaves it out of the available topics; offer it here so
-// the round can switch back to it
+// A saved round's own topic is left out of the available topics when one of the match's players became its author
+// after the round was saved; offer it here so the dropdown still shows it
 const savedTopicOption = computed(() => {
   const savedRound = props.matchRounds.find((round) => round.id === props.roundState.existingRoundId);
   if (!savedRound || props.availableTopics.some((topic) => topic.topicId === savedRound.topicId)) return null;

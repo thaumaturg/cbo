@@ -32,17 +32,17 @@ export const tournamentMatchesService = {
   },
 
   /**
-   * Get available topics for a match (filtered by author conflicts and already played)
+   * Get every topic of the tournament for a match's rounds, each saying whether it's available to the match
    * @param {string} tournamentId - Tournament ID (GUID)
    * @param {string} matchId - Match ID (GUID)
-   * @returns {Promise} - API response with available topics list
+   * @returns {Promise} - API response with the tournament's topics
    */
-  async getAvailableTopics(tournamentId, matchId) {
+  async getMatchTopics(tournamentId, matchId) {
     try {
-      const response = await api.get(`/Tournaments/${tournamentId}/matches/${matchId}/available-topics`);
+      const response = await api.get(`/Tournaments/${tournamentId}/matches/${matchId}/topics`);
       return { success: true, data: response.data };
     } catch (error) {
-      return apiFailure(error, "Failed to fetch available topics. Please try again.");
+      return apiFailure(error, "Failed to fetch topics. Please try again.");
     }
   },
 

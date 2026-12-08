@@ -1990,12 +1990,12 @@
         ]
       }
     },
-    "/api/Tournaments/{tournamentId}/matches/{matchId}/available-topics": {
+    "/api/Tournaments/{tournamentId}/matches/{matchId}/topics": {
       "get": {
         "tags": [
           "Tournaments"
         ],
-        "operationId": "GetMatchAvailableTopics",
+        "operationId": "GetMatchTopics",
         "parameters": [
           {
             "name": "tournamentId",
@@ -2024,7 +2024,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AvailableTopicResponse"
+                    "$ref": "#/components/schemas/MatchTopicResponse"
                   }
                 }
               }
@@ -3042,35 +3042,6 @@
           }
         }
       },
-      "AvailableTopicResponse": {
-        "required": [
-          "priorityIndex",
-          "topicId",
-          "topicTitle",
-          "ownerUsername"
-        ],
-        "type": "object",
-        "properties": {
-          "priorityIndex": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "topicId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "topicTitle": {
-            "type": "string"
-          },
-          "ownerUsername": {
-            "type": "string"
-          }
-        }
-      },
       "BracketPosition": {
         "enum": [
           "Playoff1",
@@ -3753,6 +3724,46 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MatchTopicResponse": {
+        "required": [
+          "priorityIndex",
+          "topicId",
+          "topicTitle",
+          "ownerUsername",
+          "coAuthorUsernames",
+          "isAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "priorityIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "topicId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topicTitle": {
+            "type": "string"
+          },
+          "ownerUsername": {
+            "type": "string"
+          },
+          "coAuthorUsernames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isAvailable": {
+            "type": "boolean"
           }
         }
       },

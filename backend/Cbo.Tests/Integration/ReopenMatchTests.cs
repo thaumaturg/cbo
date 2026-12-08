@@ -266,8 +266,7 @@ public class ReopenMatchTests(ApiFactory api)
         (await tournament.MatchesAsync()).Single(m => m.SettledMatchId == settledMatchId && m.ShootoutNumber == number);
 
     private static async Task<List<Guid>> AvailableTopicsAsync(TestTournament tournament, Guid matchId) =>
-        [.. (await tournament.Creator.GetFromJsonAsync<List<AvailableTopicResponse>>(
-            $"/api/Tournaments/{tournament.Id}/matches/{matchId}/available-topics", TestTournament.JsonOptions))!.Select(t => t.TopicId)];
+        [.. (await tournament.MatchTopicsAsync(matchId)).Where(t => t.IsAvailable).Select(t => t.TopicId)];
 
     private static Task<HttpResponseMessage> GetReopenDeletionsAsync(TestTournament tournament, Guid matchId, HttpClient? client = null) =>
         (client ?? tournament.Creator).GetAsync($"/api/Tournaments/{tournament.Id}/matches/{matchId}/reopen-deletions");
