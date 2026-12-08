@@ -198,6 +198,14 @@ _Avoid_: Assign, choose
 A topic one participant brings to one tournament, at a priority. The same topic can be a tournament topic in many tournaments.
 _Avoid_: Assigned topic, chosen topic, topic assignment
 
+**Priority**:
+The numbered position, from 1, of a **Tournament topic** among those its participant brings. Different participants' tournament topics can have the same priority.
+_Avoid_: Number, index, order
+
+**Available**:
+Said of a **Tournament topic** that a round can use: no other round of the tournament uses it, and neither its **Owner** nor any of its **Authors** plays in the round's match.
+_Avoid_: Free, unused, playable
+
 **Empty slot**:
 A skipped priority position among a participant's tournament topics; the tournament topics after it keep their lower priority.
 _Avoid_: Placeholder
