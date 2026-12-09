@@ -6,5 +6,6 @@
   <Project Path="Cbo.Api/Cbo.Api.csproj" />
   <Project Path="Cbo.Core/Cbo.Core.csproj" />
   <Project Path="Cbo.Results/Cbo.Results.csproj" />
-  <Project Path="Cbo.Tests/Cbo.Tests.csproj" />
+  <Project Path="Cbo.IntegrationTests/Cbo.IntegrationTests.csproj" />
+  <Project Path="Cbo.UnitTests/Cbo.UnitTests.csproj" />
 </Solution>
