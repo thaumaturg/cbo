@@ -1,7 +1,7 @@
 # =============================================================================
 # Stage 1: Build the Vue SPA
 # =============================================================================
-FROM node:24-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 WORKDIR /src
 
 # Copy only the manifests first so `npm ci` is cached as long as they don't change
