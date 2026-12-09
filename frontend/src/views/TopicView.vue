@@ -553,7 +553,7 @@ const handleDelete = () => {
 </script>
 
 <template>
-  <main class="container mx-auto px-4 py-8 max-w-8/10">
+  <main class="container mx-auto px-4 py-8">
     <!-- Page Header -->
     <div class="mb-8">
       <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
@@ -784,7 +784,7 @@ const handleDelete = () => {
           </Column>
         </DataTable>
 
-        <div class="flex items-center justify-between mt-4">
+        <div class="flex items-center justify-between gap-4 mt-4">
           <Button
             v-if="!contentReadOnly"
             type="button"
@@ -794,7 +794,7 @@ const handleDelete = () => {
             :disabled="!canAddQuestion || isBusy"
             @click="addQuestion"
           />
-          <span class="ml-auto text-sm text-gray-500 dark:text-gray-400">
+          <span class="ml-auto text-right text-sm text-gray-500 dark:text-gray-400">
             <span :class="{ 'text-red-500 font-medium': questionCountError }">
               {{ questions.length }} / {{ LIMITS.topics.questionsMax }} questions
             </span>

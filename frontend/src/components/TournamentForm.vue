@@ -241,6 +241,7 @@ defineExpose({ reset, dirty });
                   :min="topicsPerParticipantFloor"
                   :max="topicsPerParticipantCeiling"
                   showButtons
+                  fluid
                   :disabled="readOnly"
                 />
               </VeeField>
@@ -267,6 +268,7 @@ defineExpose({ reset, dirty });
                   :min="topicsPerParticipantFloor"
                   :max="topicsPerParticipantCeiling"
                   showButtons
+                  fluid
                   :disabled="readOnly"
                 />
               </VeeField>

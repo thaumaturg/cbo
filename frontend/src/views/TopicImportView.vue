@@ -184,7 +184,7 @@ const importSelected = async () => {
 </script>
 
 <template>
-  <main class="container mx-auto px-4 py-8 max-w-8/10">
+  <main class="container mx-auto px-4 py-8">
     <h1 class="text-3xl mb-6">Import Topics</h1>
 
     <div class="flex flex-col gap-2 mb-6">
