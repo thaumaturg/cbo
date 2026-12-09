@@ -81,7 +81,8 @@ namespace Cbo.Core.Migrations
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     started_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ended_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    format = table.Column<string>(type: "text", nullable: false),
+                    tournament_size = table.Column<int>(type: "integer", nullable: false),
+                    qualification_layout = table.Column<string>(type: "jsonb", nullable: false),
                     topics_per_participant_max = table.Column<int>(type: "integer", nullable: false),
                     topics_per_participant_min = table.Column<int>(type: "integer", nullable: false)
                 },
@@ -323,6 +324,7 @@ namespace Cbo.Core.Migrations
                     positive_score_sum = table.Column<int>(type: "integer", nullable: true),
                     points_sum = table.Column<decimal>(type: "numeric", nullable: true),
                     qualification_place = table.Column<int>(type: "integer", nullable: true),
+                    topics_unlocked = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     tournament_id = table.Column<Guid>(type: "uuid", nullable: false),
                     application_user_id = table.Column<Guid>(type: "uuid", nullable: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -411,7 +413,6 @@ namespace Cbo.Core.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     priority_index = table.Column<int>(type: "integer", nullable: false),
-                    is_approved = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     tournament_id = table.Column<Guid>(type: "uuid", nullable: false),
                     topic_id = table.Column<Guid>(type: "uuid", nullable: false),
                     tournament_participant_id = table.Column<Guid>(type: "uuid", nullable: false),

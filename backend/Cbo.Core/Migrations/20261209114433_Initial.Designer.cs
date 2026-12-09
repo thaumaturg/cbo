@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cbo.Core.Migrations
 {
     [DbContext(typeof(CboDbContext))]
-    [Migration("20261128130212_Initial")]
+    [Migration("20261209114433_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace Cbo.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -528,10 +528,10 @@ namespace Cbo.Core.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ended_at");
 
-                    b.Property<string>("Format")
+                    b.Property<string>("QualificationLayout")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("format");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("qualification_layout");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone")
@@ -550,6 +550,10 @@ namespace Cbo.Core.Migrations
                     b.Property<int>("TopicsPerParticipantMin")
                         .HasColumnType("integer")
                         .HasColumnName("topics_per_participant_min");
+
+                    b.Property<int>("TournamentSize")
+                        .HasColumnType("integer")
+                        .HasColumnName("tournament_size");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -603,6 +607,12 @@ namespace Cbo.Core.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("seed");
 
+                    b.Property<bool>("TopicsUnlocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("topics_unlocked");
+
                     b.Property<Guid>("TournamentId")
                         .HasColumnType("uuid")
                         .HasColumnName("tournament_id");
@@ -634,12 +644,6 @@ namespace Cbo.Core.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
-
-                    b.Property<bool>("IsApproved")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_approved");
 
                     b.Property<int>("PriorityIndex")
                         .HasColumnType("integer")
