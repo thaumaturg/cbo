@@ -186,7 +186,7 @@ defineExpose({ reset, dirty });
           <!-- Description -->
           <div class="flex flex-col gap-1">
             <div class="flex items-start gap-4">
-              <label for="description" class="font-semibold w-32 pt-2">Description</label>
+              <label :for="readOnly ? undefined : 'description'" class="font-semibold w-32 pt-2">Description</label>
               <VeeField name="description" label="Description" :rules="DESCRIPTION_RULES" v-slot="slot">
                 <TextareaField
                   v-bind="eager(slot)"
@@ -210,11 +210,11 @@ defineExpose({ reset, dirty });
           <div class="grid grid-cols-2 gap-4">
             <!-- Tournament Size -->
             <div class="flex flex-col gap-1">
-              <label for="tournamentSize" class="font-semibold text-sm">Tournament Size</label>
+              <span id="tournamentSizeLabel" class="font-semibold text-sm">Tournament Size</span>
               <VeeField name="tournamentSize" label="Tournament size" v-slot="slot">
                 <Select
                   v-bind="eager(slot)"
-                  labelId="tournamentSize"
+                  ariaLabelledby="tournamentSizeLabel"
                   :options="tournamentSizeOptions"
                   optionLabel="label"
                   optionValue="value"
@@ -283,10 +283,10 @@ defineExpose({ reset, dirty });
 
             <!-- Load Preset -->
             <div class="flex flex-col gap-1">
-              <label for="loadPreset" class="font-semibold text-sm">Load Preset</label>
+              <span id="loadPresetLabel" class="font-semibold text-sm">Load Preset</span>
               <Select
                 :modelValue="pickedPreset"
-                labelId="loadPreset"
+                ariaLabelledby="loadPresetLabel"
                 :options="presetsFor(values.tournamentSize)"
                 optionLabel="name"
                 :placeholder="

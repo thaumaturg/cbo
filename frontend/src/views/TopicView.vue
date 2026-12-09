@@ -637,7 +637,12 @@ const handleDelete = () => {
 
           <!-- Description -->
           <div class="flex flex-col gap-2 md:col-span-2">
-            <label for="description" class="font-semibold text-gray-700 dark:text-gray-300">Description</label>
+            <label
+              :for="contentReadOnly ? undefined : 'description'"
+              class="font-semibold text-gray-700 dark:text-gray-300"
+            >
+              Description
+            </label>
             <VeeField
               name="description"
               label="Description"
