@@ -1,6 +1,6 @@
 # Deployment
 
-This guide takes you from an empty Ubuntu VPS to the a single server running three containers managed by
+This guide takes you from an empty Ubuntu VPS to a single server running three containers managed by
 Docker Compose, running over HTTPS:
 
 - **caddy** : Reverse proxy (terminates TLS with automatic Let's Encrypt certs)
