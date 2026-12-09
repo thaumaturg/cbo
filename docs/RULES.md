@@ -27,7 +27,7 @@ What makes CBO tournaments special is that the participants bring the questions.
 
 ### Topics and questions
 
-A **topic** is a title plus 1 to 10 questions. Each question has a text, an answer, an optional comment for the host, and a **cost** between 1 and 150. A topic's costs can add up to at most 150. The classic topic is five questions costing 10, 20, 30, 40 and 50.
+A **topic** is a title plus 1 to 25 questions. Each question has a text, an answer, an optional comment for the host, and a **cost** between 1 and 150. A topic's costs can add up to at most 150. The classic topic is five questions costing 10, 20, 30, 40 and 50.
 
 ### A round at the table
 

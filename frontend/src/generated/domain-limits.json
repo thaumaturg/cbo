@@ -36,7 +36,7 @@
       "questionCostMin": 1,
       "questionTextLengthMax": 4000,
       "questionsCostTotalMax": 150,
-      "questionsMax": 10,
+      "questionsMax": 25,
       "questionsMin": 1,
       "titleLengthMax": 100
     },

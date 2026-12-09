@@ -104,7 +104,7 @@ public abstract class TopicContentValidatorTests<TRequest>
     [Fact]
     public void A_topic_can_have_as_many_questions_as_the_maximum()
     {
-        Validate(ValidTopic with { Questions = Questions(Limits.Topics.QuestionsMax) })
+        Validate(ValidTopic with { Questions = Questions(Limits.Topics.QuestionsMax, cost: 1) })
             .ShouldNotHaveAnyValidationErrors();
     }
 

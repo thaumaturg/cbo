@@ -19,7 +19,7 @@ public class LimitValuesTests
         Assert.Equal(4000, Limits.Topics.AnswerLengthMax);
         Assert.Equal(4000, Limits.Topics.CommentLengthMax);
         Assert.Equal(1, Limits.Topics.QuestionsMin);
-        Assert.Equal(10, Limits.Topics.QuestionsMax);
+        Assert.Equal(25, Limits.Topics.QuestionsMax);
         Assert.Equal(1, Limits.Topics.QuestionCostMin);
         Assert.Equal(150, Limits.Topics.QuestionCostMax);
         Assert.Equal(150, Limits.Topics.QuestionsCostTotalMax);

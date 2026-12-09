@@ -21,7 +21,7 @@ public static class Limits
         public const int QuestionsMin = 1;
 
         /// <summary>Most questions a topic can have.</summary>
-        public const int QuestionsMax = 10;
+        public const int QuestionsMax = 25;
 
         /// <summary>Most characters in a question's text.</summary>
         public const int QuestionTextLengthMax = 4000;
