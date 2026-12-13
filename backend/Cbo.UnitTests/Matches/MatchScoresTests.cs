@@ -87,6 +87,68 @@ public class MatchScoresTests
         AssertScores(bob, -10 * playedRounds, 0, null);
     }
 
+    // A finished qualification match in which each participant, in order, ends on the given score
+    private static Match FinishedQualificationWithScores(int[] scores)
+    {
+        Match match = Played(MatchType.Qualification, MatchType.Qualification.RoundsToPlay());
+        match.MatchParticipants = scores.Select(_ => Participant(match)).ToList();
+
+        Round first = match.Rounds.First();
+        first.RoundAnswers = match.MatchParticipants
+            .Zip(scores, (participant, score) => new RoundAnswer
+            {
+                RoundId = first.Id,
+                QuestionId = Guid.NewGuid(),
+                MatchParticipantId = participant.Id,
+                OverrideCost = score,
+            })
+            .ToList();
+        foreach (Round round in match.Rounds.Skip(1))
+            round.RoundAnswers = [];
+
+        return match;
+    }
+
+    public static TheoryData<int[], decimal[]> PointsByScores => new()
+    {
+        // 2 players
+        { [30, 10], [4m, 2m] },
+        { [20, 20], [3m, 3m] },
+        // 3 players
+        { [30, 20, 10], [3m, 2m, 1m] },
+        { [20, 20, 10], [2.5m, 2.5m, 1m] },
+        { [30, 10, 10], [3m, 1.5m, 1.5m] },
+        { [10, 10, 10], [2m, 2m, 2m] },
+        // 4 players
+        { [30, 20, 10, 0], [3m, 2m, 1m, 0m] },
+        { [20, 20, 10, -10], [2.5m, 2.5m, 1m, 0m] },
+        { [30, 10, 10, 0], [3m, 1.5m, 1.5m, 0m] },
+        { [30, 10, -10, -10], [3m, 2m, 0.5m, 0.5m] },
+        { [20, 20, 0, 0], [2.5m, 2.5m, 0.5m, 0.5m] },
+        { [10, 10, 10, 0], [2m, 2m, 2m, 0m] },
+        { [30, -10, -10, -10], [3m, 1m, 1m, 1m] },
+        { [0, 0, 0, 0], [1.5m, 1.5m, 1.5m, 1.5m] },
+        // Participants not in score order
+        { [10, 30], [2m, 4m] },
+        { [10, 30, 10], [1.5m, 3m, 1.5m] },
+        { [10, 30, -10, 20], [1m, 3m, 0m, 2m] },
+        { [10, 40, 40, 10], [0.5m, 2.5m, 2.5m, 0.5m] },
+        { [-10, 20, 20, 20], [0m, 2m, 2m, 2m] },
+    };
+
+    [Theory]
+    [MemberData(nameof(PointsByScores))]
+    public void A_finished_qualification_match_gives_points_by_place_with_tied_players_sharing_their_places(
+        int[] scores, decimal[] expectedPoints)
+    {
+        Match match = FinishedQualificationWithScores(scores);
+
+        MatchScores.Recalculate(match);
+
+        Assert.Equal(scores.Select(s => (int?)s), match.MatchParticipants.Select(p => p.ScoreSum));
+        Assert.Equal(expectedPoints.Select(p => (decimal?)p), match.MatchParticipants.Select(p => p.PointsSum));
+    }
+
     [Theory]
     [InlineData(MatchType.Playoff)]
     [InlineData(MatchType.Shootout)]
