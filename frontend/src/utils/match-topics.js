@@ -17,7 +17,8 @@ export const defaultTopicPickerSettings = () => ({
 const compareUsernames = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" });
 
 /**
- * Whether a round's topic picker sorts as it starts: A–Z by priority.
+ * Whether a round's topic picker sorts as it starts: by priority, owners A–Z. Sorting by owner or by topics left, or
+ * Z–A, isn't.
  * @param {{ sortKey: string, sortDirection: string }} settings - The round's topic picker settings
  * @returns {boolean}
  */
@@ -58,20 +59,46 @@ export const matchesTopicFilters = (topic, { hiddenPriorities, hiddenOwners }) =
   !hiddenPriorities.includes(topic.priorityIndex) && !hiddenOwners.includes(topic.ownerUsername);
 
 /**
+ * Each owner's topics left: how many of the tournament topics they bring no saved round of the tournament uses, in
+ * any match, and no round of this match has chosen in the form. Topics count whether or not they are available to
+ * this match.
+ * @param {Array<Object>} topics - Every match topic from the API
+ * @param {Array<string>} chosenTopicIds - The topics chosen by every round of this match in the form, saved or not,
+ *   the asking round's own choice included
+ * @returns {Map<string, number>} Topics left by owner's username, with every owner among the topics, even at 0
+ */
+export const topicsLeftByOwner = (topics, chosenTopicIds) => {
+  const topicsLeft = new Map();
+  for (const topic of topics) {
+    const isLeft = !topic.isPlayedInTournament && !chosenTopicIds.includes(topic.topicId);
+    topicsLeft.set(topic.ownerUsername, (topicsLeft.get(topic.ownerUsername) ?? 0) + (isLeft ? 1 : 0));
+  }
+  return topicsLeft;
+};
+
+/**
  * Sort match topics as a round's topic picker lists them. The direction orders owners' usernames, ignoring case;
- * priority always runs low to high. `priority` sorts by priority, then owner; `owner` by owner, then priority.
- * Owner and priority together identify one topic, so no further tie-break is needed.
+ * priority always runs low to high. `priority` sorts by priority, then owner; `owner` by owner, then priority;
+ * `topicsLeft` by the owner's topics left, most first, then owner, then priority. Owner and priority together identify
+ * one topic, so no further tie-break is needed.
  * @param {Array<Object>} topics - Match topics from the API
  * @param {{ sortKey: string, sortDirection: string }} settings - The round's topic picker settings
+ * @param {Map<string, number>} [topicsLeft] - Each owner's topics left (see `topicsLeftByOwner`); needed only to
+ *   sort by `topicsLeft`
  * @returns {Array<Object>} A sorted copy
  */
-export const sortTopics = (topics, { sortKey, sortDirection }) => {
+export const sortTopics = (topics, { sortKey, sortDirection }, topicsLeft = new Map()) => {
   const direction = sortDirection === "desc" ? -1 : 1;
   const byOwner = (a, b) => direction * compareUsernames(a.ownerUsername, b.ownerUsername);
   const byPriority = (a, b) => a.priorityIndex - b.priorityIndex;
-  const [first, second] = sortKey === "owner" ? [byOwner, byPriority] : [byPriority, byOwner];
+  const byTopicsLeft = (a, b) => (topicsLeft.get(b.ownerUsername) ?? 0) - (topicsLeft.get(a.ownerUsername) ?? 0);
+  const comparers = {
+    priority: [byPriority, byOwner],
+    owner: [byOwner, byPriority],
+    topicsLeft: [byTopicsLeft, byOwner, byPriority],
+  }[sortKey] ?? [byPriority, byOwner];
 
-  return [...topics].sort((a, b) => first(a, b) || second(a, b));
+  return [...topics].sort((a, b) => comparers.reduce((order, compare) => order || compare(a, b), 0));
 };
 
 /**

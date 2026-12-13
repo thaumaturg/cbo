@@ -6,7 +6,7 @@ import SelectButton from "primevue/selectbutton";
 import { computed, ref } from "vue";
 
 const props = defineProps({
-  // "priority" or "owner": what the topics are sorted by first
+  // "priority", "owner" or "topicsLeft": what the topics are sorted by first
   sortKey: {
     type: String,
     required: true,
@@ -28,6 +28,7 @@ const directionOptions = [
 const keyOptions = [
   { label: "By priority", value: "priority" },
   { label: "By owner", value: "owner" },
+  { label: "By topics left", value: "topicsLeft" },
 ];
 
 const popover = ref(null);
@@ -49,7 +50,7 @@ const isDefault = computed(() => isDefaultTopicSort(props));
     @click="(event) => popover.toggle(event)"
   />
   <Popover ref="popover" @show="isOpen = true" @hide="isOpen = false">
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-3 whitespace-nowrap">
       <SelectButton
         :modelValue="sortDirection"
         @update:modelValue="(direction) => emit('update:sortDirection', direction)"

@@ -57,6 +57,7 @@ public sealed class GetMatchTopicsQueryHandler(
                     && !tt.Topic.TopicAuthors.Any(ta => (ta.IsOwner || ta.IsAuthor) && matchPlayerUserIds.Contains(ta.ApplicationUserId))
                     && (!(locksApply && tt.TournamentParticipant!.TopicsUnlocked)
                         || _dbContext.Rounds.Any(r => r.TopicId == tt.TopicId && r.MatchId == query.MatchId)),
+                IsPlayedInTournament = tt.Topic.Rounds.Any(r => r.Match!.TournamentId == query.TournamentId),
                 IsOwnerUnlocked = locksApply && tt.TournamentParticipant!.TopicsUnlocked,
             })
             .ToListAsync(cancellationToken);

@@ -2,7 +2,7 @@
 import MatchTopicFilterMenu from "@/components/MatchTopicFilterMenu.vue";
 import MatchTopicRow from "@/components/MatchTopicRow.vue";
 import MatchTopicSortMenu from "@/components/MatchTopicSortMenu.vue";
-import { matchesTopicFilters, matchesTopicSearch, sortTopics } from "@/utils/match-topics.js";
+import { matchesTopicFilters, matchesTopicSearch, sortTopics, topicsLeftByOwner } from "@/utils/match-topics.js";
 import AutoComplete from "primevue/autocomplete";
 import { computed, nextTick, ref } from "vue";
 
@@ -46,6 +46,11 @@ const canClear = computed(() => props.showClear && !!chosenTopic.value);
 
 const isUnavailable = (topic) => !topic.isAvailable || props.takenTopicIds.includes(topic.topicId);
 
+// The other rounds' choices and this round's own, so picking a topic counts it straight away
+const topicsLeft = computed(() =>
+  topicsLeftByOwner(props.topics, props.modelValue ? [...props.takenTopicIds, props.modelValue] : props.takenTopicIds),
+);
+
 const shownTopics = computed(() =>
   props.topics.filter((topic) => props.settings.showUnavailable || !isUnavailable(topic)),
 );
@@ -54,6 +59,7 @@ const listedTopics = computed(() =>
   sortTopics(
     shownTopics.value.filter((topic) => matchesTopicFilters(topic, props.settings)),
     props.settings,
+    topicsLeft.value,
   ),
 );
 
@@ -139,6 +145,7 @@ const pickTopic = (event) => {
     />
     <MatchTopicFilterMenu
       :topics="topics"
+      :topicsLeft="topicsLeft"
       :hiddenPriorities="settings.hiddenPriorities"
       :hiddenOwners="settings.hiddenOwners"
       :showUnavailable="settings.showUnavailable"

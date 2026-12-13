@@ -3921,6 +3921,7 @@
           "ownerUsername",
           "coAuthorUsernames",
           "isAvailable",
+          "isPlayedInTournament",
           "isOwnerUnlocked"
         ],
         "type": "object",
@@ -3950,6 +3951,9 @@
             }
           },
           "isAvailable": {
+            "type": "boolean"
+          },
+          "isPlayedInTournament": {
             "type": "boolean"
           },
           "isOwnerUnlocked": {

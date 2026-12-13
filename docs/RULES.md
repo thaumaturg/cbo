@@ -312,6 +312,8 @@ The picker shows every topic brought to the tournament. A topic can be picked on
 
 Since you can only bring topics you own, a player's own topics are never played in their own matches.
 
+The filter menu shows how many topics each owner has left: topics no round of the tournament has played and no round of this match has picked yet, available or not. Sort by topics left to list the owners with the most left first, so rounds are spread across everyone's topics.
+
 ### Marking answers
 
 A round is recorded in one of two modes.

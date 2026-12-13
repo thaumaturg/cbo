@@ -12,6 +12,11 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  // Each owner's topics left, shown next to their name (see `topicsLeftByOwner`)
+  topicsLeft: {
+    type: Map,
+    required: true,
+  },
   // Priority indexes whose box is unticked
   hiddenPriorities: {
     type: Array,
@@ -45,6 +50,7 @@ const columns = computed(() => {
       hidden: props.hiddenPriorities,
       label: (priorityIndex) => `#${priorityIndex + 1}`,
       labelClass: "font-mono",
+      detail: null,
       event: "update:hiddenPriorities",
     },
     {
@@ -55,6 +61,7 @@ const columns = computed(() => {
       hidden: props.hiddenOwners,
       label: (owner) => owner,
       labelClass: "",
+      detail: (owner) => `${props.topicsLeft.get(owner) ?? 0} left`,
       event: "update:hiddenOwners",
     },
   ].map((column) => ({ ...column, allTicked: column.values.every((value) => !column.hidden.includes(value)) }));
@@ -115,11 +122,15 @@ const isDefault = computed(() => isDefaultTopicFilter(props));
                 size="small"
                 @update:modelValue="(ticked) => setTicked(column, value, ticked)"
               />
+              <!-- The detail stays whole while a long label is truncated; pre keeps the space before its dot -->
               <label
                 :for="`${id}-${column.key}-${index}`"
-                :class="['truncate cursor-pointer text-sm text-gray-700 dark:text-gray-300', column.labelClass]"
+                class="flex min-w-0 cursor-pointer text-sm text-gray-700 dark:text-gray-300"
               >
-                {{ column.label(value) }}
+                <span :class="['truncate', column.labelClass]">{{ column.label(value) }}</span>
+                <span v-if="column.detail" class="shrink-0 whitespace-pre text-gray-500 dark:text-gray-400">
+                  · {{ column.detail(value) }}</span
+                >
               </label>
             </div>
           </div>

@@ -19,6 +19,13 @@ public record MatchTopicResponse
     public required bool IsAvailable { get; set; }
 
     /// <summary>
+    /// True when a saved round of the tournament uses the topic, in any match, this one included. Unlike
+    /// <see cref="IsAvailable"/>, it doesn't depend on which match asks, so the picker can count each owner's topics
+    /// left in the tournament.
+    /// </summary>
+    public required bool IsPlayedInTournament { get; set; }
+
+    /// <summary>
     /// Whether the Creator has let the participant who brings the topic Unlock topics, so a round can't take it up
     /// until they're locked again.
     /// </summary>

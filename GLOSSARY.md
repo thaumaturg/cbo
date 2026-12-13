@@ -206,6 +206,10 @@ _Avoid_: Number, index, order
 Said of a **Tournament topic** that a round can use: no other round of the tournament uses it, neither its **Owner** nor any of its **Authors** plays in the round's match, and the participant who brings it is **Locked**.
 _Avoid_: Free, unused, playable
 
+**Topics left**:
+How many of the **Tournament topics** an **Owner** brings to a tournament aren't **Played** in it and aren't chosen by any round of the match being recorded, saved or not. It counts them whether or not they are **Available** to that match.
+_Avoid_: Unused topics, free topics, remaining topics
+
 **Empty slot**:
 A skipped priority position among a participant's tournament topics; the tournament topics after it keep their lower priority.
 _Avoid_: Placeholder

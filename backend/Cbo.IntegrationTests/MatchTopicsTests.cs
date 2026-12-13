@@ -45,6 +45,25 @@ public class MatchTopicsTests(ApiFactory api)
         Assert.True(Assert.Single(topics, t => t.TopicId == topicId).IsAvailable);
     }
 
+    [Fact]
+    public async Task A_topic_is_played_in_the_tournament_once_a_round_of_this_or_another_match_uses_it()
+    {
+        TestTournament tournament = await InQualificationsAsync();
+        List<MatchResponse> qualifications = await QualificationsAsync(tournament);
+        (Guid playedHereId, _) = tournament.TakeUnplayedTopic();
+        (Guid playedElsewhereId, _) = tournament.TakeUnplayedTopic();
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(qualifications[0].Id, 1, playedHereId));
+        await TestTournament.Succeeded(await tournament.AddRoundAsync(qualifications[1].Id, 1, playedElsewhereId));
+
+        List<MatchTopicResponse> topics = await tournament.MatchTopicsAsync(qualifications[0].Id);
+
+        Assert.True(Assert.Single(topics, t => t.TopicId == playedHereId).IsPlayedInTournament);
+        Assert.True(Assert.Single(topics, t => t.TopicId == playedElsewhereId).IsPlayedInTournament);
+        Assert.All(
+            topics.Where(t => t.TopicId != playedHereId && t.TopicId != playedElsewhereId),
+            t => Assert.False(t.IsPlayedInTournament));
+    }
+
     [Theory]
     [InlineData(TopicRole.OwnerAuthor)]
     [InlineData(TopicRole.NonAuthorOwner)]
