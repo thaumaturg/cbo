@@ -276,11 +276,13 @@ const onTopicChange = (topicId) => {
 };
 
 const selectTopic = async (topicId) => {
+  // One update when clearing: a second one in the same tick would spread the stale round state and restore the topic
   emitUpdate({
     selectedTopicId: topicId,
     answers: {},
     overrideCosts: {},
     hasChanges: true,
+    ...(topicId ? {} : { questions: [] }),
   });
 
   localAnswers.value = {};
@@ -288,9 +290,6 @@ const selectTopic = async (topicId) => {
 
   if (topicId) {
     await fetchTopicDetails(topicId, { emitChanges: true, showErrors: true });
-  } else {
-    // No topic selected - emit empty questions (watcher handles clearing local state)
-    emitUpdate({ questions: [] });
   }
 };
 
