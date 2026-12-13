@@ -207,7 +207,7 @@ Said of a **Tournament topic** that a round can use: no other round of the tourn
 _Avoid_: Free, unused, playable
 
 **Topics left**:
-How many of the **Tournament topics** an **Owner** brings to a tournament aren't **Played** in it and aren't chosen by any round of the match being recorded, saved or not. It counts them whether or not they are **Available** to that match.
+How many of the **Tournament topics** one participant brings to a tournament aren't **Played** in it and aren't chosen by any round of the match being recorded, saved or not. Since you can only bring topics you own, they are counted per **Owner**, whether or not the topics are **Available** to that match.
 _Avoid_: Unused topics, free topics, remaining topics
 
 **Empty slot**:

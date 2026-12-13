@@ -83,22 +83,23 @@ export const topicsLeftByOwner = (topics, chosenTopicIds) => {
  * one topic, so no further tie-break is needed.
  * @param {Array<Object>} topics - Match topics from the API
  * @param {{ sortKey: string, sortDirection: string }} settings - The round's topic picker settings
- * @param {Map<string, number>} [topicsLeft] - Each owner's topics left (see `topicsLeftByOwner`); needed only to
- *   sort by `topicsLeft`
+ * @param {Map<string, number>} topicsLeft - Each owner's topics left (see `topicsLeftByOwner`)
  * @returns {Array<Object>} A sorted copy
  */
-export const sortTopics = (topics, { sortKey, sortDirection }, topicsLeft = new Map()) => {
+export const sortTopics = (topics, { sortKey, sortDirection }, topicsLeft) => {
   const direction = sortDirection === "desc" ? -1 : 1;
   const byOwner = (a, b) => direction * compareUsernames(a.ownerUsername, b.ownerUsername);
   const byPriority = (a, b) => a.priorityIndex - b.priorityIndex;
-  const byTopicsLeft = (a, b) => (topicsLeft.get(b.ownerUsername) ?? 0) - (topicsLeft.get(a.ownerUsername) ?? 0);
+  const byTopicsLeft = (a, b) => topicsLeft.get(b.ownerUsername) - topicsLeft.get(a.ownerUsername);
   const comparers = {
     priority: [byPriority, byOwner],
     owner: [byOwner, byPriority],
     topicsLeft: [byTopicsLeft, byOwner, byPriority],
-  }[sortKey] ?? [byPriority, byOwner];
+  };
 
-  return [...topics].sort((a, b) => comparers.reduce((order, compare) => order || compare(a, b), 0));
+  return [...topics].sort((a, b) =>
+    (comparers[sortKey] ?? comparers.priority).reduce((order, compare) => order || compare(a, b), 0),
+  );
 };
 
 /**

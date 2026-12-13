@@ -61,7 +61,7 @@ const columns = computed(() => {
       hidden: props.hiddenOwners,
       label: (owner) => owner,
       labelClass: "",
-      detail: (owner) => `${props.topicsLeft.get(owner) ?? 0} left`,
+      detail: (owner) => `${props.topicsLeft.get(owner)} left`,
       event: "update:hiddenOwners",
     },
   ].map((column) => ({ ...column, allTicked: column.values.every((value) => !column.hidden.includes(value)) }));
