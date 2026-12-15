@@ -65,7 +65,12 @@ const {
   handlePage,
   handleSort,
   clearFilters,
-} = useListPage({ listQuery, defaultSort: defaults.sort, load: tournamentService.getTournaments });
+} = useListPage({
+  listQuery,
+  defaultSort: defaults.sort,
+  load: tournamentService.getTournaments,
+  onLoadError: (result) => notify.error("Load Failed", result.message),
+});
 
 const showCreateDialog = ref(false);
 

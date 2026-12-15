@@ -13,6 +13,7 @@ import {
   useListQuery,
 } from "@/composables/use-list-query.js";
 import { topicService } from "@/services/topic-service.js";
+import { useNotify } from "@/utils/notify.js";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Select from "primevue/select";
@@ -53,6 +54,7 @@ const isOwnerOptions = [
   { label: "I'm not the owner", value: false },
 ];
 
+const notify = useNotify();
 const listQuery = useListQuery({
   parse,
   defaults,
@@ -68,7 +70,12 @@ const {
   handlePage,
   handleSort,
   clearFilters,
-} = useListPage({ listQuery, defaultSort: defaults.sort, load: topicService.getTopics });
+} = useListPage({
+  listQuery,
+  defaultSort: defaults.sort,
+  load: topicService.getTopics,
+  onLoadError: (result) => notify.error("Load Failed", result.message),
+});
 
 const handlePlayedChange = (played) => {
   update({ played: played ?? undefined }, { resetPage: true });
