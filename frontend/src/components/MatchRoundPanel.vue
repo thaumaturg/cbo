@@ -2,10 +2,10 @@
 import LinkifiedText from "@/components/LinkifiedText.vue";
 import MatchTopicPicker from "@/components/MatchTopicPicker.vue";
 import { LIMITS } from "@/domain/limits.js";
-import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
 import { useAuthStore } from "@/stores/auth.js";
 import { useNotify } from "@/utils/notify.js";
 import { tournamentTopicRoute } from "@/utils/tournament.js";
+import { useMatchRoundViewModel } from "@/view-models/match-round/use-match-round-view-model.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -14,7 +14,7 @@ import RadioButton from "primevue/radiobutton";
 import Skeleton from "primevue/skeleton";
 import ToggleSwitch from "primevue/toggleswitch";
 import { useConfirm } from "primevue/useconfirm";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 
 const props = defineProps({
@@ -68,176 +68,48 @@ const notify = useNotify();
 const confirm = useConfirm();
 const route = useRoute();
 const authStore = useAuthStore();
-const localQuestions = ref([]);
-const localAnswers = ref({});
-const localOverrideCosts = ref({});
-const localIsOverrideMode = ref(false);
-const topicAuthors = ref([]);
-const topicDescription = ref("");
-const topicDetailsLoadedForId = ref(null);
-// Start in loading state if there's already a topic selected (so everything loads together)
-const isLoadingTopicDetails = ref(!!props.roundState?.selectedTopicId);
 
-watch(
-  () => props.roundState,
-  (newState) => {
-    // Sync answers and mode from parent (these are managed by parent)
-    localAnswers.value = { ...newState.answers };
-    localOverrideCosts.value = { ...newState.overrideCosts };
-    localIsOverrideMode.value = newState.isOverrideMode || false;
-
-    if (!newState.selectedTopicId) {
-      localQuestions.value = [];
-      topicAuthors.value = [];
-      topicDescription.value = "";
-      topicDetailsLoadedForId.value = null;
-    }
-  },
-  { immediate: true, deep: true },
+const vm = reactive(
+  useMatchRoundViewModel({
+    roundState: () => props.roundState,
+    roundIndex: () => props.roundIndex,
+    allRoundStates: () => props.allRoundStates,
+    topics: () => props.topics,
+    matchRounds: () => props.matchRounds,
+    tournamentId: () => props.tournamentId,
+    canEdit: () => props.canEdit,
+    updateRoundState: (state) => emit("update:roundState", state),
+  }),
 );
 
-onMounted(async () => {
-  if (props.roundState.selectedTopicId && !topicDetailsLoadedForId.value) {
-    await fetchTopicDetails(props.roundState.selectedTopicId);
-  }
-});
-
-// Topics the match's other rounds have chosen, saved or not, which this round can't pick
-const takenTopicIds = computed(() =>
-  props.allRoundStates
-    .filter((_, idx) => idx !== props.roundIndex)
-    .map((r) => r.selectedTopicId)
-    .filter((id) => id !== null),
-);
-
-const getRoundByTopicId = (topicId) => {
-  return props.matchRounds?.find((r) => r.topicId === topicId) || null;
-};
-
-const getTopicById = (topicId) => {
-  return props.topics.find((t) => t.topicId === topicId) || null;
-};
+onMounted(() => vm.loadTopicDetails());
 
 // The topic page of the round's topic, whose Back returns to this match
-const selectedTopicRoute = computed(() => {
-  const topicId = props.roundState.selectedTopicId;
-  const ownerUsername = getTopicById(topicId)?.ownerUsername ?? getRoundByTopicId(topicId)?.topicOwnerUsername;
-  return tournamentTopicRoute({ tournamentId: props.tournamentId, topicId, ownerUsername }, authStore.userName, {
-    matchId: route.params.matchId,
-  });
-});
-
-const actualAuthors = computed(() => {
-  return topicAuthors.value.filter((a) => a.isAuthor);
-});
-
-/**
- * Fetches topic details (questions, authors, description) from the API.
- * @param {string} topicId - The topic ID to fetch
- * @param {Object} options - Options for the fetch behavior
- * @param {boolean} options.emitChanges - Whether to emit changes to parent (for new topic selection)
- * @param {boolean} options.showErrors - Whether to show error notifications
- */
-const fetchTopicDetails = async (topicId, { emitChanges = false, showErrors = false } = {}) => {
-  isLoadingTopicDetails.value = true;
-  try {
-    const result = await tournamentTopicsService.getTournamentTopic(props.tournamentId, topicId);
-    if (result.success) {
-      localQuestions.value = result.data.questions || [];
-      topicAuthors.value = result.data.authors || [];
-      topicDescription.value = result.data.description || "";
-      topicDetailsLoadedForId.value = topicId;
-
-      if (emitChanges) {
-        emitUpdate({ questions: result.data.questions || [] });
-      }
-    } else {
-      localQuestions.value = [];
-      topicAuthors.value = [];
-      topicDescription.value = "";
-      topicDetailsLoadedForId.value = null;
-
-      if (showErrors) {
-        notify.error("Topic Load Failed", result.message);
-      }
-      if (emitChanges) {
-        emitUpdate({ questions: [] });
-      }
-    }
-  } catch {
-    localQuestions.value = [];
-    topicAuthors.value = [];
-    topicDescription.value = "";
-    topicDetailsLoadedForId.value = null;
-
-    if (showErrors) {
-      notify.error("Topic Load Failed", "Could not load the questions. Please try again.");
-    }
-    if (emitChanges) {
-      emitUpdate({ questions: [] });
-    }
-  } finally {
-    isLoadingTopicDetails.value = false;
-  }
-};
-
-const getAnswerValue = (questionId, participantId) => {
-  const key = `${questionId}::${participantId}`;
-  return localAnswers.value[key] ?? null;
-};
-
-const getOverrideCostValue = (questionId, participantId) => {
-  const key = `${questionId}::${participantId}`;
-  return localOverrideCosts.value[key] ?? null;
-};
+const selectedTopicRoute = computed(() =>
+  tournamentTopicRoute(
+    {
+      tournamentId: props.tournamentId,
+      topicId: props.roundState.selectedTopicId,
+      ownerUsername: vm.selectedTopicOwnerUsername,
+    },
+    authStore.userName,
+    { matchId: route.params.matchId },
+  ),
+);
 
 const setAnswerValue = (questionId, participantId, value) => {
-  if (!props.canEdit) return;
-
-  const key = `${questionId}::${participantId}`;
-  const currentValue = localAnswers.value[key];
-
-  if (currentValue === value) {
-    localAnswers.value[key] = null;
-    emitUpdate({ hasChanges: true, answers: { ...localAnswers.value } });
-    return;
+  const refusal = vm.setAnswerValue(questionId, participantId, value);
+  if (refusal) {
+    notify.warn("Invalid Selection", refusal);
   }
-
-  if (value === true) {
-    const existingCorrectKey = Object.entries(localAnswers.value).find(
-      ([k, v]) => k.startsWith(`${questionId}::`) && k !== key && v === true,
-    );
-
-    if (existingCorrectKey) {
-      notify.warn("Invalid Selection", "Each question can have only one correct answer.");
-      return;
-    }
-  }
-
-  localAnswers.value[key] = value;
-  emitUpdate({ hasChanges: true, answers: { ...localAnswers.value } });
 };
-
-const setOverrideCostValue = (questionId, participantId, value) => {
-  if (!props.canEdit) return;
-
-  const key = `${questionId}::${participantId}`;
-  localOverrideCosts.value[key] = value;
-  emitUpdate({ hasChanges: true, overrideCosts: { ...localOverrideCosts.value } });
-};
-
-const hasEnteredAnswers = computed(
-  () =>
-    Object.values(localAnswers.value).some((value) => value != null) ||
-    Object.values(localOverrideCosts.value).some((value) => value != null),
-);
 
 // Remounts the topic picker and mode switch, which keep a declined value shown although the round never took it
 const controlsKey = ref(0);
 
 // Changing what the answers are about clears them, so entered answers are only dropped once the user agrees
 const confirmClearingAnswers = (change, apply) => {
-  if (!hasEnteredAnswers.value) {
+  if (!vm.hasEnteredAnswers) {
     apply();
     return;
   }
@@ -256,47 +128,17 @@ const confirmClearingAnswers = (change, apply) => {
 const toggleOverrideMode = (newValue) => {
   if (!props.canEdit) return;
 
-  confirmClearingAnswers("scoring mode", () => {
-    localIsOverrideMode.value = newValue;
-    localAnswers.value = {};
-    localOverrideCosts.value = {};
-    emitUpdate({
-      isOverrideMode: newValue,
-      answers: {},
-      overrideCosts: {},
-      hasChanges: true,
-    });
-  });
+  confirmClearingAnswers("scoring mode", () => vm.setOverrideMode(newValue));
 };
 
 const onTopicChange = (topicId) => {
   if (!props.canEdit) return;
 
-  confirmClearingAnswers("topic", () => selectTopic(topicId));
-};
-
-const selectTopic = async (topicId) => {
-  // One update when clearing: a second one in the same tick would spread the stale round state and restore the topic
-  emitUpdate({
-    selectedTopicId: topicId,
-    answers: {},
-    overrideCosts: {},
-    hasChanges: true,
-    ...(topicId ? {} : { questions: [] }),
-  });
-
-  localAnswers.value = {};
-  localOverrideCosts.value = {};
-
-  if (topicId) {
-    await fetchTopicDetails(topicId, { emitChanges: true, showErrors: true });
-  }
-};
-
-const emitUpdate = (updates) => {
-  emit("update:roundState", {
-    ...props.roundState,
-    ...updates,
+  confirmClearingAnswers("topic", async () => {
+    const result = await vm.selectTopic(topicId);
+    if (result && !result.success) {
+      notify.error("Topic Load Failed", result.message);
+    }
   });
 };
 
@@ -320,7 +162,7 @@ const handleDelete = () => {
           :modelValue="roundState.selectedTopicId"
           @update:modelValue="onTopicChange"
           :topics="topics"
-          :takenTopicIds="takenTopicIds"
+          :takenTopicIds="vm.takenTopicIds"
           :settings="topicPickerSettings"
           @update:settings="(settings) => emit('update:topicPickerSettings', settings)"
           :showClear="!roundState.existingRoundId"
@@ -344,7 +186,7 @@ const handleDelete = () => {
         <label class="font-semibold text-gray-700 dark:text-gray-300">Topic</label>
         <p class="text-gray-800 dark:text-gray-200">
           <RouterLink :to="selectedTopicRoute" class="font-semibold hover:underline">
-            {{ getRoundByTopicId(roundState.selectedTopicId)?.topicTitle || `Topic ID: ${roundState.selectedTopicId}` }}
+            {{ vm.selectedTopicTitle || `Topic ID: ${roundState.selectedTopicId}` }}
           </RouterLink>
         </p>
       </div>
@@ -353,7 +195,7 @@ const handleDelete = () => {
     <!-- Topic Details Section (shared for both modes) -->
     <template v-if="roundState.selectedTopicId">
       <!-- Loading skeleton for topic details and table -->
-      <template v-if="isLoadingTopicDetails">
+      <template v-if="vm.isLoadingTopicDetails">
         <!-- Authors/Description skeleton -->
         <div class="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md">
           <div class="flex items-center gap-2 mb-3">
@@ -398,7 +240,7 @@ const handleDelete = () => {
       <!-- Authors display -->
       <transition name="fade">
         <div
-          v-if="!isLoadingTopicDetails && actualAuthors.length > 0"
+          v-if="!vm.isLoadingTopicDetails && vm.actualAuthors.length > 0"
           class="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md"
         >
           <h3 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
@@ -406,7 +248,7 @@ const handleDelete = () => {
           </h3>
           <div class="flex flex-wrap gap-4">
             <div
-              v-for="author in actualAuthors"
+              v-for="author in vm.actualAuthors"
               :key="author.id"
               class="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg"
             >
@@ -419,24 +261,24 @@ const handleDelete = () => {
       <!-- Topic Description -->
       <transition name="fade">
         <div
-          v-if="!isLoadingTopicDetails && topicDescription"
+          v-if="!vm.isLoadingTopicDetails && vm.topicDescription"
           class="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md"
         >
           <h3 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
             <i class="pi pi-align-left mr-2 text-purple-500"></i>Description
           </h3>
-          <LinkifiedText :text="topicDescription" class="block text-gray-700 dark:text-gray-300" />
+          <LinkifiedText :text="vm.topicDescription" class="block text-gray-700 dark:text-gray-300" />
         </div>
       </transition>
 
       <!-- Override Mode Toggle -->
       <div
-        v-if="!isLoadingTopicDetails"
+        v-if="!vm.isLoadingTopicDetails"
         class="flex items-center gap-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
       >
         <ToggleSwitch
           :key="`mode-${controlsKey}`"
-          :modelValue="localIsOverrideMode"
+          :modelValue="vm.localIsOverrideMode"
           @update:modelValue="toggleOverrideMode"
           :disabled="!canEdit"
         />
@@ -445,9 +287,9 @@ const handleDelete = () => {
     </template>
 
     <!-- Questions Table (shown when topic is selected and details are loaded) -->
-    <div v-if="roundState.selectedTopicId && !isLoadingTopicDetails && localQuestions.length > 0">
+    <div v-if="roundState.selectedTopicId && !vm.isLoadingTopicDetails && vm.localQuestions.length > 0">
       <DataTable
-        :value="localQuestions"
+        :value="vm.localQuestions"
         dataKey="id"
         stripedRows
         size="small"
@@ -490,10 +332,10 @@ const handleDelete = () => {
           </template>
           <template #body="{ data }">
             <!-- Override Mode: Input field for custom score -->
-            <div v-if="localIsOverrideMode" class="flex justify-center">
+            <div v-if="vm.localIsOverrideMode" class="flex justify-center">
               <InputNumber
-                :modelValue="getOverrideCostValue(data.id, participant.id)"
-                @update:modelValue="(val) => setOverrideCostValue(data.id, participant.id, val)"
+                :modelValue="vm.getOverrideCostValue(data.id, participant.id)"
+                @update:modelValue="(val) => vm.setOverrideCostValue(data.id, participant.id, val)"
                 :disabled="!canEdit"
                 :min="LIMITS.rounds.overrideCostMin"
                 :max="LIMITS.rounds.overrideCostMax"
@@ -509,7 +351,7 @@ const handleDelete = () => {
                 @click="canEdit && setAnswerValue(data.id, participant.id, true)"
               >
                 <RadioButton
-                  :modelValue="getAnswerValue(data.id, participant.id)"
+                  :modelValue="vm.getAnswerValue(data.id, participant.id)"
                   :value="true"
                   :pt="{ input: { class: 'pointer-events-none' } }"
                   :disabled="!canEdit"
@@ -523,7 +365,7 @@ const handleDelete = () => {
                 @click="canEdit && setAnswerValue(data.id, participant.id, false)"
               >
                 <RadioButton
-                  :modelValue="getAnswerValue(data.id, participant.id)"
+                  :modelValue="vm.getAnswerValue(data.id, participant.id)"
                   :value="false"
                   :pt="{ input: { class: 'pointer-events-none' } }"
                   :disabled="!canEdit"
@@ -570,7 +412,7 @@ const handleDelete = () => {
 
     <!-- No questions available -->
     <div
-      v-else-if="!isLoadingTopicDetails && localQuestions.length === 0"
+      v-else-if="!vm.isLoadingTopicDetails && vm.localQuestions.length === 0"
       class="text-center py-8 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded-lg"
     >
       <i class="pi pi-exclamation-circle text-3xl mb-2 block"></i>
