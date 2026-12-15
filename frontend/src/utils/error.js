@@ -1,4 +1,4 @@
-const DEFAULT_FALLBACK = "An unexpected error occurred. Please try again.";
+export const UNEXPECTED_ERROR = "An unexpected error occurred. Please try again.";
 const NETWORK_ERROR = "Can't reach the server. Check your connection and try again.";
 
 const isNonEmptyString = (value) => typeof value === "string" && value.trim() !== "";
@@ -30,7 +30,7 @@ const getApiFieldErrors = (error) => {
  * @param {string} [fallback] - Message used when the response has nothing readable
  * @returns {string} - Display message
  */
-export const getApiErrorMessage = (error, fallback = DEFAULT_FALLBACK) => {
+export const getApiErrorMessage = (error, fallback = UNEXPECTED_ERROR) => {
   if (error?.isAxiosError && !error.response) return NETWORK_ERROR;
 
   const problem = error?.response?.data;
@@ -42,7 +42,8 @@ export const getApiErrorMessage = (error, fallback = DEFAULT_FALLBACK) => {
 
 /**
  * @typedef {{ success: true, data: Object } | { success: false, error: string, message: string,
- *   errors: Record<string, string[]>, status?: number }} ServiceResult - The service envelope (see `utils/error.js`)
+ *   errors: Record<string, string[]>, status?: number }} ServiceResult - The service envelope: what every service
+ *   method resolves to
  */
 
 /**
@@ -57,7 +58,7 @@ export const getApiErrorMessage = (error, fallback = DEFAULT_FALLBACK) => {
  * @param {string} [fallback] - Message used when the response has nothing readable
  * @returns {{ success: false, error: string, message: string, errors: Record<string, string[]>, status: number | undefined }}
  */
-export const apiFailure = (error, fallback = DEFAULT_FALLBACK) => {
+export const apiFailure = (error, fallback = UNEXPECTED_ERROR) => {
   const formMessage = getApiErrorMessage(error, fallback);
   const errors = getApiFieldErrors(error);
 

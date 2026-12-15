@@ -13,7 +13,8 @@ const QUESTION_FIELD_PREFIX = /^questions\[(\d+)\]\./;
  * @property {number} id - Its position in the sheet, from 0
  * @property {string} title
  * @property {string | null} description
- * @property {{ questionNumber: number, cost: number | null, text: string, answer: string, comment: string | null }[]} questions
+ * @property {{ questionNumber: number, cost: number | null, text: string, answer: string,
+ *   comment: string | null }[]} questions
  * @property {number} totalCost
  * @property {string[]} errors - The parser's errors, fixed at paste time; empty when the topic is valid
  */
@@ -79,7 +80,8 @@ const QUESTION_FIELD_PREFIX = /^questions\[(\d+)\]\./;
  *     in sheet order up to the limit, or unticks them all.
  */
 export function useTopicImportViewModel() {
-  // The parsed paste: `{ topics, skippedCount }`, each topic with an `id` (its position in the sheet); null before a paste
+  // The parsed paste: `{ topics, skippedCount }`, each topic with an `id` (its position in the sheet); null before
+  // a paste
   const preview = ref(null);
   const tickedIds = ref(new Set());
   const isAuthor = ref(true);
@@ -157,7 +159,8 @@ export function useTopicImportViewModel() {
     return match ? `Question ${Number(match[1]) + 1}: ${message}` : message;
   };
 
-  // Places each `topics[i]…` error on the topic it came from (`i` indexes the submitted topics); the rest go above the list
+  // Places each `topics[i]…` error on the topic it came from (`i` indexes the submitted topics); the rest go above
+  // the list
   const applyFailure = (result, submittedIds) => {
     if (result.status === 413) {
       formError.value = TOO_MUCH_DATA_MESSAGE;
