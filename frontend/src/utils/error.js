@@ -41,6 +41,11 @@ export const getApiErrorMessage = (error, fallback = DEFAULT_FALLBACK) => {
 };
 
 /**
+ * @typedef {{ success: true, data: Object } | { success: false, error: string, message: string,
+ *   errors: Record<string, string[]>, status?: number }} ServiceResult - The service envelope (see `utils/error.js`)
+ */
+
+/**
  * Build the failure envelope every service method returns.
  * - `error` is the form-level message only (see `getApiErrorMessage`); forms show it through
  *   `toFormFailure`, which decides whether a banner is needed at all.
