@@ -27,10 +27,7 @@ const createEmptyFormData = () => ({
  * @typedef {"text" | "answer" | "comment" | "cost"} TopicQuestionField - A cell of a questions table row
  */
 
-/**
- * @typedef {{ success: true, data: Object } | { success: false, error: string, message: string,
- *   errors: Record<string, string[]>, status?: number }} ServiceResult - The service envelope (see `utils/error.js`)
- */
+/** @typedef {import("@/utils/error.js").ServiceResult} ServiceResult */
 
 /**
  * The state, rules and actions of the topic screen (`TopicView.vue`): creating a topic, editing one the current user
