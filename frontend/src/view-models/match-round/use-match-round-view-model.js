@@ -163,7 +163,8 @@ export function useMatchRoundViewModel({
    * Fetches topic details (questions, authors, description) from the API.
    * @param {string} topicId - The topic ID to fetch
    * @param {Object} options - Options for the fetch behavior
-   * @param {boolean} options.emitChanges - Whether to emit changes to parent (for new topic selection)
+   * @param {boolean} options.emitChanges - Whether to send the questions to the parent through `updateRoundState`
+   *   (for a new topic selection)
    * @returns {Promise<ServiceResult>} - The service envelope, or a `clientFailure` when the call threw
    */
   const fetchTopicDetails = async (topicId, { emitChanges = false } = {}) => {

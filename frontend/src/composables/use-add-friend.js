@@ -1,5 +1,5 @@
 import { friendsService } from "@/services/friends-service.js";
-import { toFormFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, toFormFailure } from "@/utils/error.js";
 import { ref, watch } from "vue";
 
 /**
@@ -52,7 +52,7 @@ export function useAddFriend() {
       fieldError.value = failure.fieldErrors.username ?? "";
       return result;
     } catch (error) {
-      banner.value = "An unexpected error occurred. Please try again.";
+      banner.value = UNEXPECTED_ERROR;
       console.error("Error adding friend:", error);
     } finally {
       isAdding.value = false;

@@ -31,7 +31,7 @@ const tournamentId = computed(() => route.params.tournamentId);
 
 const vm = reactive(
   useMatchViewModel({
-    tournamentId: () => route.params.tournamentId,
+    tournamentId: () => tournamentId.value,
     matchId: () => route.params.matchId,
   }),
 );

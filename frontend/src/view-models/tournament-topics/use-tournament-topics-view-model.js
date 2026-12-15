@@ -2,13 +2,11 @@ import { PAGING } from "@/domain/limits.js";
 import { topicService } from "@/services/topic-service.js";
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
-import { clientFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { isPreparationsStage, topicLocksApplyIn, topicsEditMode, topicsMaxFor } from "@/utils/tournament.js";
 import { sameUsername } from "@/utils/username.js";
 import { useTournamentTopicRows } from "@/view-models/tournament-topics/use-tournament-topic-rows.js";
 import { computed, ref } from "vue";
-
-const UNEXPECTED_ERROR = "An unexpected error occurred. Please try again.";
 
 /** @typedef {import("@/utils/error.js").ServiceResult} ServiceResult */
 

@@ -1,6 +1,6 @@
 import { topicService } from "@/services/topic-service.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
-import { clientFailure, toFormFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, clientFailure, toFormFailure } from "@/utils/error.js";
 import { useTopicAuthors } from "@/view-models/topic/use-topic-authors.js";
 import { useTopicQuestions } from "@/view-models/topic/use-topic-questions.js";
 import { computed, ref } from "vue";
@@ -320,7 +320,7 @@ export function useTopicViewModel({ topicId, tournamentId, currentUsername }) {
       return result;
     } catch {
       formStatus.value = "error";
-      generalError.value = "An unexpected error occurred. Please try again.";
+      generalError.value = UNEXPECTED_ERROR;
       return null;
     }
   };

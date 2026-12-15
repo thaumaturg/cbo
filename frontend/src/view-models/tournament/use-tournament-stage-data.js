@@ -86,14 +86,11 @@ export function useTournamentStageData({ tournamentId, isInPreparations, isInPla
   return {
     matches,
     participants,
-    isLoadingMatches,
-    isLoadingParticipants,
     isLoadingStageData,
     qualificationMatches,
     canStartPlayoff,
     canEndTournament,
     loadMatches,
-    loadParticipants,
     loadStageData,
   };
 }

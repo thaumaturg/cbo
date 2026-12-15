@@ -1,11 +1,9 @@
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
-import { clientFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { isPreparationsStage, topicLocksApplyIn } from "@/utils/tournament.js";
 import { useParticipantsAddForm } from "@/view-models/tournament-participants/use-participants-add-form.js";
 import { useParticipantsRoster } from "@/view-models/tournament-participants/use-participants-roster.js";
 import { computed, ref } from "vue";
-
-const UNEXPECTED_ERROR = "An unexpected error occurred. Please try again.";
 
 // Every role a participant can be given; the Players' Role Select offers all of them
 export const roleOptions = [
@@ -82,12 +80,12 @@ export const roleOptions = [
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `participants` are all of the tournament's participants, of every role, as last loaded or changed.
- *   `isLoading` is set while they load and `loadError` is the panel's banner after a failed load. `isAdding`,
- *   `isSavingSeeding` and `isChangingRole` are set while their action runs, including its follow-up reload.
- *   `roleSelectsVersion` goes up after every role change; the view keys the role Selects with it, because a Select
- *   keeps the picked role even when the change fails. `pickedFriend`, `newUsername` and `newRole` are bound to the
- *   add form; picking a friend clears the typed username and typing one unpicks the friend. `addError` is the add
- *   form's banner and `addFieldErrors` its errors per field; editing the form clears the field errors only.
+ *   `isLoading` is set while they load and `loadError` is the panel's banner after a failed load. `isAdding` is set
+ *   while a participant is added, and `isSavingSeeding` and `isChangingRole` while their action runs, including its
+ *   follow-up reload. `roleSelectsVersion` goes up after every role change; the view keys the role Selects with it,
+ *   because a Select keeps the picked role even when the change fails. `pickedFriend`, `newUsername` and `newRole` are
+ *   bound to the add form; picking a friend clears the typed username and typing one unpicks the friend. `addError` is
+ *   the add form's banner and `addFieldErrors` its errors per field; editing the form clears the field errors only.
  *   `changingTopicLockId` is the participant whose topics are being locked or unlocked. The form starts over when
  *   `readOnly` or `staffOnly` changes.
  *

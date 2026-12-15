@@ -31,7 +31,7 @@ const confirm = useConfirm();
 
 const tournamentId = computed(() => route.params.tournamentId);
 
-const vm = reactive(useTournamentViewModel({ tournamentId: () => route.params.tournamentId }));
+const vm = reactive(useTournamentViewModel({ tournamentId: () => tournamentId.value }));
 
 // A link can open a tab, such as the topic page's Back to Brought Topics
 const MANAGEMENT_TABS = ["participants", "my-topics", "brought-topics", "settings"];

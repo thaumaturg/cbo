@@ -1,5 +1,5 @@
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
-import { clientFailure, toFormFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, clientFailure, toFormFailure } from "@/utils/error.js";
 import { computed, ref, watch } from "vue";
 
 /**
@@ -66,7 +66,7 @@ export function useParticipantsAddForm({ tournamentId, readOnly, staffOnly, part
       }
       return result;
     } catch (error) {
-      addError.value = "An unexpected error occurred. Please try again.";
+      addError.value = UNEXPECTED_ERROR;
       console.error("Error adding participant:", error);
       return clientFailure(addError.value);
     } finally {

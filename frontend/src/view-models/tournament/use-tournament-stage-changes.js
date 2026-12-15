@@ -1,8 +1,8 @@
 import { tournamentService } from "@/services/tournament-service.js";
-import { clientFailure } from "@/utils/error.js";
+import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { ref } from "vue";
 
-const UNEXPECTED_ERROR = "An unexpected error occurred. Please try again.";
+/** @typedef {import("@/utils/error.js").ServiceResult} ServiceResult */
 
 /**
  * The tournament's stage changes for `useTournamentViewModel`: Start Qualifications, Start Playoff and End
@@ -10,10 +10,9 @@ const UNEXPECTED_ERROR = "An unexpected error occurred. Please try again.";
  * @param {Object} inputs
  * @param {() => Object} inputs.tournament - The loaded tournament
  * @param {(tournament: Object) => void} inputs.applyTournament - Replaces the tournament
- * @param {() => Promise<import("@/utils/error.js").ServiceResult>} inputs.refresh - Reloads the tournament
- * @param {() => Promise<import("@/utils/error.js").ServiceResult | undefined>} inputs.loadStageData - Reloads the
- *   matches and Players
- * @param {() => Promise<import("@/utils/error.js").ServiceResult | undefined>} inputs.loadMatches - Reloads the matches
+ * @param {() => Promise<ServiceResult>} inputs.refresh - Reloads the tournament
+ * @param {() => Promise<ServiceResult | undefined>} inputs.loadStageData - Reloads the matches and Players
+ * @param {() => Promise<ServiceResult | undefined>} inputs.loadMatches - Reloads the matches
  */
 export function useTournamentStageChanges({ tournament, applyTournament, refresh, loadStageData, loadMatches }) {
   const isStartingQualifications = ref(false);
