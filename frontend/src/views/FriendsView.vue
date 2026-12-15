@@ -48,10 +48,11 @@ const fetchFriends = async () => {
 };
 
 const handleAddFriend = async () => {
-  const friend = await add();
+  const result = await add();
 
-  if (friend) {
-    friends.value = [...friends.value, friend].sort(byUsername);
+  if (result?.success) {
+    notify.success("Friend added", `"${result.data.username}" was added to your friend list.`);
+    friends.value = [...friends.value, result.data].sort(byUsername);
   } else {
     // The input is disabled while adding, so focus it only once it is enabled again
     await focusFirstInvalid(addForm.value);

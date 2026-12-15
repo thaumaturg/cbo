@@ -1,6 +1,5 @@
 import { friendsService } from "@/services/friends-service.js";
 import { toFormFailure } from "@/utils/error.js";
-import { useNotify } from "@/utils/notify.js";
 import { ref, watch } from "vue";
 
 /**
@@ -11,12 +10,12 @@ import { ref, watch } from "vue";
  *   fieldError: import("vue").Ref<string>,
  *   banner: import("vue").Ref<string>,
  *   isAdding: import("vue").Ref<boolean>,
- *   add: () => Promise<{ accountId: string, username: string, addedAt: string } | null>,
- * }} - `add` resolves to the new friend, or null when it wasn't added
+ *   add: () => Promise<import("@/utils/error.js").ServiceResult | null>,
+ * }} - `add` resolves to null when nothing reached the server, else to the service envelope. On success the form
+ *   is already reset and `data` is the new friend, `{ accountId, username, addedAt }`; on failure `banner` and
+ *   `fieldError` are already set.
  */
 export function useAddFriend() {
-  const notify = useNotify();
-
   const username = ref("");
   const fieldError = ref("");
   const banner = ref("");
@@ -45,13 +44,13 @@ export function useAddFriend() {
 
       if (result.success) {
         reset();
-        notify.success("Friend added", `"${result.data.username}" was added to your friend list.`);
-        return result.data;
+        return result;
       }
 
       const failure = toFormFailure(result, ["username"]);
       banner.value = failure.banner;
       fieldError.value = failure.fieldErrors.username ?? "";
+      return result;
     } catch (error) {
       banner.value = "An unexpected error occurred. Please try again.";
       console.error("Error adding friend:", error);

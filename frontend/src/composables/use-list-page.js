@@ -1,6 +1,5 @@
 import { FIRST_PAGE, parseText } from "@/composables/use-list-query.js";
-import { useNotify } from "@/utils/notify.js";
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, watch } from "vue";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -14,19 +13,28 @@ const SEARCH_DELAY_MS = 300;
  * - A page past the end of a non-empty list moves to the last page without a new history entry.
  * - The search box has its own text, written to the URL 300 ms after typing stops.
  *
- * Call it from the `setup` of a component rendered by a route.
+ * Call it in an effect scope, usually the `setup` of the route component that built `listQuery`. It stops with
+ * that scope.
  *
  * @example
  * const listQuery = useListQuery({ parse, defaults, filterKeys: ["search", "played", "isAuthor"] });
  * const { items, isLoading, paging, searchText, handleSearchInput, handlePage, handleSort, clearFilters } =
- *   useListPage({ listQuery, defaultSort: defaults.sort, load: topicService.getTopics });
+ *   useListPage({
+ *     listQuery,
+ *     defaultSort: defaults.sort,
+ *     load: topicService.getTopics,
+ *     onLoadError: (result) => notify.error("Load Failed", result.message),
+ *   });
  *
  * @param {Object} options - The list to load
  * @param {ReturnType<typeof import("@/composables/use-list-query.js").useListQuery>} options.listQuery - The
  *   list's URL state
  * @param {string} options.defaultSort - The list's default sort. It shows no sort indicator in the table.
- * @param {(params: Object, options: { signal: AbortSignal }) => Promise<{ success: boolean, data?: Object,
- *   message?: string }>} options.load - The service call. `data` is a page: `{ items, page, pageSize, totalCount }`.
+ * @param {(params: Object, options: { signal: AbortSignal }) => Promise<import("@/utils/error.js").ServiceResult>}
+ *   options.load - The service call. `data` is a page: `{ items, page, pageSize, totalCount }`.
+ * @param {(result: import("@/utils/error.js").ServiceResult) => void} options.onLoadError - Called with the failure
+ *   envelope when a load fails. Not called for a cancelled request, whether a newer one replaced it or the scope
+ *   stopped.
  * @returns {{
  *   items: import("vue").Ref<Object[]>,
  *   totalCount: import("vue").Ref<number>,
@@ -40,9 +48,8 @@ const SEARCH_DELAY_MS = 300;
  * }} - `paging` goes to the table's `paging` prop, and the handlers to its `page` and `sort` events,
  *   the search box's `update:modelValue` and the Clear filters button's `click`
  */
-export function useListPage({ listQuery, defaultSort, load }) {
+export function useListPage({ listQuery, defaultSort, load, onLoadError }) {
   const { params, update, reset } = listQuery;
-  const notify = useNotify();
 
   const items = ref([]);
   const totalCount = ref(0);
@@ -65,7 +72,7 @@ export function useListPage({ listQuery, defaultSort, load }) {
 
     isLoading.value = true;
     const result = await load(listParams, { signal: controller.signal });
-    // A newer request replaced this one, or the view unmounted: its result is stale, not an error
+    // A newer request replaced this one, or the scope stopped: its result is stale, not an error
     if (controller.signal.aborted) return;
 
     isLoading.value = false;
@@ -78,7 +85,7 @@ export function useListPage({ listQuery, defaultSort, load }) {
         update({ page: Math.ceil(result.data.totalCount / listParams.pageSize) }, { replace: true });
       }
     } else {
-      notify.error("Load Failed", result.message);
+      onLoadError(result);
     }
   };
 
@@ -133,7 +140,7 @@ export function useListPage({ listQuery, defaultSort, load }) {
     reset();
   };
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     cancelPendingSearch();
     requestController?.abort();
   });
