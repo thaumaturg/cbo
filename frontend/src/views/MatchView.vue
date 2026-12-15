@@ -1,12 +1,6 @@
 <script setup>
 import MatchRoundPanel from "@/components/MatchRoundPanel.vue";
-import { LIMITS } from "@/domain/limits.js";
-import { tournamentMatchesService } from "@/services/tournament-matches-service.js";
-import { tournamentRoundsService } from "@/services/tournament-rounds-service.js";
-import { tournamentService } from "@/services/tournament-service.js";
 import {
-  confirmationFollowUp,
-  isMatchFinished,
   matchTitle,
   outcomeLabel,
   outcomeTagClass,
@@ -14,8 +8,8 @@ import {
   playersByOutcome,
   reopenDeletionTitle,
 } from "@/utils/match.js";
-import { defaultTopicPickerSettings } from "@/utils/match-topics.js";
 import { useNotify } from "@/utils/notify.js";
+import { useMatchViewModel } from "@/view-models/match/use-match-view-model.js";
 import Accordion from "primevue/accordion";
 import AccordionContent from "primevue/accordioncontent";
 import AccordionHeader from "primevue/accordionheader";
@@ -24,7 +18,7 @@ import Button from "primevue/button";
 import ConfirmDialog from "primevue/confirmdialog";
 import Tag from "primevue/tag";
 import { useConfirm } from "primevue/useconfirm";
-import { computed, ref, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 
 const REOPEN_CONFIRM_GROUP = "reopen-match";
@@ -34,56 +28,22 @@ const notify = useNotify();
 const confirm = useConfirm();
 
 const tournamentId = computed(() => route.params.tournamentId);
-const matchId = computed(() => route.params.matchId);
-const isCreator = computed(() => currentUserRole.value === "Creator");
-const canEdit = computed(() => isCreator.value && match.value?.isLocked === false);
 
-const match = ref(null);
-const matches = ref([]);
-const currentUserRole = ref(null);
-const topics = ref([]);
-// Each round's topic picker settings, by number in the match. Saving or deleting rounds keeps them; loading a match,
-// on reload or another match, resets them.
-const topicPickerSettings = ref({});
-const isLoading = ref(true);
-const loadError = ref(null);
-const isProcessing = ref(false);
-const reopenDeletions = ref([]);
-
-const roundStates = ref([]);
-
-// The playoff match or Final a shootout settles, for its title and links
-const settledMatch = computed(() => matches.value.find((other) => other.id === match.value?.settledMatchId));
-
-const title = computed(() => (match.value ? matchTitle(match.value, settledMatch.value) : "Match"));
-
-const participants = computed(() => match.value?.matchParticipants || []);
-
-const roundsPerMatch = computed(() => LIMITS.matches.roundsPerMatch[match.value?.type] ?? 0);
-
-// Rounds are played in order, so only the first unplayed round can be started
-const nextRoundNumber = computed(
-  () => roundStates.value.find((round) => !round.existingRoundId)?.numberInMatch ?? null,
+const vm = reactive(
+  useMatchViewModel({
+    tournamentId: () => route.params.tournamentId,
+    matchId: () => route.params.matchId,
+  }),
 );
-const waitsForEarlierRound = (roundState) =>
-  !roundState.existingRoundId && roundState.numberInMatch !== nextRoundNumber.value;
 
-const isFinished = computed(
-  () => match.value != null && isMatchFinished({ type: match.value.type, roundsCount: match.value.rounds.length }),
-);
-const hasUnsavedRounds = computed(() => roundStates.value.some((round) => round.hasChanges));
+const title = computed(() => (vm.match ? matchTitle(vm.match, vm.settledMatch) : "Match"));
 
-const showConfirm = computed(() => isCreator.value && !!match.value?.canConfirm);
-const isReadyToConfirm = computed(() => isFinished.value && !hasUnsavedRounds.value);
 const confirmHint = computed(() => {
-  if (!isFinished.value) return `Play all ${roundsPerMatch.value} rounds before confirming.`;
-  if (hasUnsavedRounds.value) return "Save the changed rounds before confirming.";
+  if (!vm.isFinished) return `Play all ${vm.roundsPerMatch} rounds before confirming.`;
+  if (vm.hasUnsavedRounds) return "Save the changed rounds before confirming.";
   return "";
 });
 
-const showReopen = computed(() => isCreator.value && !!match.value?.canReopen);
-
-const followUp = computed(() => (match.value ? confirmationFollowUp(match.value, matches.value) : null));
 const matchRoute = (other) => ({
   name: "match-view",
   params: { tournamentId: tournamentId.value, matchId: other.id },
@@ -91,282 +51,60 @@ const matchRoute = (other) => ({
 
 const roundsCountLabel = (count) => `${count} ${count === 1 ? "round" : "rounds"}`;
 
-const expandedPanels = ref([]);
+const loadMatch = async () => {
+  const result = await vm.load();
+  if (!result) return;
 
-// Following a link to another match reloads this page; a slower earlier load mustn't overwrite the newer one
-let latestLoad = 0;
-
-const fetchData = async () => {
-  const load = ++latestLoad;
-  isLoading.value = true;
-  loadError.value = null;
-
-  try {
-    const [tournamentResult, matchResult, matchesResult] = await Promise.all([
-      tournamentService.getTournamentById(tournamentId.value),
-      tournamentMatchesService.getMatchWithRounds(tournamentId.value, matchId.value),
-      tournamentMatchesService.getMatches(tournamentId.value),
-    ]);
-    if (load !== latestLoad) return;
-
-    if (!tournamentResult.success) {
-      loadError.value = tournamentResult.message;
-      notify.error("Tournament Load Failed", tournamentResult.message);
-      return;
-    }
-    currentUserRole.value = tournamentResult.data.currentUserRole;
-
-    if (!matchResult.success) {
-      loadError.value = matchResult.message;
-      notify.error("Match Load Failed", matchResult.message);
-      return;
-    }
-    if (!matchesResult.success) {
-      loadError.value = matchesResult.message;
-      notify.error("Match Load Failed", matchesResult.message);
-      return;
-    }
-    match.value = matchResult.data;
-    matches.value = matchesResult.data;
-
-    await loadTopics();
-    if (load !== latestLoad) return;
-
-    initializeRoundStates();
-    initializeTopicPickerSettings();
-    expandedPanels.value = roundStates.value.map((r) => String(r.numberInMatch));
-  } catch (error) {
-    console.error("Error fetching data:", error);
-    loadError.value = "Failed to load data. Please try again.";
-    notify.error("Load Failed", "Could not load the match. Please try again.");
-  } finally {
-    if (load === latestLoad) isLoading.value = false;
-  }
-};
-
-// Only a match that can be edited offers topics; reopening a match makes it editable again
-const loadTopics = async () => {
-  if (!canEdit.value) {
-    topics.value = [];
-    return;
-  }
-
-  const topicsResult = await tournamentMatchesService.getMatchTopics(tournamentId.value, matchId.value);
-  if (topicsResult.success) {
-    topics.value = topicsResult.data;
-  }
-};
-
-// Every round the match can play gets settings, so a match reopened later has them too
-const initializeTopicPickerSettings = () => {
-  topicPickerSettings.value = Object.fromEntries(
-    Array.from({ length: roundsPerMatch.value }, (_, index) => [index + 1, defaultTopicPickerSettings()]),
-  );
-};
-
-const createEmptyRoundState = (numberInMatch) => ({
-  numberInMatch,
-  selectedTopicId: null,
-  questions: [],
-  answers: {},
-  overrideCosts: {},
-  isOverrideMode: false,
-  existingRoundId: null,
-  hasChanges: false,
-});
-
-const createSavedRoundState = (round) => {
-  const answersMap = {};
-  const overrideCostsMap = {};
-  const isOverrideMode = round.isOverrideMode || false;
-
-  for (const answer of round.roundAnswers || []) {
-    const key = `${answer.questionId}::${answer.matchParticipantId}`;
-    if (isOverrideMode) {
-      overrideCostsMap[key] = answer.overrideCost;
-    } else {
-      answersMap[key] = answer.isAnswerAccepted;
-    }
-  }
-
-  return {
-    numberInMatch: round.numberInMatch,
-    existingRoundId: round.id,
-    selectedTopicId: round.topicId,
-    questions: round.questions || [],
-    answers: answersMap,
-    overrideCosts: overrideCostsMap,
-    isOverrideMode,
-    hasChanges: false,
-  };
-};
-
-// The number of rounds is fixed by the match type, so an editable match shows every round, played or not
-const initializeRoundStates = () => {
-  const rounds = [...(match.value?.rounds || [])].sort((a, b) => a.numberInMatch - b.numberInMatch);
-
-  if (!canEdit.value) {
-    roundStates.value = rounds.map(createSavedRoundState);
-    return;
-  }
-
-  const roundsByNumber = new Map(rounds.map((round) => [round.numberInMatch, round]));
-  roundStates.value = Array.from({ length: roundsPerMatch.value }, (_, index) => {
-    const round = roundsByNumber.get(index + 1);
-    return round ? createSavedRoundState(round) : createEmptyRoundState(index + 1);
-  });
-};
-
-const updateRoundState = (index, updatedState) => {
-  roundStates.value[index] = updatedState;
-};
-
-const refreshMatchData = async () => {
-  const [matchResult, matchesResult] = await Promise.all([
-    tournamentMatchesService.getMatchWithRounds(tournamentId.value, matchId.value),
-    tournamentMatchesService.getMatches(tournamentId.value),
-  ]);
-
-  if (matchResult.success) {
-    match.value = matchResult.data;
-  } else {
+  const { unexpectedResult, tournamentResult, matchResult } = result;
+  if (unexpectedResult) {
+    notify.error("Load Failed", unexpectedResult.message);
+  } else if (!tournamentResult.success) {
+    notify.error("Tournament Load Failed", tournamentResult.message);
+  } else if (!matchResult.success) {
     notify.error("Match Load Failed", matchResult.message);
   }
-  if (matchesResult.success) {
-    matches.value = matchesResult.data;
-  } else {
-    notify.error("Match Load Failed", matchesResult.message);
-  }
-
-  await loadTopics();
-
-  initializeRoundStates();
 };
 
-const validateAnswers = (answers, isOverrideMode) => {
-  if (isOverrideMode) {
-    return null;
+// After a change succeeds, the match reloads; each call of that reload that failed gets its own toast
+const notifyRefreshFailures = (refreshFailures) => {
+  for (const failure of refreshFailures) {
+    notify.error("Match Load Failed", failure.message);
   }
-
-  const correctAnswersByQuestion = {};
-  for (const answer of answers) {
-    if (answer.isAnswerAccepted) {
-      if (correctAnswersByQuestion[answer.questionId]) {
-        return `Question has multiple correct answers. Only one correct answer is allowed per question.`;
-      }
-      correctAnswersByQuestion[answer.questionId] = true;
-    }
-  }
-  return null;
 };
 
 const submitRound = async (roundIndex) => {
-  if (!canEdit.value) return;
+  const { numberInMatch } = vm.roundStates[roundIndex];
+  const saved = await vm.saveRound(roundIndex);
+  if (!saved) return;
 
-  const roundState = roundStates.value[roundIndex];
-
-  if (!roundState.selectedTopicId) {
-    notify.warn("Topic Required", "Select a topic before saving.");
-    return;
-  }
-
-  const answers = [];
-  const isOverrideMode = roundState.isOverrideMode || false;
-
-  if (isOverrideMode) {
-    for (const [key, value] of Object.entries(roundState.overrideCosts)) {
-      if (value !== null && value !== undefined) {
-        const [questionId, participantId] = key.split("::");
-        answers.push({
-          questionId,
-          matchParticipantId: participantId,
-          overrideCost: value,
-          isAnswerAccepted: null,
-        });
-      }
-    }
+  const { result, check, refreshFailures } = saved;
+  if (check === "topic") {
+    notify.warn("Topic Required", result.message);
+  } else if (check === "answers") {
+    notify.error("Validation Error", result.message);
+  } else if (result.success) {
+    notify.success("Round saved", `Round ${numberInMatch} was saved.`);
+    notifyRefreshFailures(refreshFailures);
   } else {
-    for (const [key, value] of Object.entries(roundState.answers)) {
-      if (value !== null) {
-        const [questionId, participantId] = key.split("::");
-        answers.push({
-          questionId,
-          matchParticipantId: participantId,
-          isAnswerAccepted: value,
-          overrideCost: null,
-        });
-      }
-    }
-  }
-
-  const validationError = validateAnswers(answers, isOverrideMode);
-  if (validationError) {
-    notify.error("Validation Error", validationError);
-    return;
-  }
-
-  isProcessing.value = true;
-
-  try {
-    const roundData = {
-      numberInMatch: roundState.numberInMatch,
-      topicId: roundState.selectedTopicId,
-      isOverrideMode,
-      answers,
-    };
-
-    let result;
-    if (roundState.existingRoundId) {
-      result = await tournamentRoundsService.updateRound(
-        tournamentId.value,
-        matchId.value,
-        roundState.numberInMatch,
-        roundData,
-      );
-    } else {
-      result = await tournamentRoundsService.createRound(tournamentId.value, matchId.value, roundData);
-    }
-
-    if (result.success) {
-      notify.success("Round saved", `Round ${roundState.numberInMatch} was saved.`);
-      await refreshMatchData();
-    } else {
-      notify.error("Save Failed", result.message);
-    }
-  } catch (error) {
-    console.error("Error submitting round:", error);
-    notify.error("Save Failed", "Could not save the round. Please try again.");
-  } finally {
-    isProcessing.value = false;
+    notify.error("Save Failed", result.message);
   }
 };
 
 const deleteRound = async (roundState) => {
-  isProcessing.value = true;
+  const { numberInMatch } = roundState;
+  const { result, refreshFailures } = await vm.deleteRound(roundState);
 
-  try {
-    const result = await tournamentRoundsService.deleteRound(
-      tournamentId.value,
-      matchId.value,
-      roundState.numberInMatch,
-    );
-    if (result.success) {
-      notify.success("Round deleted", `Round ${roundState.numberInMatch} was deleted.`);
-      await refreshMatchData();
-    } else {
-      notify.error("Delete Failed", result.message);
-    }
-  } catch (error) {
-    console.error("Error deleting round:", error);
-    notify.error("Delete Failed", "Could not delete the round. Please try again.");
-  } finally {
-    isProcessing.value = false;
+  if (result.success) {
+    notify.success("Round deleted", `Round ${numberInMatch} was deleted.`);
+    notifyRefreshFailures(refreshFailures);
+  } else {
+    notify.error("Delete Failed", result.message);
   }
 };
 
 const handleDeleteRound = (roundIndex) => {
-  const roundState = roundStates.value[roundIndex];
-  if (!canEdit.value || !roundState.existingRoundId) return;
+  if (!vm.canDeleteRound(roundIndex)) return;
+  const roundState = vm.roundStates[roundIndex];
 
   confirm.require({
     message: `Are you sure you want to delete round ${roundState.numberInMatch}? Its answers are deleted and its topic can be played again. The round must be played again before the match can be confirmed.`,
@@ -386,61 +124,39 @@ const handleConfirm = () => {
     rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
     acceptProps: { label: "Confirm" },
     accept: async () => {
-      isProcessing.value = true;
-      try {
-        const confirmResult = await tournamentMatchesService.confirmMatch(tournamentId.value, matchId.value);
-        if (confirmResult.success) {
-          notify.success("Match confirmed", `${title.value} was confirmed.`);
-          await refreshMatchData();
-        } else {
-          notify.error("Confirm Failed", confirmResult.message);
-        }
-      } catch (error) {
-        console.error("Error confirming the match:", error);
-        notify.error("Confirm Failed", "Could not confirm the match. Please try again.");
-      } finally {
-        isProcessing.value = false;
+      const confirmedTitle = title.value;
+      const { result, refreshFailures } = await vm.confirmMatch();
+
+      if (result.success) {
+        notify.success("Match confirmed", `${confirmedTitle} was confirmed.`);
+        notifyRefreshFailures(refreshFailures);
+      } else {
+        notify.error("Confirm Failed", result.message);
       }
     },
   });
 };
 
 const reopen = async () => {
-  isProcessing.value = true;
-  try {
-    const reopenResult = await tournamentMatchesService.reopenMatch(tournamentId.value, matchId.value);
-    if (reopenResult.success) {
-      notify.success("Match reopened", `${title.value} can be edited again.`);
-      await refreshMatchData();
-    } else {
-      notify.error("Reopen Failed", reopenResult.message);
-    }
-  } catch (error) {
-    console.error("Error reopening the match:", error);
-    notify.error("Reopen Failed", "Could not reopen the match. Please try again.");
-  } finally {
-    isProcessing.value = false;
+  const reopenedTitle = title.value;
+  const { result, refreshFailures } = await vm.reopenMatch();
+
+  if (result.success) {
+    notify.success("Match reopened", `${reopenedTitle} can be edited again.`);
+    notifyRefreshFailures(refreshFailures);
+  } else {
+    notify.error("Reopen Failed", result.message);
   }
 };
 
 const handleReopen = async () => {
-  isProcessing.value = true;
-  try {
-    const deletionsResult = await tournamentMatchesService.getReopenDeletions(tournamentId.value, matchId.value);
-    if (!deletionsResult.success) {
-      notify.error("Reopen Failed", deletionsResult.message);
-      return;
-    }
-    reopenDeletions.value = deletionsResult.data;
-  } catch (error) {
-    console.error("Error fetching what reopening deletes:", error);
-    notify.error("Reopen Failed", "Could not check what reopening deletes. Please try again.");
+  const deletionsResult = await vm.loadReopenDeletions();
+  if (!deletionsResult.success) {
+    notify.error("Reopen Failed", deletionsResult.message);
     return;
-  } finally {
-    isProcessing.value = false;
   }
 
-  const deletesMatches = reopenDeletions.value.length > 0;
+  const deletesMatches = vm.reopenDeletions.length > 0;
   confirm.require({
     group: REOPEN_CONFIRM_GROUP,
     message: deletesMatches
@@ -462,9 +178,9 @@ const backRoute = computed(() => ({
 // Links to a shootout or the match it settles stay on this page, so a new match id loads afresh. Leaving the page
 // clears the id before the view unmounts, which mustn't load anything.
 watch(
-  matchId,
+  () => route.params.matchId,
   (id) => {
-    if (id) fetchData();
+    if (id) loadMatch();
   },
   { immediate: true },
 );
@@ -479,40 +195,40 @@ watch(
           <Button icon="pi pi-arrow-left" severity="secondary" text rounded @click="navigate" />
         </RouterLink>
         <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ title }}</h1>
-        <span v-if="match?.confirmedAt" class="text-sm text-gray-500 dark:text-gray-400">
+        <span v-if="vm.match?.confirmedAt" class="text-sm text-gray-500 dark:text-gray-400">
           <i class="pi pi-lock mr-1"></i>Confirmed
         </span>
-        <span v-else-if="match?.isLocked" class="text-sm text-gray-500 dark:text-gray-400">
+        <span v-else-if="vm.match?.isLocked" class="text-sm text-gray-500 dark:text-gray-400">
           <i class="pi pi-lock mr-1"></i>Locked
         </span>
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
         <span
-          v-if="!isLoading && showConfirm"
-          v-tooltip.top="{ value: confirmHint, disabled: isReadyToConfirm }"
+          v-if="!vm.isLoading && vm.showConfirm"
+          v-tooltip.top="{ value: confirmHint, disabled: vm.isReadyToConfirm }"
           class="inline-flex"
         >
           <Button
             label="Confirm"
             icon="pi pi-check"
             severity="success"
-            :disabled="!isReadyToConfirm || isProcessing"
+            :disabled="!vm.isReadyToConfirm || vm.isProcessing"
             @click="handleConfirm"
           />
         </span>
         <Button
-          v-if="!isLoading && showReopen"
+          v-if="!vm.isLoading && vm.showReopen"
           label="Reopen"
           icon="pi pi-lock-open"
           severity="secondary"
           outlined
-          :disabled="isProcessing"
+          :disabled="vm.isProcessing"
           @click="handleReopen"
         />
       </div>
     </div>
 
     <!-- Loading State -->
-    <div v-if="isLoading" class="text-center py-16">
+    <div v-if="vm.isLoading" class="text-center py-16">
       <div class="text-gray-500 dark:text-gray-400">
         <i class="pi pi-spin pi-spinner text-5xl mb-4 block"></i>
         <p class="text-xl">Loading match data...</p>
@@ -520,10 +236,10 @@ watch(
     </div>
 
     <!-- Error State -->
-    <div v-else-if="loadError" class="text-center py-16">
+    <div v-else-if="vm.loadError" class="text-center py-16">
       <div class="text-gray-500 dark:text-gray-400">
         <i class="pi pi-exclamation-triangle text-5xl mb-4 block text-red-500"></i>
-        <p class="text-xl mb-4">{{ loadError }}</p>
+        <p class="text-xl mb-4">{{ vm.loadError }}</p>
         <RouterLink :to="backRoute" custom v-slot="{ navigate }">
           <Button label="Go Back" icon="pi pi-arrow-left" @click="navigate" />
         </RouterLink>
@@ -539,7 +255,7 @@ watch(
         </h2>
         <div class="flex flex-wrap gap-4">
           <div
-            v-for="participant in participants"
+            v-for="participant in vm.participants"
             :key="participant.id"
             class="px-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg"
           >
@@ -550,30 +266,30 @@ watch(
 
       <!-- After confirming: the shootout it created, or the Outcomes of the match it decided -->
       <div
-        v-if="followUp && (followUp.shootout || followUp.decidedMatch)"
+        v-if="vm.followUp && (vm.followUp.shootout || vm.followUp.decidedMatch)"
         class="mb-6 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md"
       >
         <h2 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">
           <i class="pi pi-flag mr-2 text-green-500"></i>Outcome
         </h2>
 
-        <p v-if="followUp.shootout" class="mb-3 text-gray-700 dark:text-gray-300">
+        <p v-if="vm.followUp.shootout" class="mb-3 text-gray-700 dark:text-gray-300">
           The tied players play
-          <RouterLink :to="matchRoute(followUp.shootout)" class="font-medium text-blue-600 hover:underline">
-            {{ matchTitle(followUp.shootout, followUp.settledMatch) }}
+          <RouterLink :to="matchRoute(vm.followUp.shootout)" class="font-medium text-blue-600 hover:underline">
+            {{ matchTitle(vm.followUp.shootout, vm.followUp.settledMatch) }}
           </RouterLink>
         </p>
 
-        <template v-if="followUp.decidedMatch">
-          <p v-if="followUp.decidedMatch.id !== match.id" class="mb-3 text-gray-700 dark:text-gray-300">
+        <template v-if="vm.followUp.decidedMatch">
+          <p v-if="vm.followUp.decidedMatch.id !== vm.match.id" class="mb-3 text-gray-700 dark:text-gray-300">
             This decided
-            <RouterLink :to="matchRoute(followUp.decidedMatch)" class="font-medium text-blue-600 hover:underline">
-              {{ matchTitle(followUp.decidedMatch) }}
+            <RouterLink :to="matchRoute(vm.followUp.decidedMatch)" class="font-medium text-blue-600 hover:underline">
+              {{ matchTitle(vm.followUp.decidedMatch) }}
             </RouterLink>
           </p>
           <ul class="flex flex-col gap-2">
             <li
-              v-for="player in playersByOutcome(followUp.decidedMatch)"
+              v-for="player in playersByOutcome(vm.followUp.decidedMatch)"
               :key="player.id"
               class="flex items-center gap-3"
             >
@@ -591,7 +307,7 @@ watch(
 
       <!-- No Rounds Message -->
       <div
-        v-if="roundStates.length === 0 && !canEdit"
+        v-if="vm.roundStates.length === 0 && !vm.canEdit"
         class="text-center py-16 bg-white dark:bg-gray-800 rounded-xl shadow-md"
       >
         <i class="pi pi-info-circle text-5xl mb-4 block text-gray-400"></i>
@@ -599,42 +315,42 @@ watch(
       </div>
 
       <!-- Rounds Accordion -->
-      <Accordion v-if="roundStates.length > 0" :multiple="true" v-model:value="expandedPanels">
+      <Accordion v-if="vm.roundStates.length > 0" :multiple="true" v-model:value="vm.expandedPanels">
         <AccordionPanel
-          v-for="(roundState, index) in roundStates"
+          v-for="(roundState, index) in vm.roundStates"
           :key="roundState.numberInMatch"
           :value="String(roundState.numberInMatch)"
         >
           <AccordionHeader>
             <div class="flex items-center gap-3 w-full">
               <span class="font-semibold">Round {{ roundState.numberInMatch }}</span>
-              <span v-if="canEdit && roundState.hasChanges" class="text-sm text-amber-600 dark:text-amber-400">
+              <span v-if="vm.canEdit && roundState.hasChanges" class="text-sm text-amber-600 dark:text-amber-400">
                 <i class="pi pi-exclamation-circle mr-1"></i>Unsaved changes
               </span>
             </div>
           </AccordionHeader>
           <AccordionContent :pt="{ contentWrapper: { class: 'min-w-0' } }">
             <div
-              v-if="canEdit && waitsForEarlierRound(roundState)"
+              v-if="vm.canEdit && vm.waitsForEarlierRound(roundState)"
               class="m-4 text-center py-8 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded-lg"
             >
               <i class="pi pi-lock text-3xl mb-2 block"></i>
-              <p>Play round {{ nextRoundNumber }} first</p>
+              <p>Play round {{ vm.nextRoundNumber }} first</p>
             </div>
             <MatchRoundPanel
               v-else
               :roundState="roundState"
               :roundIndex="index"
-              :participants="participants"
-              :topics="topics"
-              :topicPickerSettings="topicPickerSettings[roundState.numberInMatch]"
-              @update:topicPickerSettings="(settings) => (topicPickerSettings[roundState.numberInMatch] = settings)"
-              :allRoundStates="roundStates"
-              :matchRounds="match?.rounds || []"
+              :participants="vm.participants"
+              :topics="vm.topics"
+              :topicPickerSettings="vm.topicPickerSettings[roundState.numberInMatch]"
+              @update:topicPickerSettings="(settings) => (vm.topicPickerSettings[roundState.numberInMatch] = settings)"
+              :allRoundStates="vm.roundStates"
+              :matchRounds="vm.match?.rounds || []"
               :tournamentId="tournamentId"
-              :canEdit="canEdit"
-              :isProcessing="isProcessing"
-              @update:roundState="(state) => updateRoundState(index, state)"
+              :canEdit="vm.canEdit"
+              :isProcessing="vm.isProcessing"
+              @update:roundState="(state) => vm.updateRoundState(index, state)"
               @submit="submitRound"
               @delete="handleDeleteRound"
             />
@@ -648,8 +364,8 @@ watch(
       <template #message="{ message }">
         <div class="flex flex-col gap-3">
           <p>{{ message.message }}</p>
-          <ul v-if="reopenDeletions.length > 0" class="list-disc pl-6 text-sm">
-            <li v-for="deletion in reopenDeletions" :key="deletion.matchId">
+          <ul v-if="vm.reopenDeletions.length > 0" class="list-disc pl-6 text-sm">
+            <li v-for="deletion in vm.reopenDeletions" :key="deletion.matchId">
               {{ reopenDeletionTitle(deletion) }}: {{ roundsCountLabel(deletion.roundsCount) }}
             </li>
           </ul>
