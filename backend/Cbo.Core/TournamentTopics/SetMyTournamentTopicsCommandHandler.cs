@@ -54,13 +54,11 @@ public sealed class SetMyTournamentTopicsCommandHandler(
             return Failure.Conflict("Topics can't be changed once the tournament has ended.");
 
         HashSet<BroughtTopic> requested = [.. command.Topics];
+        HashSet<Guid> requestedTopicIds = [.. command.Topics.Select(t => t.TopicId)];
 
         // Checked before whether the participant is Locked, as unlocking wouldn't help
-        if (saved.FirstOrDefault(s => s.IsPlayedInTournament && !requested.Contains(s.AsBrought)) is SavedTopic moved)
-        {
-            return Failure.Conflict(
-                $"\"{moved.Title}\" has been played in this tournament, so it has to stay at priority position {moved.PriorityIndex + 1}.");
-        }
+        if (saved.FirstOrDefault(s => s.IsPlayedInTournament && !requestedTopicIds.Contains(s.TopicId)) is SavedTopic removed)
+            return Failure.Conflict($"\"{removed.Title}\" has been played in this tournament, so it can't be removed.");
 
         if (ParticipantTopicsLock.IsLocked(tournament.CurrentStage, participant.TopicsUnlocked) &&
             !OnlyAddsAfterTheLastTopic(saved, requested))

@@ -184,7 +184,7 @@ An author of a topic who isn't its owner. The owner decides who the co-authors a
 _Avoid_: Contributor
 
 **Played**:
-Said of a topic while a round uses it. A played topic can't be deleted, and its content and its priority in that tournament can't be changed; its owner can still change its authors. It stops being played if every round that uses it is deleted.
+Said of a topic while a round uses it. A played topic can't be deleted, nor removed from that tournament, and its content can't be changed; its owner can still change its authors. It stops being played if every round that uses it is deleted.
 
 **Import**:
 Creating many topics at once from rows copied out of a spreadsheet.
@@ -215,7 +215,7 @@ A skipped priority position among a participant's tournament topics; the tournam
 _Avoid_: Placeholder
 
 **Unlock topics**:
-The Creator's act of letting one **Locked** participant change their **Tournament topics**: reorder, remove and edit the ones not **Played**. While unlocked, none of their tournament topics is **Available**.
+The Creator's act of letting one **Locked** participant change their **Tournament topics**: reorder all of them, and remove and edit the ones not **Played**. While unlocked, none of their tournament topics is **Available**.
 _Avoid_: Unfreeze, release, unlock (alone)
 
 **Lock topics**:

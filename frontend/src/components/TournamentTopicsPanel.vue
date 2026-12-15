@@ -23,7 +23,7 @@ const props = defineProps({
 const notify = useNotify();
 const authStore = useAuthStore();
 
-const PINNED_REASON = "Played in this tournament, so it stays at this position";
+const PLAYED_REASON = "Played in this tournament, so it can't be removed";
 
 // The tournament topics in priority order, with empty slots taking positions between them
 const list = ref([]);
@@ -67,7 +67,7 @@ const toTopicRow = (topic, isPlayedInTournament = false) => ({
   ...topic,
   key: topic.id,
   topicId: topic.id,
-  pinnedReason: isPlayedInTournament ? PINNED_REASON : null,
+  unremovableReason: isPlayedInTournament ? PLAYED_REASON : null,
 });
 
 const buildList = (dtos) => {
@@ -176,23 +176,17 @@ const addEmptySlot = () => {
   save();
 };
 
-// A pinned row further down keeps its position, so the removed row leaves an empty slot instead
 const removeRow = (index) => {
-  if (isBusy.value || list.value[index]?.pinnedReason) return;
+  if (isBusy.value || list.value[index]?.unremovableReason) return;
 
-  const isPinnedRowAfter = list.value.slice(index + 1).some((row) => row.pinnedReason);
-  list.value = isPinnedRowAfter
-    ? list.value.map((row, i) => (i === index ? createEmptySlot() : row))
-    : list.value.filter((_, i) => i !== index);
+  list.value = list.value.filter((_, i) => i !== index);
   save();
 };
 
-// Pinned rows stay where they were, and the other rows take the remaining positions in their new order
 const reorder = (rows) => {
   if (isBusy.value) return;
 
-  const movable = rows.filter((row) => !row.pinnedReason);
-  list.value = list.value.map((row) => (row.pinnedReason ? row : movable.shift()));
+  list.value = rows;
   save();
 };
 
@@ -235,7 +229,7 @@ watch(() => [props.tournament.id, props.tournament.currentStage], load, { immedi
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span>
           Your topics are unlocked, so none of them can be played until they're locked again. Topics played in this
-          tournament stay at their positions.
+          tournament can be moved but not removed.
         </span>
         <Button
           label="Lock my topics"

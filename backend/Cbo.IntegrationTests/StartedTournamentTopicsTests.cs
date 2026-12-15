@@ -98,38 +98,39 @@ public class StartedTournamentTopicsTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task A_locked_participant_cant_move_or_remove_a_topic_played_in_this_tournament()
+    public async Task A_locked_participant_cant_move_a_topic_played_in_this_tournament()
     {
         Started started = await StartedWithGuestAsync(brought: 2, spare: 0);
-        string title = await PlayAsync(started, topic: 0);
+        await PlayAsync(started, topic: 0);
 
-        await AssertPlayedAsync(started, title, priorityIndex: 0, [(1, 0), (0, 1)]);
-        await AssertPlayedAsync(started, title, priorityIndex: 0, [(1, 1)]);
+        await AssertLockedAsync(started, [(1, 0), (0, 1)]);
     }
 
     [Fact]
-    public async Task An_unlocked_participant_cant_move_or_remove_a_topic_played_in_this_tournament()
+    public async Task No_participant_can_remove_a_topic_played_in_this_tournament()
     {
         Started started = await StartedWithGuestAsync(brought: 3, spare: 0);
         string title = await PlayAsync(started, topic: 1);
+
+        await AssertPlayedAsync(started, title, [(0, 0), (2, 1)]);
+
         await TestTournament.Succeeded(await started.Tournament.UnlockTopicsAsync(started.GuestId));
 
-        await AssertPlayedAsync(started, title, priorityIndex: 1, [(1, 0), (0, 1), (2, 2)]);
-        await AssertPlayedAsync(started, title, priorityIndex: 1, [(0, 0), (2, 2)]);
-        await AssertPlayedAsync(started, title, priorityIndex: 1, [(1, 0), (2, 1)]);
+        await AssertPlayedAsync(started, title, [(0, 0), (2, 2)]);
+        await AssertPlayedAsync(started, title, [(2, 0), (0, 1)]);
     }
 
     [Fact]
-    public async Task An_unlocked_participant_can_rearrange_around_a_topic_played_in_this_tournament()
+    public async Task An_unlocked_participant_can_move_a_topic_played_in_this_tournament()
     {
         Started started = await StartedWithGuestAsync(brought: 3, spare: 0);
         await PlayAsync(started, topic: 1);
         await TestTournament.Succeeded(await started.Tournament.UnlockTopicsAsync(started.GuestId));
 
-        await TestTournament.Succeeded(await started.Tournament.SetMyTopicsAsync(started.Guest, Request(started, [(2, 0), (1, 1)])));
+        await TestTournament.Succeeded(await started.Tournament.SetMyTopicsAsync(started.Guest, Request(started, [(1, 0), (2, 2)])));
 
         Assert.Equal(
-            [(started.Topics[2], 0), (started.Topics[1], 1)],
+            [(started.Topics[1], 0), (started.Topics[2], 2)],
             Positions(await started.Tournament.MyTopicsAsync(started.Guest)));
     }
 
@@ -184,15 +185,15 @@ public class StartedTournamentTopicsTests(ApiFactory api)
             await TestTournament.FailedWith(HttpStatusCode.BadRequest, response));
     }
 
-    /// <summary>Asserts the save is rejected because it moves or removes a played topic, and leaves the Guest's topics as they were.</summary>
-    private static async Task AssertPlayedAsync(Started started, string title, int priorityIndex, (int Topic, int PriorityIndex)[] request)
+    /// <summary>Asserts the save is rejected because it removes a played topic, and leaves the Guest's topics as they were.</summary>
+    private static async Task AssertPlayedAsync(Started started, string title, (int Topic, int PriorityIndex)[] request)
     {
         List<TournamentTopicResponse> before = await started.Tournament.MyTopicsAsync(started.Guest);
 
         HttpResponseMessage response = await started.Tournament.SetMyTopicsAsync(started.Guest, Request(started, request));
 
         Assert.Equal(
-            $"\"{title}\" has been played in this tournament, so it has to stay at priority position {priorityIndex + 1}.",
+            $"\"{title}\" has been played in this tournament, so it can't be removed.",
             await TestTournament.FailedWith(HttpStatusCode.Conflict, response));
         Assert.Equal(Positions(before), Positions(await started.Tournament.MyTopicsAsync(started.Guest)));
     }

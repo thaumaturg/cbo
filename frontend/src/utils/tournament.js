@@ -30,7 +30,7 @@ export const topicLocksApplyIn = (stage) => stage === "Qualifications" || stage 
  * - `full`: add, remove, reorder and leave empty slots, in Preparations or while unlocked;
  * - `append-only`: only add topics after the last one, while Locked;
  * - `read-only`: nothing, once the tournament has ended.
- * Topics played in the tournament stay at their positions in every mode.
+ * Topics played in the tournament can't be removed in any mode.
  * @param {string|null|undefined} stage - Tournament stage name
  * @param {boolean} areTopicsLocked - Whether the participant is Locked
  * @returns {"full"|"append-only"|"read-only"}

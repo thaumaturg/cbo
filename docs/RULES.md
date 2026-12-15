@@ -343,12 +343,12 @@ Rounds read their topic live, so a topic must not change while it might be read 
 
 If you need to change something, ask the Creator outside the app to **unlock** your topics. While you are unlocked:
 
-- You can reorder and remove your topics, and edit the ones that haven't been played.
+- You can reorder your topics, including played ones, and remove and edit the ones that haven't been played.
 - None of your topics can be picked for a round.
 
 When you are done, you or the Creator **locks** your topics again, and they can be played.
 
-Played topics are an exception. Once a round has played your topic, it stays at its priority and its content can't change, even while you are unlocked. Its authors can still change.
+Played topics are an exception. Once a round has played your topic, you can't remove it from the tournament and its content can't change, even while you are unlocked. While unlocked, you can still move it to another priority. Its authors can still change.
 
 If you are unlocked in one tournament but locked in another that has the same topic, its content stays locked.
 
