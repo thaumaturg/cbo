@@ -35,6 +35,11 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  // Whether the topics failed to load, which leaves them empty
+  topicsLoadFailed: {
+    type: Boolean,
+    default: false,
+  },
   // The round's topic picker settings, kept by the match page
   topicPickerSettings: {
     type: Object,
@@ -164,6 +169,7 @@ const handleDelete = () => {
           :modelValue="roundState.selectedTopicId"
           @update:modelValue="onTopicChange"
           :topics="topics"
+          :loadFailed="topicsLoadFailed"
           :takenTopicIds="vm.takenTopicIds"
           :settings="topicPickerSettings"
           @update:settings="(settings) => emit('update:topicPickerSettings', settings)"

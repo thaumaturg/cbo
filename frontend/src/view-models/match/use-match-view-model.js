@@ -40,6 +40,7 @@ import { computed, ref } from "vue";
  * @returns {{
  *   match: import("vue").Ref<Object | null>,
  *   topics: import("vue").Ref<Object[]>,
+ *   topicsLoadFailed: import("vue").Ref<boolean>,
  *   topicPickerSettings: import("vue").Ref<Record<number, Object>>,
  *   isLoading: import("vue").Ref<boolean>,
  *   loadError: import("vue").Ref<string | null>,
@@ -72,7 +73,8 @@ import { computed, ref } from "vue";
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `match` is the match with its rounds as last loaded; a failed load keeps the previous one. `topics` are
- *   the topics the match's rounds can play, and empty unless the match can be edited. `topicPickerSettings` holds
+ *   the topics the match's rounds can play, and empty unless the match can be edited or when they failed to load, as
+ *   `topicsLoadFailed` then says. `topicPickerSettings` holds
  *   each round's topic picker settings by number in the match, for every round the match can play. `loadError` is
  *   the error page's message. `isProcessing` is set while any request runs, including the refresh after it.
  *   `reopenDeletions` lists the matches reopening deletes, as last checked. `roundStates` are the rounds the panels
@@ -107,6 +109,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
   const matches = ref([]);
   const currentUserRole = ref(null);
   const topics = ref([]);
+  const topicsLoadFailed = ref(false);
   // Each round's topic picker settings, by number in the match. Saving or deleting rounds keeps them; loading a match,
   // on reload or another match, resets them.
   const topicPickerSettings = ref({});
@@ -160,13 +163,16 @@ export function useMatchViewModel({ tournamentId, matchId }) {
   const loadTopics = async (isCurrent) => {
     if (!canEdit.value) {
       topics.value = [];
+      topicsLoadFailed.value = false;
       return;
     }
 
     const topicsResult = await tournamentMatchesService.getMatchTopics(tournamentId(), matchId());
-    if (isCurrent() && topicsResult.success) {
-      topics.value = topicsResult.data;
-    }
+    if (!isCurrent()) return;
+
+    // A failure empties the list, so it can't offer another match's topics
+    topics.value = topicsResult.success ? topicsResult.data : [];
+    topicsLoadFailed.value = !topicsResult.success;
   };
 
   // Every round the match can play gets settings, so a match reopened later has them too
@@ -318,6 +324,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
   return {
     match,
     topics,
+    topicsLoadFailed,
     topicPickerSettings,
     isLoading,
     loadError,

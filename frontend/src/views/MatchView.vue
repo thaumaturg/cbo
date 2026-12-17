@@ -349,6 +349,7 @@ watch(
               :roundIndex="index"
               :participants="vm.participants"
               :topics="vm.topics"
+              :topicsLoadFailed="vm.topicsLoadFailed"
               :topicPickerSettings="vm.topicPickerSettings[roundState.numberInMatch]"
               @update:topicPickerSettings="(settings) => (vm.topicPickerSettings[roundState.numberInMatch] = settings)"
               :allRoundStates="vm.roundStates"
