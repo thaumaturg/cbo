@@ -10,11 +10,10 @@ import { ref } from "vue";
  * @param {Object} inputs
  * @param {() => Object} inputs.tournament - The loaded tournament
  * @param {(tournament: Object) => void} inputs.applyTournament - Replaces the tournament
- * @param {() => Promise<ServiceResult>} inputs.refresh - Reloads the tournament
  * @param {() => Promise<ServiceResult | undefined>} inputs.loadStageData - Reloads the matches and Players
  * @param {() => Promise<ServiceResult | undefined>} inputs.loadMatches - Reloads the matches
  */
-export function useTournamentStageChanges({ tournament, applyTournament, refresh, loadStageData, loadMatches }) {
+export function useTournamentStageChanges({ tournament, applyTournament, loadStageData, loadMatches }) {
   const isStartingQualifications = ref(false);
   const isStartingPlayoff = ref(false);
   const isEndingTournament = ref(false);
@@ -25,9 +24,9 @@ export function useTournamentStageChanges({ tournament, applyTournament, refresh
       const result = await tournamentService.startQualifications(tournament().id);
       if (!result.success) return { result };
 
-      const refreshResult = await refresh();
+      applyTournament(result.data);
       const matchesResult = await loadStageData();
-      return { result, refreshResult, matchesResult };
+      return { result, matchesResult };
     } catch (error) {
       console.error("Error starting Qualifications:", error);
       return { result: clientFailure(UNEXPECTED_ERROR) };
