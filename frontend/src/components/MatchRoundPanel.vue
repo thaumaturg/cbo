@@ -378,26 +378,6 @@ const handleDelete = () => {
           </template>
         </Column>
       </DataTable>
-
-      <!-- Action Buttons (Creator only) -->
-      <div v-if="canEdit" class="mt-4 flex justify-end gap-2">
-        <Button
-          v-if="roundState.existingRoundId"
-          label="Delete Round"
-          icon="pi pi-trash"
-          severity="danger"
-          text
-          :disabled="isProcessing"
-          @click="handleDelete"
-        />
-        <Button
-          label="Save Round"
-          icon="pi pi-save"
-          :loading="isProcessing"
-          :disabled="isProcessing || !roundState.hasChanges"
-          @click="handleSubmit"
-        />
-      </div>
     </div>
 
     <!-- No topic selected message -->
@@ -417,6 +397,36 @@ const handleDelete = () => {
     >
       <i class="pi pi-exclamation-circle text-3xl mb-2 block"></i>
       <p>No questions found for this topic</p>
+    </div>
+
+    <!-- Action Buttons (Creator only). Outside the questions table, so a saved round whose topic has no questions or
+         failed to load can still be deleted. -->
+    <div
+      v-if="
+        canEdit &&
+        roundState.selectedTopicId &&
+        !vm.isLoadingTopicDetails &&
+        (roundState.existingRoundId || vm.localQuestions.length > 0)
+      "
+      class="flex justify-end gap-2"
+    >
+      <Button
+        v-if="roundState.existingRoundId"
+        label="Delete Round"
+        icon="pi pi-trash"
+        severity="danger"
+        text
+        :disabled="isProcessing"
+        @click="handleDelete"
+      />
+      <Button
+        v-if="vm.localQuestions.length > 0"
+        label="Save Round"
+        icon="pi pi-save"
+        :loading="isProcessing"
+        :disabled="isProcessing || !roundState.hasChanges"
+        @click="handleSubmit"
+      />
     </div>
   </div>
 </template>
