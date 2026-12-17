@@ -26,22 +26,23 @@ defineEmits(["change"]);
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
-    <Tag
-      :value="participant.areTopicsLocked ? 'Locked' : 'Unlocked'"
-      :icon="participant.areTopicsLocked ? 'pi pi-lock' : 'pi pi-lock-open'"
-      :severity="participant.areTopicsLocked ? 'secondary' : 'warn'"
-    />
-    <Button
-      v-if="canChange"
-      :icon="participant.areTopicsLocked ? 'pi pi-lock-open' : 'pi pi-lock'"
-      :label="participant.areTopicsLocked ? 'Unlock topics' : 'Lock topics'"
-      size="small"
-      severity="secondary"
-      text
-      :loading="loading"
-      :disabled="disabled"
-      @click="$emit('change')"
-    />
-  </div>
+  <!-- The status itself is the toggle: it shows the current state, and the tooltip names the action -->
+  <Button
+    v-if="canChange"
+    v-tooltip.top="participant.areTopicsLocked ? 'Unlock topics' : 'Lock topics'"
+    :icon="participant.areTopicsLocked ? 'pi pi-lock' : 'pi pi-lock-open'"
+    :label="participant.areTopicsLocked ? 'Locked' : 'Unlocked'"
+    :severity="participant.areTopicsLocked ? 'secondary' : 'warn'"
+    size="small"
+    outlined
+    :loading="loading"
+    :disabled="disabled"
+    @click="$emit('change')"
+  />
+  <Tag
+    v-else
+    :value="participant.areTopicsLocked ? 'Locked' : 'Unlocked'"
+    :icon="participant.areTopicsLocked ? 'pi pi-lock' : 'pi pi-lock-open'"
+    :severity="participant.areTopicsLocked ? 'secondary' : 'warn'"
+  />
 </template>
