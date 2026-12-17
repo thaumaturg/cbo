@@ -3,8 +3,7 @@
     "ms-dotnettools.csharp",
     "ms-dotnettools.csdevkit",
     "Vue.volar",
-    "dbaeumer.vscode-eslint",
-    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
     "bradlc.vscode-tailwindcss",
     "EditorConfig.EditorConfig"
   ]

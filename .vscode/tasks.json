@@ -96,7 +96,7 @@
       "type": "npm",
       "script": "lint",
       "path": "frontend",
-      "problemMatcher": ["$eslint-stylish"]
+      "problemMatcher": []
     },
     {
       "label": "frontend: format",

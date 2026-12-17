@@ -6,13 +6,7 @@
 body {
   background: var(--p-content-background);
   color: var(--p-text-color);
-  font-family:
-    "Inter",
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* Toast details keep their line breaks, so a list of problems shows one per line */
