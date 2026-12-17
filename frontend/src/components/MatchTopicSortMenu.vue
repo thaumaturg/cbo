@@ -26,9 +26,9 @@ const directionOptions = [
 ];
 
 const keyOptions = [
-  { label: "By priority", value: "priority" },
-  { label: "By owner", value: "owner" },
-  { label: "By topics left", value: "topicsLeft" },
+  { label: "Priority", value: "priority" },
+  { label: "Owner", value: "owner" },
+  { label: "Topics left", value: "topicsLeft" },
 ];
 
 const popover = ref(null);
@@ -70,7 +70,6 @@ const isDefault = computed(() => isDefaultTopicSort(props));
         optionValue="value"
         :allowEmpty="false"
         size="small"
-        fluid
         aria-label="Sort by"
       />
     </div>
