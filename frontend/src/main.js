@@ -14,6 +14,7 @@ import ConfirmationService from "primevue/confirmationservice";
 
 import { useAuthStore } from "@/stores/auth";
 import { DARK_MODE_CLASS, initializeTheme } from "@/composables/use-theme.js";
+import { reportUnexpectedErrors } from "@/utils/unexpected-errors.js";
 
 const app = createApp(App);
 const pinia = createPinia();
@@ -36,6 +37,7 @@ app.use(PrimeVue, {
 app.directive("tooltip", Tooltip);
 app.use(ToastService);
 app.use(ConfirmationService);
+reportUnexpectedErrors(app);
 
 const authStore = useAuthStore();
 authStore.initializeAuth();
