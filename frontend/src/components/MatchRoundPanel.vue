@@ -122,6 +122,8 @@ const confirmClearingAnswers = (change, apply) => {
     acceptProps: { label: "Clear Answers", severity: "danger" },
     accept: apply,
     reject: () => controlsKey.value++,
+    // Closing the dialog with Escape or its close button declines too
+    onHide: () => controlsKey.value++,
   });
 };
 
