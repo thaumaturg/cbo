@@ -43,7 +43,7 @@ const handleLogout = () => {
 <template>
   <Menubar :model="items" class="header-menubar container mx-auto px-4 py-8">
     <template #start>
-      <RouterLink :to="{ name: 'home' }" class="text-xl font-bold">Competitive Bracket Organizer</RouterLink>
+      <RouterLink :to="{ name: 'home' }" class="text-xl font-bold">Brackets</RouterLink>
     </template>
     <template #item="{ item, props }">
       <RouterLink :to="item.route" custom v-slot="{ href, navigate }">
