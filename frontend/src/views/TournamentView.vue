@@ -134,18 +134,15 @@ const handleStartQualifications = () => {
     rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
     acceptProps: { label: "Start Qualifications" },
     accept: async () => {
-      const { result, refreshResult, matchesResult } = await vm.startQualifications();
+      const { result, matchesResult } = await vm.startQualifications();
 
       if (result.success) {
         notify.success("Qualifications started", `"${title}" is in Qualifications.`);
+        notifyMatchesFailure(matchesResult);
       } else {
         const problems = Object.values(result.errors ?? {}).flat();
         notify.error("Start Qualifications Failed", problems.length > 0 ? problems.join("\n") : result.error);
       }
-      if (refreshResult && !refreshResult.success) {
-        notify.error("Tournament Load Failed", refreshResult.message);
-      }
-      notifyMatchesFailure(matchesResult);
     },
   });
 };

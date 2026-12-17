@@ -45,8 +45,7 @@ import { computed, ref, watch } from "vue";
  *   canStartPlayoff: import("vue").ComputedRef<boolean>,
  *   canEndTournament: import("vue").ComputedRef<boolean>,
  *   load: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
- *   startQualifications: () => Promise<{ result: ServiceResult, refreshResult?: ServiceResult,
- *     matchesResult?: ServiceResult }>,
+ *   startQualifications: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
  *   startPlayoff: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
  *   endTournament: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
  *   applyTournament: (tournament: Object) => void,
@@ -72,10 +71,8 @@ import { computed, ref, watch } from "vue";
  *   - `load` loads the route's tournament, and then its matches and Players unless it's in Preparations. It
  *     resolves to `{ result, matchesResult }` on success, or to `{ result }` in Preparations. On failure it sets
  *     `loadError` and resolves to `{ result }`, with a `clientFailure` as `result` when it threw.
- *   - `startQualifications` starts Qualifications. On success it doesn't use the returned tournament: it reloads it,
- *     then the matches and Players, and resolves to `{ result, refreshResult, matchesResult }`.
- *   - `startPlayoff` starts the Playoff. On success it applies the returned tournament, reloads the matches and
- *     Players, and resolves to `{ result, matchesResult }`.
+ *   - `startQualifications` and `startPlayoff` start Qualifications and the Playoff. On success they apply the
+ *     returned tournament, reload the matches and Players, and resolve to `{ result, matchesResult }`.
  *   - `endTournament` ends the tournament. On success it applies the returned tournament, reloads the matches only,
  *     and resolves to `{ result, matchesResult }`.
  *   - Each of the three resolves to `{ result }` on failure, with a `clientFailure` as `result` when it threw.
@@ -161,15 +158,6 @@ export function useTournamentViewModel({ tournamentId }) {
     return { result, matchesResult };
   };
 
-  // Reloads the tournament while the page stays on screen, unlike load's loading state
-  const refresh = async () => {
-    const result = await tournamentService.getTournamentById(tournamentId());
-    if (result.success) {
-      tournament.value = result.data;
-    }
-    return result;
-  };
-
   const {
     isStartingQualifications,
     isStartingPlayoff,
@@ -180,7 +168,6 @@ export function useTournamentViewModel({ tournamentId }) {
   } = useTournamentStageChanges({
     tournament: () => tournament.value,
     applyTournament,
-    refresh,
     loadStageData,
     loadMatches,
   });
