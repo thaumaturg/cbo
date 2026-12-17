@@ -1,6 +1,6 @@
 import { topicService } from "@/services/topic-service.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
-import { UNEXPECTED_ERROR, clientFailure, toFormFailure } from "@/utils/error.js";
+import { toFormFailure } from "@/utils/error.js";
 import { useTopicAuthors } from "@/view-models/topic/use-topic-authors.js";
 import { useTopicQuestions } from "@/view-models/topic/use-topic-questions.js";
 import { computed, ref } from "vue";
@@ -89,7 +89,7 @@ const createEmptyFormData = () => ({
  *   totalCostError: import("vue").ComputedRef<string | null>,
  *   questionCountError: import("vue").ComputedRef<string | null>,
  *   isDirty: import("vue").ComputedRef<boolean>,
- *   load: () => Promise<ServiceResult | undefined>,
+ *   load: () => Promise<ServiceResult | null>,
  *   save: () => Promise<ServiceResult | null>,
  *   remove: () => Promise<ServiceResult>,
  *   applyPastedTopic: (pasted: { title: string, description?: string, questions: Object[] }) => void,
@@ -120,13 +120,13 @@ const createEmptyFormData = () => ({
  *   leaves out. `isDirty` is whether anything changed since the last load or save; authors compare as a set.
  *
  *   Actions:
- *   - `load` shows the route's topic. It resolves to undefined without a request on /topics/new, after resetting to
- *     the empty form, or when the topic is already shown, for example right after creating it. Otherwise it resolves
- *     to the service envelope, or to a `clientFailure` when the call throws. On failure the view goes back.
- *   - `save` creates or updates the topic. It resolves to null when nothing reached the server: either a question
- *     check failed and the question errors are shown, or the call threw and `generalError` says so. Otherwise it
- *     resolves to the service envelope, after showing the saved topic and marking it clean on success, or after
- *     setting `formStatus`, `generalError` and the question and author errors on failure.
+ *   - `load` shows the route's topic. It resolves to null without a request on /topics/new, after resetting to the
+ *     empty form, or when the topic is already shown, for example right after creating it. Otherwise it resolves to
+ *     the service envelope. On failure the view goes back.
+ *   - `save` creates or updates the topic. It resolves to null without a request when a question check failed, with
+ *     the question errors shown. Otherwise it resolves to the service envelope, after showing the saved topic and
+ *     marking it clean on success, or after setting `formStatus`, `generalError` and the question and author errors
+ *     on failure.
  *   - `remove` deletes `topic`, with `isDeleting` set meanwhile, and resolves to the service envelope. On success it
  *     marks the screen clean, so leaving it doesn't ask first.
  *   - `applyPastedTopic` replaces the title, description and questions with a topic parsed from the clipboard,
@@ -248,11 +248,11 @@ export function useTopicViewModel({ topicId, tournamentId, currentUsername }) {
   const load = async () => {
     if (!isEditMode.value) {
       applyTopic(null);
-      return;
+      return null;
     }
 
     // Already shown, for example right after creating it
-    if (topic.value?.id === topicId()) return;
+    if (topic.value?.id === topicId()) return null;
 
     isLoading.value = true;
     try {
@@ -263,9 +263,6 @@ export function useTopicViewModel({ topicId, tournamentId, currentUsername }) {
         applyTopic(result.data);
       }
       return result;
-    } catch (error) {
-      console.error("Error fetching topic:", error);
-      return clientFailure("Could not load the topic. Please try again.");
     } finally {
       isLoading.value = false;
     }
@@ -287,42 +284,36 @@ export function useTopicViewModel({ topicId, tournamentId, currentUsername }) {
     formStatus.value = "loading";
     generalError.value = null;
 
-    try {
-      const questionsToSend = questions.value.map((q) => ({
-        ...(q.id && { id: q.id }),
-        questionNumber: q.questionNumber,
-        cost: q.cost,
-        text: q.text.trim(),
-        answer: q.answer.trim(),
-        comment: q.comment?.trim() || null,
-      }));
+    const questionsToSend = questions.value.map((q) => ({
+      ...(q.id && { id: q.id }),
+      questionNumber: q.questionNumber,
+      cost: q.cost,
+      text: q.text.trim(),
+      answer: q.answer.trim(),
+      comment: q.comment?.trim() || null,
+    }));
 
-      const topicData = {
-        title: formData.value.title,
-        description: formData.value.description?.trim() || null,
-        questions: questionsToSend,
-        authors: authors.value.map((author) => ({ username: author.username })),
-      };
+    const topicData = {
+      title: formData.value.title,
+      description: formData.value.description?.trim() || null,
+      questions: questionsToSend,
+      authors: authors.value.map((author) => ({ username: author.username })),
+    };
 
-      const isCreating = !isEditMode.value;
-      const result = isCreating
-        ? await topicService.createTopic(topicData)
-        : await topicService.updateTopic(topicId(), topicData);
+    const isCreating = !isEditMode.value;
+    const result = isCreating
+      ? await topicService.createTopic(topicData)
+      : await topicService.updateTopic(topicId(), topicData);
 
-      if (result.success) {
-        // Repopulate from the response, so new questions get their ids and the next save keeps them
-        applyTopic(result.data);
-      } else {
-        formStatus.value = "error";
-        const fieldsShown = [...applyQuestionServerErrors(result.errors), ...applyAuthorServerErrors(result.errors)];
-        generalError.value = toFormFailure(result, [...TOPIC_FIELDS, ...fieldsShown]).banner;
-      }
-      return result;
-    } catch {
+    if (result.success) {
+      // Repopulate from the response, so new questions get their ids and the next save keeps them
+      applyTopic(result.data);
+    } else {
       formStatus.value = "error";
-      generalError.value = UNEXPECTED_ERROR;
-      return null;
+      const fieldsShown = [...applyQuestionServerErrors(result.errors), ...applyAuthorServerErrors(result.errors)];
+      generalError.value = toFormFailure(result, [...TOPIC_FIELDS, ...fieldsShown]).banner;
     }
+    return result;
   };
 
   const remove = async () => {

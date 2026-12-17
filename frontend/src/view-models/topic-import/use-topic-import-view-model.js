@@ -49,7 +49,7 @@ const QUESTION_FIELD_PREFIX = /^questions\[(\d+)\]\./;
  *   isDirty: import("vue").ComputedRef<boolean>,
  *   applyPastedRows: (rows: string[][]) => void,
  *   clear: () => void,
- *   importSelected: () => Promise<ServiceResult | undefined>,
+ *   importSelected: () => Promise<ServiceResult | null>,
  *   isValid: (topic: TopicImportPreviewTopic) => boolean,
  *   isTicked: (topic: TopicImportPreviewTopic) => boolean,
  *   canTick: (topic: TopicImportPreviewTopic) => boolean,
@@ -72,9 +72,9 @@ const QUESTION_FIELD_PREFIX = /^questions\[(\d+)\]\./;
  *     `parseClipboardTable(..., { keepBlankRows: true })`, clearing ticks, expanded rows and messages, then ticks valid
  *     topics in sheet order up to the limit.
  *   - `clear` removes the preview, ticks, expanded rows and messages.
- *   - `importSelected` imports the ticked topics, in sheet order. It resolves to undefined without a request when
- *     none are ticked. Otherwise it resolves to the service envelope, after clearing the preview on success, or after
- *     setting `serverErrors` and `formError` on failure. It doesn't catch a throw.
+ *   - `importSelected` imports the ticked topics, in sheet order. It resolves to null without a request when none
+ *     are ticked. Otherwise it resolves to the service envelope, after clearing the preview on success, or after
+ *     setting `serverErrors` and `formError` on failure.
  *   - `isValid`, `isTicked` and `canTick` read a topic's state; invalid topics can't be ticked, and nor can more
  *     topics once the limit is reached. `setTicked` ticks or unticks one topic, and `setAllTicked` ticks more topics
  *     in sheet order up to the limit, or unticks them all.
@@ -185,7 +185,7 @@ export function useTopicImportViewModel() {
 
   const importSelected = async () => {
     const ticked = topics.value.filter(isTicked);
-    if (ticked.length === 0) return;
+    if (ticked.length === 0) return null;
 
     isImporting.value = true;
     resetResult();

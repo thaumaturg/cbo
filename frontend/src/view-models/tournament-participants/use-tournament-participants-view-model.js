@@ -1,5 +1,4 @@
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
-import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { isPreparationsStage, topicLocksApplyIn } from "@/utils/tournament.js";
 import { useParticipantsAddForm } from "@/view-models/tournament-participants/use-participants-add-form.js";
 import { useParticipantsRoster } from "@/view-models/tournament-participants/use-participants-roster.js";
@@ -74,9 +73,9 @@ export const roleOptions = [
  *   isRemoveBlocked: (participant: Object) => boolean,
  *   canRemoveParticipant: (participant: Object) => boolean,
  *   removeParticipant: (participant: Object) => Promise<ServiceResult>,
- *   changeRole: (participant: Object, role: string) => Promise<ServiceResult | undefined>,
- *   changeTopicLock: (participant: Object) => Promise<ServiceResult | undefined>,
- *   reorderPlayers: (rows: Object[]) => Promise<ServiceResult | undefined>,
+ *   changeRole: (participant: Object, role: string) => Promise<ServiceResult | null>,
+ *   changeTopicLock: (participant: Object) => Promise<ServiceResult | null>,
+ *   reorderPlayers: (rows: Object[]) => Promise<ServiceResult | null>,
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `participants` are all of the tournament's participants, of every role, as last loaded or changed.
@@ -101,26 +100,22 @@ export const roleOptions = [
  *
  *   Actions:
  *   - `load` loads every participant. It resolves to null when a newer load started meanwhile, having changed
- *     nothing. Otherwise it resolves to the service envelope, or to a `clientFailure` when the call threw; either way
- *     a failure sets `loadError`.
+ *     nothing. Otherwise it resolves to the service envelope, after setting `loadError` on failure.
  *   - `addParticipant` adds `usernameToAdd` with `newRole`. It resolves to null without a request when there's no
  *     username, after setting the username error. Otherwise it resolves to the service envelope, after appending the
- *     participant and resetting the form on success, or after setting `addError` and `addFieldErrors` on failure; or
- *     to a `clientFailure` when the call threw, with `addError` saying so.
+ *     participant and resetting the form on success, or after setting `addError` and `addFieldErrors` on failure.
  *   - `isRemoveBlocked` is whether a participant can't be removed because a round has played one of their topics,
  *     once started. `canRemoveParticipant` adds that the Creator is never removed.
  *   - `removeParticipant` removes a participant, reloads the list on success, and resolves to the service envelope.
- *   - `changeRole` gives a participant another role. It resolves to undefined without a request when the role is the
+ *   - `changeRole` gives a participant another role. It resolves to null without a request when the role is the
  *     same or the role Selects are disabled. Otherwise, whatever the outcome, it then reloads the list and bumps
  *     `roleSelectsVersion`, and resolves to the service envelope.
- *   - `changeTopicLock` unlocks a participant's topics when they're locked, else locks them. It resolves to undefined
+ *   - `changeTopicLock` unlocks a participant's topics when they're locked, else locks them. It resolves to null
  *     without a request while another change runs. Otherwise it resolves to the service envelope, after replacing
  *     the participant on success or reloading the list on failure.
  *   - `reorderPlayers` saves the Players in the given order as their seeds, renumbering the rows at once. It resolves
- *     to undefined without a request while a seeding save or a role change runs. Otherwise it resolves to the
+ *     to null without a request while a seeding save or a role change runs. Otherwise it resolves to the
  *     service envelope, after applying the returned seeds on success or reloading the list on failure.
- *   - `removeParticipant`, `changeRole`, `changeTopicLock` and `reorderPlayers` resolve to a `clientFailure` when
- *     the call threw. Only `reorderPlayers` then reloads the list, besides `changeRole`, which always does.
  */
 export function useTournamentParticipantsViewModel({ tournament, readOnly, staffOnly }) {
   const participants = ref([]);
@@ -196,41 +191,27 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
         loadError.value = result.message;
       }
       return result;
-    } catch (error) {
-      console.error("Error fetching participants:", error);
-      if (!isCurrent()) return null;
-
-      loadError.value = "Failed to load participants. Please try again.";
-      return clientFailure(loadError.value);
     } finally {
       if (isCurrent()) isLoading.value = false;
     }
   };
 
   const removeParticipant = async (participant) => {
-    try {
-      const result = await tournamentParticipantsService.deleteParticipant(tournament().id, participant.id);
+    const result = await tournamentParticipantsService.deleteParticipant(tournament().id, participant.id);
 
-      if (result.success) {
-        await load();
-      }
-      return result;
-    } catch (error) {
-      console.error("Error removing participant:", error);
-      return clientFailure(UNEXPECTED_ERROR);
+    if (result.success) {
+      await load();
     }
+    return result;
   };
 
   const changeRole = async (participant, role) => {
-    if (role === participant.role || isRoleSelectDisabled.value) return;
+    if (role === participant.role || isRoleSelectDisabled.value) return null;
 
     isChangingRole.value = true;
 
     try {
       return await tournamentParticipantsService.updateParticipant(tournament().id, participant.id, { role });
-    } catch (error) {
-      console.error("Error changing participant role:", error);
-      return clientFailure(UNEXPECTED_ERROR);
     } finally {
       // Seeds follow a role change, and a failed change shows the old role again
       await load();
@@ -240,7 +221,7 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
   };
 
   const changeTopicLock = async (participant) => {
-    if (changingTopicLockId.value) return;
+    if (changingTopicLockId.value) return null;
 
     const unlocking = participant.areTopicsLocked;
     changingTopicLockId.value = participant.id;
@@ -256,16 +237,13 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
         await load();
       }
       return result;
-    } catch (error) {
-      console.error("Error changing topic lock:", error);
-      return clientFailure(UNEXPECTED_ERROR);
     } finally {
       changingTopicLockId.value = null;
     }
   };
 
   const reorderPlayers = async (rows) => {
-    if (isSavingSeeding.value || isChangingRole.value) return;
+    if (isSavingSeeding.value || isChangingRole.value) return null;
 
     const orderedIds = rows.map((p) => p.id);
 
@@ -286,10 +264,6 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
         await load();
       }
       return result;
-    } catch (error) {
-      console.error("Error updating seeding:", error);
-      await load();
-      return clientFailure(UNEXPECTED_ERROR);
     } finally {
       isSavingSeeding.value = false;
     }

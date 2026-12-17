@@ -1,5 +1,5 @@
 import { friendsService } from "@/services/friends-service.js";
-import { UNEXPECTED_ERROR, toFormFailure } from "@/utils/error.js";
+import { toFormFailure } from "@/utils/error.js";
 import { ref, watch } from "vue";
 
 /**
@@ -11,9 +11,9 @@ import { ref, watch } from "vue";
  *   banner: import("vue").Ref<string>,
  *   isAdding: import("vue").Ref<boolean>,
  *   add: () => Promise<import("@/utils/error.js").ServiceResult | null>,
- * }} - `add` resolves to null when nothing reached the server, else to the service envelope. On success the form
- *   is already reset and `data` is the new friend, `{ accountId, username, addedAt }`; on failure `banner` and
- *   `fieldError` are already set.
+ * }} - `add` resolves to null without a request when the username is blank, else to the service envelope. On
+ *   success the form is already reset and `data` is the new friend, `{ accountId, username, addedAt }`; on failure
+ *   `banner` and `fieldError` are already set.
  */
 export function useAddFriend() {
   const username = ref("");
@@ -51,14 +51,9 @@ export function useAddFriend() {
       banner.value = failure.banner;
       fieldError.value = failure.fieldErrors.username ?? "";
       return result;
-    } catch (error) {
-      banner.value = UNEXPECTED_ERROR;
-      console.error("Error adding friend:", error);
     } finally {
       isAdding.value = false;
     }
-
-    return null;
   };
 
   watch(username, () => {

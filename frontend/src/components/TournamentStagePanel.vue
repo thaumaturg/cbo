@@ -53,9 +53,6 @@ const handleSelect = (stage, index) => {
         } else {
           notify.error("Roll Back Failed", result.message);
         }
-      } catch (error) {
-        console.error("Error rolling the tournament back:", error);
-        notify.error("Roll Back Failed", "An unexpected error occurred. Please try again.");
       } finally {
         rollingBackTo.value = null;
       }

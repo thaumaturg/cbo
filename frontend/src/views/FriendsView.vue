@@ -39,9 +39,6 @@ const fetchFriends = async () => {
     } else {
       loadError.value = result.message;
     }
-  } catch (error) {
-    loadError.value = "Failed to load your friends. Please try again.";
-    console.error("Error fetching friends:", error);
   } finally {
     isLoading.value = false;
   }
@@ -67,20 +64,15 @@ const handleRemoveFriend = (friend) => {
     rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
     acceptProps: { label: "Remove", severity: "danger" },
     accept: async () => {
-      try {
-        const result = await friendsService.removeFriend(friend.accountId);
+      const result = await friendsService.removeFriend(friend.accountId);
 
-        if (result.success) {
-          friends.value = friends.value.filter((f) => f.accountId !== friend.accountId);
-          notify.success("Friend removed", `"${friend.username}" was removed from your friend list.`);
-        } else {
-          notify.error("Remove Failed", result.message);
-          // A 404 means they were already removed, so show the list as the server has it
-          await fetchFriends();
-        }
-      } catch (error) {
-        notify.error("Remove Failed", "An unexpected error occurred. Please try again.");
-        console.error("Error removing friend:", error);
+      if (result.success) {
+        friends.value = friends.value.filter((f) => f.accountId !== friend.accountId);
+        notify.success("Friend removed", `"${friend.username}" was removed from your friend list.`);
+      } else {
+        notify.error("Remove Failed", result.message);
+        // A 404 means they were already removed, so show the list as the server has it
+        await fetchFriends();
       }
     },
   });

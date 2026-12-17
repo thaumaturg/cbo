@@ -2,7 +2,6 @@ import { PAGING } from "@/domain/limits.js";
 import { topicService } from "@/services/topic-service.js";
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
-import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { isPreparationsStage, topicLocksApplyIn, topicsEditMode, topicsMaxFor } from "@/utils/tournament.js";
 import { sameUsername } from "@/utils/username.js";
 import { useTournamentTopicRows } from "@/view-models/tournament-topics/use-tournament-topic-rows.js";
@@ -61,11 +60,11 @@ import { computed, ref } from "vue";
  *   availableTopics: import("vue").ComputedRef<Object[]>,
  *   load: () => Promise<ServiceResult>,
  *   searchTopics: (query: string) => void,
- *   addTopic: (topic: Object | null | undefined) => Promise<ServiceResult | undefined>,
- *   addEmptySlot: () => Promise<ServiceResult | undefined>,
- *   removeRow: (index: number) => Promise<ServiceResult | undefined>,
- *   reorder: (rows: TournamentTopicRow[]) => Promise<ServiceResult | undefined>,
- *   lockMyTopics: () => Promise<ServiceResult | undefined>,
+ *   addTopic: (topic: Object | null | undefined) => Promise<ServiceResult | null>,
+ *   addEmptySlot: () => Promise<ServiceResult | null>,
+ *   removeRow: (index: number) => Promise<ServiceResult | null>,
+ *   reorder: (rows: TournamentTopicRow[]) => Promise<ServiceResult | null>,
+ *   lockMyTopics: () => Promise<ServiceResult | null>,
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `list` is the tournament topics in priority order, with empty slots taking positions between them.
@@ -81,17 +80,16 @@ import { computed, ref } from "vue";
  *
  *   Actions:
  *   - `load` loads the list, the owned topics and, while locks apply, the participants. It resolves to the first
- *     failed envelope, after clearing the list and setting `loadError`; or to a `clientFailure` when it threw, with
- *     `loadError` saying so; or else to the list's envelope.
+ *     failed envelope, after clearing the list and setting `loadError`, or else to the list's envelope.
  *   - `searchTopics` sets `filteredTopics` to the available topics whose title contains the query, ignoring case.
- *   - `addTopic`, `addEmptySlot`, `removeRow` and `reorder` change the list and save it. They resolve to undefined
+ *   - `addTopic`, `addEmptySlot`, `removeRow` and `reorder` change the list and save it. They resolve to null
  *     without a change when they don't apply: the list is full, a played row would be removed, or something is busy.
- *     `addTopic` always clears `searchQuery` first. Otherwise they resolve to what the save resolved to: undefined
- *     without a request when only trailing empty slots changed, else the service envelope, or a `clientFailure` when
- *     the call threw. After a failed save the list reloads from the server.
- *   - `lockMyTopics` locks the user's topics again. It resolves to undefined without a request while busy or when the
+ *     `addTopic` always clears `searchQuery` first. Otherwise they resolve to what the save resolved to: null without
+ *     a request when only trailing empty slots changed, else the service envelope. After a failed save the list
+ *     reloads from the server.
+ *   - `lockMyTopics` locks the user's topics again. It resolves to null without a request while busy or when the
  *     user isn't a participant. Otherwise, whatever the outcome, it then reloads the list, and resolves to the service
- *     envelope, or to a `clientFailure` when the call threw.
+ *     envelope.
  */
 export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
   const { createEmptySlot, toTopicRow, buildList, toPayload } = useTournamentTopicRows();
@@ -156,12 +154,6 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
       list.value = buildList(myResult.data, ownedTopics.value);
       savedPayload = JSON.stringify(toPayload(list.value));
       return myResult;
-    } catch (error) {
-      list.value = [];
-      myParticipant.value = null;
-      loadError.value = "Failed to load your topics. Please try again.";
-      console.error("Error fetching tournament topics:", error);
-      return clientFailure(loadError.value);
     } finally {
       isLoading.value = false;
     }
@@ -171,7 +163,7 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
   const save = async () => {
     const payload = toPayload(list.value);
     const serialized = JSON.stringify(payload);
-    if (serialized === savedPayload) return;
+    if (serialized === savedPayload) return null;
 
     isSaving.value = true;
     let result;
@@ -181,9 +173,6 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
       if (result.success) {
         savedPayload = serialized;
       }
-    } catch (error) {
-      result = clientFailure(UNEXPECTED_ERROR);
-      console.error("Error saving tournament topics:", error);
     } finally {
       isSaving.value = false;
     }
@@ -199,28 +188,28 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
 
   const addTopic = async (topic) => {
     searchQuery.value = "";
-    if (!topic || isFull.value || isBusy.value) return;
+    if (!topic || isFull.value || isBusy.value) return null;
 
     list.value = [...list.value, toTopicRow(topic)];
     return save();
   };
 
   const addEmptySlot = async () => {
-    if (isFull.value || isBusy.value) return;
+    if (isFull.value || isBusy.value) return null;
 
     list.value = [...list.value, createEmptySlot()];
     return save();
   };
 
   const removeRow = async (index) => {
-    if (isBusy.value || list.value[index]?.unremovableReason) return;
+    if (isBusy.value || list.value[index]?.unremovableReason) return null;
 
     list.value = list.value.filter((_, i) => i !== index);
     return save();
   };
 
   const reorder = async (rows) => {
-    if (isBusy.value) return;
+    if (isBusy.value) return null;
 
     list.value = rows;
     return save();
@@ -228,16 +217,13 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
 
   // Reloads either way: the list drops trailing empty slots that locked topics can't add after
   const lockMyTopics = async () => {
-    if (isBusy.value || !myParticipant.value) return;
+    if (isBusy.value || !myParticipant.value) return null;
 
     isLocking.value = true;
     let result;
 
     try {
       result = await tournamentParticipantsService.lockTopics(tournament().id, myParticipant.value.id);
-    } catch (error) {
-      result = clientFailure(UNEXPECTED_ERROR);
-      console.error("Error locking topics:", error);
     } finally {
       isLocking.value = false;
     }

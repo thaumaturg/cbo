@@ -2,7 +2,6 @@ import { LIMITS } from "@/domain/limits.js";
 import { tournamentMatchesService } from "@/services/tournament-matches-service.js";
 import { tournamentRoundsService } from "@/services/tournament-rounds-service.js";
 import { tournamentService } from "@/services/tournament-service.js";
-import { clientFailure } from "@/utils/error.js";
 import { confirmationFollowUp, isMatchFinished } from "@/utils/match.js";
 import { defaultTopicPickerSettings } from "@/utils/match-topics.js";
 import { useMatchRounds } from "@/view-models/match/use-match-rounds.js";
@@ -13,9 +12,9 @@ import { computed, ref } from "vue";
 
 /**
  * @typedef {Object} RefreshedResult - What an action that refreshes the match resolves to
- * @property {ServiceResult} result - The action's request, or a `clientFailure` when it threw
- * @property {ServiceResult[]} refreshFailures - The failed calls of the refresh after a successful request; empty
- *   when none failed or none ran
+ * @property {ServiceResult} result - The action's request
+ * @property {ServiceResult} [matchResult] - The refresh after a successful request: its failed match or match list
+ *   call, else the match's envelope. Absent when the request failed or another match started loading meanwhile.
  */
 
 /**
@@ -59,8 +58,7 @@ import { computed, ref } from "vue";
  *   isReadyToConfirm: import("vue").ComputedRef<boolean>,
  *   showReopen: import("vue").ComputedRef<boolean>,
  *   followUp: import("vue").ComputedRef<Object | null>,
- *   load: () => Promise<{ tournamentResult?: ServiceResult, matchResult?: ServiceResult,
- *     unexpectedResult?: ServiceResult } | null>,
+ *   load: () => Promise<{ result: ServiceResult, matchResult?: ServiceResult } | null>,
  *   waitsForEarlierRound: (roundState: MatchRoundState) => boolean,
  *   updateRoundState: (index: number, state: MatchRoundState) => void,
  *   canDeleteRound: (index: number) => boolean,
@@ -89,21 +87,21 @@ import { computed, ref } from "vue";
  *
  *   Actions:
  *   - `load` loads the route's match. It resolves to null when a newer load started meanwhile, having changed
- *     nothing. A failure sets `loadError` and resolves to `{ tournamentResult }` when the tournament failed, else to
- *     `{ tournamentResult, matchResult }` with the failed match or match list call, or to `{ unexpectedResult }` when
- *     it threw. On success it resolves to `{ tournamentResult, matchResult }`, after loading the topics and resetting
- *     the rounds, the picker settings and the open panels.
+ *     nothing. `result` is the tournament's envelope. A failure sets `loadError` and resolves to `{ result }` when the
+ *     tournament failed, else to `{ result, matchResult }` with the failed match or match list call. On success it
+ *     resolves to `{ result, matchResult }`, after loading the topics and resetting the rounds, the picker settings
+ *     and the open panels.
  *   - `saveRound` creates or updates a round. It resolves to null without a request when the match can't be edited,
  *     and to `{ result: clientFailure, check }` when the round has no topic (`"topic"`) or its answers aren't valid
  *     (`"answers"`).
- *   - `saveRound`, `deleteRound`, `confirmMatch` and `reopenMatch` otherwise resolve to `{ result, refreshFailures }`,
- *     after refreshing the match on success. A refresh keeps the picker settings, the open panels and the unsaved
- *     changes of every round but the one saved or deleted; that round keeps changes made while the request ran. A
- *     kept round may now wait for an earlier one, after deleting that one. When another match started loading
- *     meanwhile, the refresh changes nothing and `refreshFailures` is empty.
+ *   - `saveRound`, `deleteRound`, `confirmMatch` and `reopenMatch` otherwise resolve to `{ result, matchResult }`
+ *     (see `RefreshedResult`), after refreshing the match on success. A refresh keeps the picker settings, the open
+ *     panels and the unsaved changes of every round but the one saved or deleted; that round keeps changes made while
+ *     the request ran. A kept round may now wait for an earlier one, after deleting that one. When another match
+ *     started loading meanwhile, the refresh changes nothing.
  *   - `canDeleteRound` is whether a round can be deleted: a saved round of an editable match.
- *   - `loadReopenDeletions` checks what reopening deletes and resolves to the service envelope, or to a
- *     `clientFailure` when it threw. A failure keeps the previous `reopenDeletions`.
+ *   - `loadReopenDeletions` checks what reopening deletes and resolves to the service envelope. A failure keeps the
+ *     previous `reopenDeletions`.
  */
 export function useMatchViewModel({ tournamentId, matchId }) {
   const match = ref(null);
@@ -200,14 +198,14 @@ export function useMatchViewModel({ tournamentId, matchId }) {
 
       if (!tournamentResult.success) {
         loadError.value = tournamentResult.message;
-        return { tournamentResult };
+        return { result: tournamentResult };
       }
       currentUserRole.value = tournamentResult.data.currentUserRole;
 
       const failedMatchResult = [matchResult, matchesResult].find((result) => !result.success);
       if (failedMatchResult) {
         loadError.value = failedMatchResult.message;
-        return { tournamentResult, matchResult: failedMatchResult };
+        return { result: tournamentResult, matchResult: failedMatchResult };
       }
       match.value = matchResult.data;
       matches.value = matchesResult.data;
@@ -219,25 +217,21 @@ export function useMatchViewModel({ tournamentId, matchId }) {
       initializeRoundStates();
       initializeTopicPickerSettings();
       expandedPanels.value = roundStates.value.map((r) => String(r.numberInMatch));
-      return { tournamentResult, matchResult };
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      loadError.value = "Failed to load data. Please try again.";
-      return { unexpectedResult: clientFailure("Could not load the match. Please try again.") };
+      return { result: tournamentResult, matchResult };
     } finally {
       if (isCurrent()) isLoading.value = false;
     }
   };
 
   // Reloads the match after a change, keeping the picker settings, open panels and unsaved changes except those
-  // `sentState` sent; resolves to the failed calls. It changes nothing and reports no failures once another match
-  // started loading, as `isCurrent` then says.
+  // `sentState` sent; resolves to the failed call, else the match's envelope. It changes nothing and resolves to null
+  // once another match started loading, as `isCurrent` then says.
   const refresh = async (isCurrent, sentState) => {
     const [matchResult, matchesResult] = await Promise.all([
       tournamentMatchesService.getMatchWithRounds(tournamentId(), matchId()),
       tournamentMatchesService.getMatches(tournamentId()),
     ]);
-    if (!isCurrent()) return [];
+    if (!isCurrent()) return null;
 
     if (matchResult.success) {
       match.value = matchResult.data;
@@ -247,25 +241,24 @@ export function useMatchViewModel({ tournamentId, matchId }) {
     }
 
     await loadTopics(isCurrent);
-    if (!isCurrent()) return [];
+    if (!isCurrent()) return null;
 
     refreshRoundStates(sentState);
 
-    return [matchResult, matchesResult].filter((result) => !result.success);
+    return [matchResult, matchesResult].find((result) => !result.success) ?? matchResult;
   };
 
   // Sends an action's request with the buttons disabled, and refreshes the match after it succeeds. `sentState` is
   // the round state the request sent, if any.
-  const sendAndRefresh = async (send, errorLog, failureMessage, sentState = null) => {
+  const sendAndRefresh = async (send, sentState = null) => {
     const loadAtStart = latestLoad;
     isProcessing.value = true;
     try {
       const result = await send();
-      const refreshFailures = result.success ? await refresh(() => loadAtStart === latestLoad, sentState) : [];
-      return { result, refreshFailures };
-    } catch (error) {
-      console.error(errorLog, error);
-      return { result: clientFailure(failureMessage), refreshFailures: [] };
+      if (!result.success) return { result };
+
+      const matchResult = await refresh(() => loadAtStart === latestLoad, sentState);
+      return matchResult ? { result, matchResult } : { result };
     } finally {
       isProcessing.value = false;
     }
@@ -283,8 +276,6 @@ export function useMatchViewModel({ tournamentId, matchId }) {
         roundState.existingRoundId
           ? tournamentRoundsService.updateRound(tournamentId(), matchId(), roundState.numberInMatch, roundData)
           : tournamentRoundsService.createRound(tournamentId(), matchId(), roundData),
-      "Error submitting round:",
-      "Could not save the round. Please try again.",
       roundState,
     );
   };
@@ -292,17 +283,10 @@ export function useMatchViewModel({ tournamentId, matchId }) {
   const deleteRound = (roundState) =>
     sendAndRefresh(
       () => tournamentRoundsService.deleteRound(tournamentId(), matchId(), roundState.numberInMatch),
-      "Error deleting round:",
-      "Could not delete the round. Please try again.",
       roundState,
     );
 
-  const confirmMatch = () =>
-    sendAndRefresh(
-      () => tournamentMatchesService.confirmMatch(tournamentId(), matchId()),
-      "Error confirming the match:",
-      "Could not confirm the match. Please try again.",
-    );
+  const confirmMatch = () => sendAndRefresh(() => tournamentMatchesService.confirmMatch(tournamentId(), matchId()));
 
   const loadReopenDeletions = async () => {
     isProcessing.value = true;
@@ -312,20 +296,12 @@ export function useMatchViewModel({ tournamentId, matchId }) {
         reopenDeletions.value = deletionsResult.data;
       }
       return deletionsResult;
-    } catch (error) {
-      console.error("Error fetching what reopening deletes:", error);
-      return clientFailure("Could not check what reopening deletes. Please try again.");
     } finally {
       isProcessing.value = false;
     }
   };
 
-  const reopenMatch = () =>
-    sendAndRefresh(
-      () => tournamentMatchesService.reopenMatch(tournamentId(), matchId()),
-      "Error reopening the match:",
-      "Could not reopen the match. Please try again.",
-    );
+  const reopenMatch = () => sendAndRefresh(() => tournamentMatchesService.reopenMatch(tournamentId(), matchId()));
 
   return {
     match,

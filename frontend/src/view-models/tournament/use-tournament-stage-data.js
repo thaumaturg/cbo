@@ -1,6 +1,5 @@
 import { tournamentMatchesService } from "@/services/tournament-matches-service.js";
 import { tournamentParticipantsService } from "@/services/tournament-participants-service.js";
-import { clientFailure } from "@/utils/error.js";
 import { isFinalDecided, isMatchFinished, isQualificationMatch } from "@/utils/match.js";
 import { computed, ref } from "vue";
 
@@ -29,11 +28,11 @@ export function useTournamentStageData({ tournamentId, isInPreparations, isInPla
   );
   const canEndTournament = computed(() => isInPlayoff() && isFinalDecided(matches.value));
 
-  // Resolves to undefined in Preparations, else to the envelope, or to a `clientFailure` when it threw
+  // Resolves to null in Preparations, else to the envelope
   const loadMatches = async () => {
     if (isInPreparations()) {
       matches.value = [];
-      return undefined;
+      return null;
     }
 
     isLoadingMatches.value = true;
@@ -46,9 +45,6 @@ export function useTournamentStageData({ tournamentId, isInPreparations, isInPla
         console.error("Failed to fetch matches:", result.message);
       }
       return result;
-    } catch (error) {
-      console.error("Error fetching matches:", error);
-      return clientFailure("Could not load the matches. Please try again.");
     } finally {
       isLoadingMatches.value = false;
     }
@@ -70,8 +66,6 @@ export function useTournamentStageData({ tournamentId, isInPreparations, isInPla
       } else {
         console.error("Failed to fetch participants:", result.message);
       }
-    } catch (error) {
-      console.error("Error fetching participants:", error);
     } finally {
       isLoadingParticipants.value = false;
     }

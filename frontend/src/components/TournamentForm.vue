@@ -111,42 +111,37 @@ const onSubmit = async (values, { setErrors }) => {
   formStatus.value = "loading";
   generalError.value = null;
 
-  try {
-    const tournamentData = {
-      title: values.title,
-      description: values.description || null,
-      tournamentSize: values.tournamentSize,
-      topicsPerParticipantMax: values.topicsPerParticipantMax,
-      topicsPerParticipantMin: values.topicsPerParticipantMin,
-      qualificationLayout: parseQualificationLayout(values.qualificationLayout).layout,
-    };
+  const tournamentData = {
+    title: values.title,
+    description: values.description || null,
+    tournamentSize: values.tournamentSize,
+    topicsPerParticipantMax: values.topicsPerParticipantMax,
+    topicsPerParticipantMin: values.topicsPerParticipantMin,
+    qualificationLayout: parseQualificationLayout(values.qualificationLayout).layout,
+  };
 
-    const result = isCreate.value
-      ? await tournamentService.createTournament(tournamentData)
-      : await tournamentService.updateTournament(props.tournament.id, tournamentData);
+  const result = isCreate.value
+    ? await tournamentService.createTournament(tournamentData)
+    : await tournamentService.updateTournament(props.tournament.id, tournamentData);
 
-    if (result.success) {
-      formStatus.value = "idle";
-      if (!isCreate.value) {
-        // The saved values are the new baseline, so the form is clean even if the host keeps its prop.
-        veeFormRef.value?.resetForm({ values: toFormValues(result.data) });
-      }
-      emit("saved", result.data);
-    } else {
-      const failure = toFormFailure(result, FORM_FIELDS);
-      const layoutErrors = result.errors?.qualificationLayout;
-      if (layoutErrors?.length > 0) {
-        // One problem per line under the editor
-        failure.fieldErrors.qualificationLayout = layoutErrors.join("\n");
-      }
-      formStatus.value = "error";
-      generalError.value = failure.banner;
-      setErrors(failure.fieldErrors);
-      await focusFirstInvalid(veeFormRef.value?.$el);
+  if (result.success) {
+    formStatus.value = "idle";
+    if (!isCreate.value) {
+      // The saved values are the new baseline, so the form is clean even if the host keeps its prop.
+      veeFormRef.value?.resetForm({ values: toFormValues(result.data) });
     }
-  } catch {
+    emit("saved", result.data);
+  } else {
+    const failure = toFormFailure(result, FORM_FIELDS);
+    const layoutErrors = result.errors?.qualificationLayout;
+    if (layoutErrors?.length > 0) {
+      // One problem per line under the editor
+      failure.fieldErrors.qualificationLayout = layoutErrors.join("\n");
+    }
     formStatus.value = "error";
-    generalError.value = "An unexpected error occurred. Please try again.";
+    generalError.value = failure.banner;
+    setErrors(failure.fieldErrors);
+    await focusFirstInvalid(veeFormRef.value?.$el);
   }
 };
 

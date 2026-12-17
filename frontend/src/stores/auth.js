@@ -1,5 +1,5 @@
 import { authService } from "@/services/auth-service.js";
-import { apiFailure, clientFailure } from "@/utils/error.js";
+import { clientFailure } from "@/utils/error.js";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
@@ -46,9 +46,6 @@ export const useAuthStore = defineStore("auth", () => {
         return clientFailure("You couldn't be logged in. Please try again.");
       }
       return { success: true };
-    } catch (err) {
-      console.error("Login error:", err);
-      return apiFailure(err, "An unexpected error occurred during login.");
     } finally {
       isLoading.value = false;
     }
@@ -65,9 +62,6 @@ export const useAuthStore = defineStore("auth", () => {
         return clientFailure("Your account was created, but you couldn't be logged in. Log in to continue.");
       }
       return { success: true };
-    } catch (err) {
-      console.error("Registration error:", err);
-      return apiFailure(err, "An unexpected error occurred during registration.");
     } finally {
       isLoading.value = false;
     }

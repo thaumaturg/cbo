@@ -1,5 +1,4 @@
 import { tournamentService } from "@/services/tournament-service.js";
-import { UNEXPECTED_ERROR, clientFailure } from "@/utils/error.js";
 import { ref } from "vue";
 
 /** @typedef {import("@/utils/error.js").ServiceResult} ServiceResult */
@@ -10,8 +9,8 @@ import { ref } from "vue";
  * @param {Object} inputs
  * @param {() => Object} inputs.tournament - The loaded tournament
  * @param {(tournament: Object) => void} inputs.applyTournament - Replaces the tournament
- * @param {() => Promise<ServiceResult | undefined>} inputs.loadStageData - Reloads the matches and Players
- * @param {() => Promise<ServiceResult | undefined>} inputs.loadMatches - Reloads the matches
+ * @param {() => Promise<ServiceResult | null>} inputs.loadStageData - Reloads the matches and Players
+ * @param {() => Promise<ServiceResult | null>} inputs.loadMatches - Reloads the matches
  */
 export function useTournamentStageChanges({ tournament, applyTournament, loadStageData, loadMatches }) {
   const isStartingQualifications = ref(false);
@@ -27,9 +26,6 @@ export function useTournamentStageChanges({ tournament, applyTournament, loadSta
       applyTournament(result.data);
       const matchesResult = await loadStageData();
       return { result, matchesResult };
-    } catch (error) {
-      console.error("Error starting Qualifications:", error);
-      return { result: clientFailure(UNEXPECTED_ERROR) };
     } finally {
       isStartingQualifications.value = false;
     }
@@ -44,9 +40,6 @@ export function useTournamentStageChanges({ tournament, applyTournament, loadSta
       applyTournament(result.data);
       const matchesResult = await loadStageData();
       return { result, matchesResult };
-    } catch (error) {
-      console.error("Error starting the Playoff:", error);
-      return { result: clientFailure(UNEXPECTED_ERROR) };
     } finally {
       isStartingPlayoff.value = false;
     }
@@ -62,9 +55,6 @@ export function useTournamentStageChanges({ tournament, applyTournament, loadSta
       // Every match locks once the tournament has ended
       const matchesResult = await loadMatches();
       return { result, matchesResult };
-    } catch (error) {
-      console.error("Error ending the tournament:", error);
-      return { result: clientFailure(UNEXPECTED_ERROR) };
     } finally {
       isEndingTournament.value = false;
     }
