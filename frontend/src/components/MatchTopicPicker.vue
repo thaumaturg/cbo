@@ -17,6 +17,11 @@ const props = defineProps({
     type: Array,
     required: true,
   },
+  // Whether the topics failed to load, which leaves them empty
+  loadFailed: {
+    type: Boolean,
+    default: false,
+  },
   // Topics chosen by the match's other rounds, saved or not, which this round can't pick
   takenTopicIds: {
     type: Array,
@@ -66,6 +71,7 @@ const listedTopics = computed(() =>
 const updateSettings = (changes) => emit("update:settings", { ...props.settings, ...changes });
 
 const emptyMessage = computed(() => {
+  if (props.loadFailed) return "Couldn't load topics. Reload the page to try again.";
   if (shownTopics.value.length === 0) return "No available topics";
   if (listedTopics.value.length === 0) return "No topics match the filters";
   return "No topics match the search";
