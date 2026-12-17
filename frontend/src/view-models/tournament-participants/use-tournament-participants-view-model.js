@@ -69,7 +69,7 @@ export const roleOptions = [
  *   usernameToAdd: import("vue").ComputedRef<string>,
  *   pickerError: import("vue").ComputedRef<string | null | undefined>,
  *   typedUsernameError: import("vue").ComputedRef<string | null | undefined>,
- *   load: () => Promise<ServiceResult>,
+ *   load: () => Promise<ServiceResult | null>,
  *   addParticipant: () => Promise<ServiceResult | null>,
  *   isRemoveBlocked: (participant: Object) => boolean,
  *   canRemoveParticipant: (participant: Object) => boolean,
@@ -100,8 +100,9 @@ export const roleOptions = [
  *   `typedUsernameError` show the username error under the box the last add came from.
  *
  *   Actions:
- *   - `load` loads every participant. It resolves to the service envelope, or to a `clientFailure` when the call
- *     threw; either way a failure sets `loadError`.
+ *   - `load` loads every participant. It resolves to null when a newer load started meanwhile, having changed
+ *     nothing. Otherwise it resolves to the service envelope, or to a `clientFailure` when the call threw; either way
+ *     a failure sets `loadError`.
  *   - `addParticipant` adds `usernameToAdd` with `newRole`. It resolves to null without a request when there's no
  *     username, after setting the username error. Otherwise it resolves to the service envelope, after appending the
  *     participant and resetting the form on success, or after setting `addError` and `addFieldErrors` on failure; or
@@ -176,12 +177,19 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
   const showTopicLocks = computed(() => topicLocksApplyIn(tournament().currentStage));
   const canChangeTopicLocks = computed(() => showTopicLocks.value && tournament().currentUserRole === "Creator");
 
+  // A role change, a stage change or another tournament can start a load while one runs; only the latest one counts
+  let latestLoad = 0;
+
   const load = async () => {
+    const thisLoad = ++latestLoad;
+    const isCurrent = () => thisLoad === latestLoad;
     isLoading.value = true;
     loadError.value = null;
 
     try {
       const result = await tournamentParticipantsService.getAllParticipants(tournament().id);
+      if (!isCurrent()) return null;
+
       if (result.success) {
         participants.value = result.data;
       } else {
@@ -189,11 +197,13 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
       }
       return result;
     } catch (error) {
-      loadError.value = "Failed to load participants. Please try again.";
       console.error("Error fetching participants:", error);
+      if (!isCurrent()) return null;
+
+      loadError.value = "Failed to load participants. Please try again.";
       return clientFailure(loadError.value);
     } finally {
-      isLoading.value = false;
+      if (isCurrent()) isLoading.value = false;
     }
   };
 
