@@ -61,9 +61,6 @@ const fetchFriends = async () => {
     } else {
       loadError.value = result.message;
     }
-  } catch (error) {
-    loadError.value = "Failed to load your friends. Please try again.";
-    console.error("Error fetching friends:", error);
   } finally {
     isLoading.value = false;
   }

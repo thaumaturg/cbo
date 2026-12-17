@@ -1,5 +1,4 @@
 import { tournamentService } from "@/services/tournament-service.js";
-import { clientFailure } from "@/utils/error.js";
 import { hasPlayoffStarted, isPreparationsStage } from "@/utils/tournament.js";
 import { useTournamentStageChanges } from "@/view-models/tournament/use-tournament-stage-changes.js";
 import { useTournamentStageData } from "@/view-models/tournament/use-tournament-stage-data.js";
@@ -44,12 +43,12 @@ import { computed, ref, watch } from "vue";
  *   qualificationMatches: import("vue").ComputedRef<Object[]>,
  *   canStartPlayoff: import("vue").ComputedRef<boolean>,
  *   canEndTournament: import("vue").ComputedRef<boolean>,
- *   load: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
- *   startQualifications: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
- *   startPlayoff: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
- *   endTournament: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult }>,
+ *   load: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult | null }>,
+ *   startQualifications: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult | null }>,
+ *   startPlayoff: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult | null }>,
+ *   endTournament: () => Promise<{ result: ServiceResult, matchesResult?: ServiceResult | null }>,
  *   applyTournament: (tournament: Object) => void,
- *   applyRolledBack: (tournament: Object) => Promise<{ matchesResult?: ServiceResult }>,
+ *   applyRolledBack: (tournament: Object) => Promise<{ matchesResult?: ServiceResult | null }>,
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `tournament` is the tournament as last loaded, saved or changed; a failed load keeps the previous one.
@@ -66,16 +65,16 @@ import { computed, ref, watch } from "vue";
  *   matches among `matches`. `canStartPlayoff` is whether every qualification match is finished, with at least one
  *   and nothing loading. `canEndTournament` is whether the tournament is in the Playoff and its Final is decided.
  *
- *   Actions (a result key is absent when its step didn't run; `matchesResult` is undefined when the step ran in
+ *   Actions (a result key is absent when its step didn't run; `matchesResult` is null when the step ran in
  *   Preparations and so only cleared the lists):
  *   - `load` loads the route's tournament, and then its matches and Players unless it's in Preparations. It
  *     resolves to `{ result, matchesResult }` on success, or to `{ result }` in Preparations. On failure it sets
- *     `loadError` and resolves to `{ result }`, with a `clientFailure` as `result` when it threw.
+ *     `loadError` and resolves to `{ result }`.
  *   - `startQualifications` and `startPlayoff` start Qualifications and the Playoff. On success they apply the
  *     returned tournament, reload the matches and Players, and resolve to `{ result, matchesResult }`.
  *   - `endTournament` ends the tournament. On success it applies the returned tournament, reloads the matches only,
  *     and resolves to `{ result, matchesResult }`.
- *   - Each of the three resolves to `{ result }` on failure, with a `clientFailure` as `result` when it threw.
+ *   - Each of the three resolves to `{ result }` on failure.
  *   - `applyTournament` replaces the tournament, for example after the settings were saved.
  *   - `applyRolledBack` replaces the tournament after a roll back, reloads the matches and Players, and resolves to
  *     `{ matchesResult }`.
@@ -144,10 +143,6 @@ export function useTournamentViewModel({ tournamentId }) {
       } else {
         loadError.value = result.message;
       }
-    } catch (error) {
-      console.error("Error fetching tournament:", error);
-      loadError.value = "Failed to load tournament. Please try again.";
-      return { result: clientFailure("Could not load the tournament. Please try again.") };
     } finally {
       isLoadingTournament.value = false;
     }

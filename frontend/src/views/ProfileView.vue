@@ -65,9 +65,6 @@ const onChangePasswordSubmit = async (values, { resetForm, setErrors }) => {
       setErrors(failure.fieldErrors);
       await focusFirstInvalid(changePasswordForm.value?.$el);
     }
-  } catch (error) {
-    console.error("Error changing password:", error);
-    changePasswordError.value = "An unexpected error occurred. Please try again.";
   } finally {
     isChangingPassword.value = false;
   }

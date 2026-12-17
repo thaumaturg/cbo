@@ -59,10 +59,6 @@ const load = async () => {
       rows.value = [];
       loadError.value = result.message;
     }
-  } catch (error) {
-    rows.value = [];
-    loadError.value = "Failed to load the tournament's topics. Please try again.";
-    console.error("Error fetching brought topics:", error);
   } finally {
     isLoading.value = false;
   }

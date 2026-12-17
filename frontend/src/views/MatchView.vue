@@ -57,25 +57,22 @@ const matchRoute = (other) => ({
 
 const roundsCountLabel = (count) => `${count} ${count === 1 ? "round" : "rounds"}`;
 
-const loadMatch = async () => {
-  const result = await vm.load();
-  if (!result) return;
-
-  const { unexpectedResult, tournamentResult, matchResult } = result;
-  if (unexpectedResult) {
-    notify.error("Load Failed", unexpectedResult.message);
-  } else if (!tournamentResult.success) {
-    notify.error("Tournament Load Failed", tournamentResult.message);
-  } else if (!matchResult.success) {
+const notifyMatchFailure = (matchResult) => {
+  if (matchResult && !matchResult.success) {
     notify.error("Match Load Failed", matchResult.message);
   }
 };
 
-// After a change succeeds, the match reloads; each call of that reload that failed gets its own toast
-const notifyRefreshFailures = (refreshFailures) => {
-  for (const failure of refreshFailures) {
-    notify.error("Match Load Failed", failure.message);
+const loadMatch = async () => {
+  const loaded = await vm.load();
+  if (!loaded) return;
+
+  const { result, matchResult } = loaded;
+  if (!result.success) {
+    notify.error("Tournament Load Failed", result.message);
+    return;
   }
+  notifyMatchFailure(matchResult);
 };
 
 const submitRound = async (roundIndex) => {
@@ -83,14 +80,14 @@ const submitRound = async (roundIndex) => {
   const saved = await vm.saveRound(roundIndex);
   if (!saved) return;
 
-  const { result, check, refreshFailures } = saved;
+  const { result, check, matchResult } = saved;
   if (check === "topic") {
     notify.warn("Topic Required", result.message);
   } else if (check === "answers") {
     notify.error("Validation Error", result.message);
   } else if (result.success) {
     notify.success("Round saved", `Round ${numberInMatch} was saved.`);
-    notifyRefreshFailures(refreshFailures);
+    notifyMatchFailure(matchResult);
   } else {
     notify.error("Save Failed", result.message);
   }
@@ -98,11 +95,11 @@ const submitRound = async (roundIndex) => {
 
 const deleteRound = async (roundState) => {
   const { numberInMatch } = roundState;
-  const { result, refreshFailures } = await vm.deleteRound(roundState);
+  const { result, matchResult } = await vm.deleteRound(roundState);
 
   if (result.success) {
     notify.success("Round deleted", `Round ${numberInMatch} was deleted.`);
-    notifyRefreshFailures(refreshFailures);
+    notifyMatchFailure(matchResult);
   } else {
     notify.error("Delete Failed", result.message);
   }
@@ -131,11 +128,11 @@ const handleConfirm = () => {
     acceptProps: { label: "Confirm" },
     accept: async () => {
       const confirmedTitle = title.value;
-      const { result, refreshFailures } = await vm.confirmMatch();
+      const { result, matchResult } = await vm.confirmMatch();
 
       if (result.success) {
         notify.success("Match confirmed", `${confirmedTitle} was confirmed.`);
-        notifyRefreshFailures(refreshFailures);
+        notifyMatchFailure(matchResult);
       } else {
         notify.error("Confirm Failed", result.message);
       }
@@ -145,11 +142,11 @@ const handleConfirm = () => {
 
 const reopen = async () => {
   const reopenedTitle = title.value;
-  const { result, refreshFailures } = await vm.reopenMatch();
+  const { result, matchResult } = await vm.reopenMatch();
 
   if (result.success) {
     notify.success("Match reopened", `${reopenedTitle} can be edited again.`);
-    notifyRefreshFailures(refreshFailures);
+    notifyMatchFailure(matchResult);
   } else {
     notify.error("Reopen Failed", result.message);
   }

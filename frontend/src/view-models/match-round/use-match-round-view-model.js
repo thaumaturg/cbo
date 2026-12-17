@@ -1,5 +1,4 @@
 import { tournamentTopicsService } from "@/services/tournament-topics-service.js";
-import { clientFailure } from "@/utils/error.js";
 import { computed, ref, watch } from "vue";
 
 /**
@@ -56,8 +55,8 @@ import { computed, ref, watch } from "vue";
  *   hasEnteredAnswers: import("vue").ComputedRef<boolean>,
  *   selectedTopicOwnerUsername: import("vue").ComputedRef<string | undefined>,
  *   selectedTopicTitle: import("vue").ComputedRef<string | null>,
- *   loadTopicDetails: () => Promise<ServiceResult | undefined>,
- *   selectTopic: (topicId: string | null) => Promise<ServiceResult | undefined>,
+ *   loadTopicDetails: () => Promise<ServiceResult | null>,
+ *   selectTopic: (topicId: string | null) => Promise<ServiceResult | null>,
  *   setOverrideMode: (value: boolean) => void,
  *   getAnswerValue: (questionId: string, participantId: string) => boolean | null,
  *   getOverrideCostValue: (questionId: string, participantId: string) => number | null,
@@ -75,12 +74,10 @@ import { computed, ref, watch } from "vue";
  *   null.
  *
  *   Actions:
- *   - `loadTopicDetails` loads the details of the round's topic. It resolves to undefined when there's no topic, its
- *     details are already loaded or a newer fetch superseded this one, else to the service envelope, or to a
- *     `clientFailure` when the call threw.
+ *   - `loadTopicDetails` loads the details of the round's topic. It resolves to null when there's no topic, its
+ *     details are already loaded or a newer fetch superseded this one, else to the service envelope.
  *   - `selectTopic` sets the round's topic and clears its answers, then loads the topic's details. It resolves to
- *     undefined when the topic was cleared or a newer choice superseded this one, else to the service envelope, or to
- *     a `clientFailure` when the call threw.
+ *     null when the topic was cleared or a newer choice superseded this one, else to the service envelope.
  *   - `setOverrideMode` sets the scoring mode and clears the answers.
  *   - `setAnswerValue` marks a participant's answer to a question right or wrong, or clears it when it already is. It
  *     returns the refusal message when another participant is already right on that question, else null.
@@ -160,15 +157,14 @@ export function useMatchRoundViewModel({
    * Fetches topic details (questions, authors, description) from the API. A fetch that a newer one or clearing the
    * topic superseded changes nothing when it returns.
    * @param {string} topicId - The topic ID to fetch
-   * @returns {Promise<ServiceResult | undefined>} - The service envelope, or a `clientFailure` when the call threw, or
-   *   undefined when it was superseded
+   * @returns {Promise<ServiceResult | null>} - The service envelope, or null when it was superseded
    */
   const fetchTopicDetails = async (topicId) => {
     const thisFetch = ++latestFetch;
     isLoadingTopicDetails.value = true;
     try {
       const result = await tournamentTopicsService.getTournamentTopic(tournamentId(), topicId);
-      if (thisFetch !== latestFetch) return undefined;
+      if (thisFetch !== latestFetch) return null;
 
       if (result.success) {
         questions.value = result.data.questions || [];
@@ -182,14 +178,6 @@ export function useMatchRoundViewModel({
         topicDetailsLoadedForId.value = null;
       }
       return result;
-    } catch {
-      if (thisFetch !== latestFetch) return undefined;
-
-      questions.value = [];
-      topicAuthors.value = [];
-      topicDescription.value = "";
-      topicDetailsLoadedForId.value = null;
-      return clientFailure("Could not load the questions. Please try again.");
     } finally {
       if (thisFetch === latestFetch) isLoadingTopicDetails.value = false;
     }
@@ -197,7 +185,7 @@ export function useMatchRoundViewModel({
 
   const loadTopicDetails = async () => {
     const topicId = roundState().selectedTopicId;
-    if (!topicId || topicId === topicDetailsLoadedForId.value) return;
+    if (!topicId || topicId === topicDetailsLoadedForId.value) return null;
 
     return fetchTopicDetails(topicId);
   };
@@ -274,6 +262,7 @@ export function useMatchRoundViewModel({
     // A fetch for the topic that was cleared mustn't bring its details back
     latestFetch++;
     isLoadingTopicDetails.value = false;
+    return null;
   };
 
   return {
