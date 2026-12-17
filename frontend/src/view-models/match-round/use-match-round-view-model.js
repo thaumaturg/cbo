@@ -6,7 +6,6 @@ import { computed, ref, watch } from "vue";
  * @typedef {Object} MatchRoundState - One round of the match as `MatchView` keeps it and this panel edits it
  * @property {number} numberInMatch - From 1
  * @property {string | null} selectedTopicId
- * @property {Object[]} questions - The topic's questions, as the saved round has them
  * @property {Record<string, boolean | null>} answers - By `"questionId::matchParticipantId"`; standard mode
  * @property {Record<string, number | null>} overrideCosts - By `"questionId::matchParticipantId"`; override mode
  * @property {boolean} isOverrideMode
@@ -48,8 +47,8 @@ import { computed, ref, watch } from "vue";
  * @param {() => boolean} inputs.canEdit - Whether the current user may edit the round
  * @param {(state: MatchRoundState) => void} inputs.updateRoundState - Output callback, given the full next round state
  * @returns {{
- *   localQuestions: import("vue").Ref<Object[]>,
- *   localIsOverrideMode: import("vue").Ref<boolean>,
+ *   questions: import("vue").Ref<Object[]>,
+ *   isOverrideMode: import("vue").ComputedRef<boolean>,
  *   topicDescription: import("vue").Ref<string>,
  *   isLoadingTopicDetails: import("vue").Ref<boolean>,
  *   takenTopicIds: import("vue").ComputedRef<string[]>,
@@ -66,22 +65,22 @@ import { computed, ref, watch } from "vue";
  *   setOverrideCostValue: (questionId: string, participantId: string, value: number | null) => void,
  * }} - The view wraps it once in `reactive()`.
  *
- *   State: `localQuestions`, `topicDescription` and the authors are the selected topic's details, as last loaded;
+ *   State: `questions`, `topicDescription` and the authors are the selected topic's details, as last loaded;
  *   `isLoadingTopicDetails` is set while they load, and from the start when the round already has a topic.
- *   `localIsOverrideMode` is the round's scoring mode.
  *
- *   Derived: `takenTopicIds` are the topics the match's other rounds have chosen, saved or not. `actualAuthors` are
- *   the topic's authors who really wrote it. `hasEnteredAnswers` is whether any answer or override cost is entered.
- *   `selectedTopicOwnerUsername` is the owner of the round's topic, from the tournament's topics or else the saved
- *   round. `selectedTopicTitle` is the saved round's topic title, or null.
+ *   Derived: `isOverrideMode` is the round's scoring mode. `takenTopicIds` are the topics the match's other rounds
+ *   have chosen, saved or not. `actualAuthors` are the topic's authors who really wrote it. `hasEnteredAnswers` is
+ *   whether any answer or override cost is entered. `selectedTopicOwnerUsername` is the owner of the round's topic,
+ *   from the tournament's topics or else the saved round. `selectedTopicTitle` is the saved round's topic title, or
+ *   null.
  *
  *   Actions:
- *   - `loadTopicDetails` loads the details of the round's topic without updating the parent. It resolves to undefined
- *     when there's no topic, its details are already loaded or a newer fetch superseded this one, else to the service
- *     envelope, or to a `clientFailure` when the call threw.
- *   - `selectTopic` sets the round's topic and clears its answers, then loads the topic's details and sends its
- *     questions to the parent. It resolves to undefined when the topic was cleared or a newer choice superseded this
- *     one, else to the service envelope, or to a `clientFailure` when the call threw.
+ *   - `loadTopicDetails` loads the details of the round's topic. It resolves to undefined when there's no topic, its
+ *     details are already loaded or a newer fetch superseded this one, else to the service envelope, or to a
+ *     `clientFailure` when the call threw.
+ *   - `selectTopic` sets the round's topic and clears its answers, then loads the topic's details. It resolves to
+ *     undefined when the topic was cleared or a newer choice superseded this one, else to the service envelope, or to
+ *     a `clientFailure` when the call threw.
  *   - `setOverrideMode` sets the scoring mode and clears the answers.
  *   - `setAnswerValue` marks a participant's answer to a question right or wrong, or clears it when it already is. It
  *     returns the refusal message when another participant is already right on that question, else null.
@@ -97,10 +96,7 @@ export function useMatchRoundViewModel({
   canEdit,
   updateRoundState,
 }) {
-  const localQuestions = ref([]);
-  const localAnswers = ref({});
-  const localOverrideCosts = ref({});
-  const localIsOverrideMode = ref(false);
+  const questions = ref([]);
   const topicAuthors = ref([]);
   const topicDescription = ref("");
   const topicDetailsLoadedForId = ref(null);
@@ -108,22 +104,19 @@ export function useMatchRoundViewModel({
   const isLoadingTopicDetails = ref(!!roundState()?.selectedTopicId);
 
   watch(
-    roundState,
-    (newState) => {
-      // Sync answers and mode from parent (these are managed by parent)
-      localAnswers.value = { ...newState.answers };
-      localOverrideCosts.value = { ...newState.overrideCosts };
-      localIsOverrideMode.value = newState.isOverrideMode || false;
-
-      if (!newState.selectedTopicId) {
-        localQuestions.value = [];
+    () => roundState().selectedTopicId,
+    (topicId) => {
+      if (!topicId) {
+        questions.value = [];
         topicAuthors.value = [];
         topicDescription.value = "";
         topicDetailsLoadedForId.value = null;
       }
     },
-    { immediate: true, deep: true },
+    { immediate: true },
   );
+
+  const isOverrideMode = computed(() => roundState().isOverrideMode || false);
 
   // Topics the match's other rounds have chosen, saved or not, which this round can't pick
   const takenTopicIds = computed(() =>
@@ -152,6 +145,7 @@ export function useMatchRoundViewModel({
     return topicAuthors.value.filter((a) => a.isAuthor);
   });
 
+  // The parent's next state only comes back through `roundState` after it re-renders, so each action sends one update
   const emitUpdate = (updates) => {
     updateRoundState({
       ...roundState(),
@@ -166,13 +160,10 @@ export function useMatchRoundViewModel({
    * Fetches topic details (questions, authors, description) from the API. A fetch that a newer one or clearing the
    * topic superseded changes nothing when it returns.
    * @param {string} topicId - The topic ID to fetch
-   * @param {Object} options - Options for the fetch behavior
-   * @param {boolean} options.emitChanges - Whether to send the questions to the parent through `updateRoundState`
-   *   (for a new topic selection)
    * @returns {Promise<ServiceResult | undefined>} - The service envelope, or a `clientFailure` when the call threw, or
    *   undefined when it was superseded
    */
-  const fetchTopicDetails = async (topicId, { emitChanges = false } = {}) => {
+  const fetchTopicDetails = async (topicId) => {
     const thisFetch = ++latestFetch;
     isLoadingTopicDetails.value = true;
     try {
@@ -180,36 +171,24 @@ export function useMatchRoundViewModel({
       if (thisFetch !== latestFetch) return undefined;
 
       if (result.success) {
-        localQuestions.value = result.data.questions || [];
+        questions.value = result.data.questions || [];
         topicAuthors.value = result.data.authors || [];
         topicDescription.value = result.data.description || "";
         topicDetailsLoadedForId.value = topicId;
-
-        if (emitChanges) {
-          emitUpdate({ questions: result.data.questions || [] });
-        }
       } else {
-        localQuestions.value = [];
+        questions.value = [];
         topicAuthors.value = [];
         topicDescription.value = "";
         topicDetailsLoadedForId.value = null;
-
-        if (emitChanges) {
-          emitUpdate({ questions: [] });
-        }
       }
       return result;
     } catch {
       if (thisFetch !== latestFetch) return undefined;
 
-      localQuestions.value = [];
+      questions.value = [];
       topicAuthors.value = [];
       topicDescription.value = "";
       topicDetailsLoadedForId.value = null;
-
-      if (emitChanges) {
-        emitUpdate({ questions: [] });
-      }
       return clientFailure("Could not load the questions. Please try again.");
     } finally {
       if (thisFetch === latestFetch) isLoadingTopicDetails.value = false;
@@ -225,28 +204,27 @@ export function useMatchRoundViewModel({
 
   const getAnswerValue = (questionId, participantId) => {
     const key = `${questionId}::${participantId}`;
-    return localAnswers.value[key] ?? null;
+    return roundState().answers[key] ?? null;
   };
 
   const getOverrideCostValue = (questionId, participantId) => {
     const key = `${questionId}::${participantId}`;
-    return localOverrideCosts.value[key] ?? null;
+    return roundState().overrideCosts[key] ?? null;
   };
 
   const setAnswerValue = (questionId, participantId, value) => {
     if (!canEdit()) return null;
 
     const key = `${questionId}::${participantId}`;
-    const currentValue = localAnswers.value[key];
+    const { answers } = roundState();
 
-    if (currentValue === value) {
-      localAnswers.value[key] = null;
-      emitUpdate({ hasChanges: true, answers: { ...localAnswers.value } });
+    if (answers[key] === value) {
+      emitUpdate({ hasChanges: true, answers: { ...answers, [key]: null } });
       return null;
     }
 
     if (value === true) {
-      const existingCorrectKey = Object.entries(localAnswers.value).find(
+      const existingCorrectKey = Object.entries(answers).find(
         ([k, v]) => k.startsWith(`${questionId}::`) && k !== key && v === true,
       );
 
@@ -255,8 +233,7 @@ export function useMatchRoundViewModel({
       }
     }
 
-    localAnswers.value[key] = value;
-    emitUpdate({ hasChanges: true, answers: { ...localAnswers.value } });
+    emitUpdate({ hasChanges: true, answers: { ...answers, [key]: value } });
     return null;
   };
 
@@ -264,20 +241,16 @@ export function useMatchRoundViewModel({
     if (!canEdit()) return;
 
     const key = `${questionId}::${participantId}`;
-    localOverrideCosts.value[key] = value;
-    emitUpdate({ hasChanges: true, overrideCosts: { ...localOverrideCosts.value } });
+    emitUpdate({ hasChanges: true, overrideCosts: { ...roundState().overrideCosts, [key]: value } });
   };
 
   const hasEnteredAnswers = computed(
     () =>
-      Object.values(localAnswers.value).some((value) => value != null) ||
-      Object.values(localOverrideCosts.value).some((value) => value != null),
+      Object.values(roundState().answers).some((value) => value != null) ||
+      Object.values(roundState().overrideCosts).some((value) => value != null),
   );
 
   const setOverrideMode = (value) => {
-    localIsOverrideMode.value = value;
-    localAnswers.value = {};
-    localOverrideCosts.value = {};
     emitUpdate({
       isOverrideMode: value,
       answers: {},
@@ -287,20 +260,15 @@ export function useMatchRoundViewModel({
   };
 
   const selectTopic = async (topicId) => {
-    // One update when clearing: a second one in the same tick would spread the stale round state and restore the topic
     emitUpdate({
       selectedTopicId: topicId,
       answers: {},
       overrideCosts: {},
       hasChanges: true,
-      ...(topicId ? {} : { questions: [] }),
     });
 
-    localAnswers.value = {};
-    localOverrideCosts.value = {};
-
     if (topicId) {
-      return fetchTopicDetails(topicId, { emitChanges: true });
+      return fetchTopicDetails(topicId);
     }
 
     // A fetch for the topic that was cleared mustn't bring its details back
@@ -309,8 +277,8 @@ export function useMatchRoundViewModel({
   };
 
   return {
-    localQuestions,
-    localIsOverrideMode,
+    questions,
+    isOverrideMode,
     topicDescription,
     isLoadingTopicDetails,
     takenTopicIds,

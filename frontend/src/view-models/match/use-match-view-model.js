@@ -97,9 +97,10 @@ import { computed, ref } from "vue";
  *     and to `{ result: clientFailure, check }` when the round has no topic (`"topic"`) or its answers aren't valid
  *     (`"answers"`).
  *   - `saveRound`, `deleteRound`, `confirmMatch` and `reopenMatch` otherwise resolve to `{ result, refreshFailures }`,
- *     after refreshing the match on success. A refresh keeps the picker settings and the open panels, and discards
- *     unsaved changes. When another match started loading meanwhile, the refresh changes nothing and
- *     `refreshFailures` is empty.
+ *     after refreshing the match on success. A refresh keeps the picker settings, the open panels and the unsaved
+ *     changes of every round but the one saved or deleted; that round keeps changes made while the request ran. A
+ *     kept round may now wait for an earlier one, after deleting that one. When another match started loading
+ *     meanwhile, the refresh changes nothing and `refreshFailures` is empty.
  *   - `canDeleteRound` is whether a round can be deleted: a saved round of an editable match.
  *   - `loadReopenDeletions` checks what reopening deletes and resolves to the service envelope, or to a
  *     `clientFailure` when it threw. A failure keeps the previous `reopenDeletions`.
@@ -134,6 +135,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
     nextRoundNumber,
     hasUnsavedRounds,
     initializeRoundStates,
+    refreshRoundStates,
     updateRoundState,
     waitsForEarlierRound,
     canDeleteRound,
@@ -227,9 +229,10 @@ export function useMatchViewModel({ tournamentId, matchId }) {
     }
   };
 
-  // Reloads the match after a change, keeping the picker settings and open panels; resolves to the failed calls. It
-  // changes nothing and reports no failures once another match started loading, as `isCurrent` then says.
-  const refresh = async (isCurrent) => {
+  // Reloads the match after a change, keeping the picker settings, open panels and unsaved changes except those
+  // `sentState` sent; resolves to the failed calls. It changes nothing and reports no failures once another match
+  // started loading, as `isCurrent` then says.
+  const refresh = async (isCurrent, sentState) => {
     const [matchResult, matchesResult] = await Promise.all([
       tournamentMatchesService.getMatchWithRounds(tournamentId(), matchId()),
       tournamentMatchesService.getMatches(tournamentId()),
@@ -246,18 +249,19 @@ export function useMatchViewModel({ tournamentId, matchId }) {
     await loadTopics(isCurrent);
     if (!isCurrent()) return [];
 
-    initializeRoundStates();
+    refreshRoundStates(sentState);
 
     return [matchResult, matchesResult].filter((result) => !result.success);
   };
 
-  // Sends an action's request with the buttons disabled, and refreshes the match after it succeeds
-  const sendAndRefresh = async (send, errorLog, failureMessage) => {
+  // Sends an action's request with the buttons disabled, and refreshes the match after it succeeds. `sentState` is
+  // the round state the request sent, if any.
+  const sendAndRefresh = async (send, errorLog, failureMessage, sentState = null) => {
     const loadAtStart = latestLoad;
     isProcessing.value = true;
     try {
       const result = await send();
-      const refreshFailures = result.success ? await refresh(() => loadAtStart === latestLoad) : [];
+      const refreshFailures = result.success ? await refresh(() => loadAtStart === latestLoad, sentState) : [];
       return { result, refreshFailures };
     } catch (error) {
       console.error(errorLog, error);
@@ -281,6 +285,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
           : tournamentRoundsService.createRound(tournamentId(), matchId(), roundData),
       "Error submitting round:",
       "Could not save the round. Please try again.",
+      roundState,
     );
   };
 
@@ -289,6 +294,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
       () => tournamentRoundsService.deleteRound(tournamentId(), matchId(), roundState.numberInMatch),
       "Error deleting round:",
       "Could not delete the round. Please try again.",
+      roundState,
     );
 
   const confirmMatch = () =>

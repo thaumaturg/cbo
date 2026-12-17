@@ -5,7 +5,6 @@ import { computed, ref } from "vue";
  * @typedef {Object} MatchRoundState - One round of the match as `MatchRoundPanel` edits it
  * @property {number} numberInMatch - From 1
  * @property {string | null} selectedTopicId
- * @property {Object[]} questions - The topic's questions, as the saved round has them
  * @property {Record<string, boolean | null>} answers - By `"questionId::matchParticipantId"`; standard mode
  * @property {Record<string, number | null>} overrideCosts - By `"questionId::matchParticipantId"`; override mode
  * @property {boolean} isOverrideMode
@@ -16,7 +15,6 @@ import { computed, ref } from "vue";
 const createEmptyRoundState = (numberInMatch) => ({
   numberInMatch,
   selectedTopicId: null,
-  questions: [],
   answers: {},
   overrideCosts: {},
   isOverrideMode: false,
@@ -42,7 +40,6 @@ const createSavedRoundState = (round) => {
     numberInMatch: round.numberInMatch,
     existingRoundId: round.id,
     selectedTopicId: round.topicId,
-    questions: round.questions || [],
     answers: answersMap,
     overrideCosts: overrideCostsMap,
     isOverrideMode,
@@ -127,6 +124,24 @@ export function useMatchRounds({ match, canEdit, roundsPerMatch }) {
     });
   };
 
+  // After a change to the match, rebuilds the rounds from the reloaded match but keeps every round's unsaved changes,
+  // except in the round whose state the change sent, unless it changed again meanwhile. A round keeping its changes
+  // takes the reloaded saved round's id, so saving it creates or updates the right round.
+  const refreshRoundStates = (sentState) => {
+    const changedRounds = new Map(
+      roundStates.value
+        .filter((round) => round.hasChanges && round !== sentState)
+        .map((round) => [round.numberInMatch, round]),
+    );
+    initializeRoundStates();
+    if (!canEdit()) return;
+
+    roundStates.value = roundStates.value.map((round) => {
+      const changedRound = changedRounds.get(round.numberInMatch);
+      return changedRound ? { ...changedRound, existingRoundId: round.existingRoundId } : round;
+    });
+  };
+
   const updateRoundState = (index, updatedState) => {
     roundStates.value[index] = updatedState;
   };
@@ -171,6 +186,7 @@ export function useMatchRounds({ match, canEdit, roundsPerMatch }) {
     nextRoundNumber,
     hasUnsavedRounds,
     initializeRoundStates,
+    refreshRoundStates,
     updateRoundState,
     waitsForEarlierRound,
     canDeleteRound,

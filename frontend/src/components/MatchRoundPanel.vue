@@ -286,7 +286,7 @@ const handleDelete = () => {
       >
         <ToggleSwitch
           :key="`mode-${controlsKey}`"
-          :modelValue="vm.localIsOverrideMode"
+          :modelValue="vm.isOverrideMode"
           @update:modelValue="toggleOverrideMode"
           :disabled="!canEdit"
         />
@@ -295,9 +295,9 @@ const handleDelete = () => {
     </template>
 
     <!-- Questions Table (shown when topic is selected and details are loaded) -->
-    <div v-if="roundState.selectedTopicId && !vm.isLoadingTopicDetails && vm.localQuestions.length > 0">
+    <div v-if="roundState.selectedTopicId && !vm.isLoadingTopicDetails && vm.questions.length > 0">
       <DataTable
-        :value="vm.localQuestions"
+        :value="vm.questions"
         dataKey="id"
         stripedRows
         size="small"
@@ -340,7 +340,7 @@ const handleDelete = () => {
           </template>
           <template #body="{ data }">
             <!-- Override Mode: Input field for custom score -->
-            <div v-if="vm.localIsOverrideMode" class="flex justify-center">
+            <div v-if="vm.isOverrideMode" class="flex justify-center">
               <InputNumber
                 :modelValue="vm.getOverrideCostValue(data.id, participant.id)"
                 @update:modelValue="(val) => vm.setOverrideCostValue(data.id, participant.id, val)"
@@ -400,7 +400,7 @@ const handleDelete = () => {
 
     <!-- No questions available -->
     <div
-      v-else-if="!vm.isLoadingTopicDetails && vm.localQuestions.length === 0"
+      v-else-if="!vm.isLoadingTopicDetails && vm.questions.length === 0"
       class="text-center py-8 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded-lg"
     >
       <i class="pi pi-exclamation-circle text-3xl mb-2 block"></i>
@@ -414,7 +414,7 @@ const handleDelete = () => {
         canEdit &&
         roundState.selectedTopicId &&
         !vm.isLoadingTopicDetails &&
-        (roundState.existingRoundId || vm.localQuestions.length > 0)
+        (roundState.existingRoundId || vm.questions.length > 0)
       "
       class="flex justify-end gap-2"
     >
@@ -428,7 +428,7 @@ const handleDelete = () => {
         @click="handleDelete"
       />
       <Button
-        v-if="vm.localQuestions.length > 0"
+        v-if="vm.questions.length > 0"
         label="Save Round"
         icon="pi pi-save"
         :loading="isProcessing"
