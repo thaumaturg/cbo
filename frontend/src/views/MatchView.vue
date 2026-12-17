@@ -9,6 +9,7 @@ import {
   reopenDeletionTitle,
 } from "@/utils/match.js";
 import { useNotify } from "@/utils/notify.js";
+import { useUnsavedChangesGuard } from "@/utils/unsaved-changes.js";
 import { useMatchViewModel } from "@/view-models/match/use-match-view-model.js";
 import Accordion from "primevue/accordion";
 import AccordionContent from "primevue/accordioncontent";
@@ -35,6 +36,8 @@ const vm = reactive(
     matchId: () => route.params.matchId,
   }),
 );
+
+useUnsavedChangesGuard(() => vm.hasUnsavedRounds);
 
 // A failed load keeps the previous match, which mustn't be named or acted on while the route shows another one
 const showsMatch = computed(() => !vm.isLoading && !vm.loadError);
