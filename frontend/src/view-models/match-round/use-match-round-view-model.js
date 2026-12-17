@@ -77,11 +77,11 @@ import { computed, ref, watch } from "vue";
  *
  *   Actions:
  *   - `loadTopicDetails` loads the details of the round's topic without updating the parent. It resolves to undefined
- *     when there's no topic or its details are already loaded, else to the service envelope, or to a `clientFailure`
- *     when the call threw.
+ *     when there's no topic, its details are already loaded or a newer fetch superseded this one, else to the service
+ *     envelope, or to a `clientFailure` when the call threw.
  *   - `selectTopic` sets the round's topic and clears its answers, then loads the topic's details and sends its
- *     questions to the parent. It resolves to undefined when the topic was cleared, else to the service envelope, or
- *     to a `clientFailure` when the call threw.
+ *     questions to the parent. It resolves to undefined when the topic was cleared or a newer choice superseded this
+ *     one, else to the service envelope, or to a `clientFailure` when the call threw.
  *   - `setOverrideMode` sets the scoring mode and clears the answers.
  *   - `setAnswerValue` marks a participant's answer to a question right or wrong, or clears it when it already is. It
  *     returns the refusal message when another participant is already right on that question, else null.
@@ -159,18 +159,26 @@ export function useMatchRoundViewModel({
     });
   };
 
+  // Choosing topics quickly overlaps the fetches, and a slower earlier one mustn't overwrite the latest topic's details
+  let latestFetch = 0;
+
   /**
-   * Fetches topic details (questions, authors, description) from the API.
+   * Fetches topic details (questions, authors, description) from the API. A fetch that a newer one or clearing the
+   * topic superseded changes nothing when it returns.
    * @param {string} topicId - The topic ID to fetch
    * @param {Object} options - Options for the fetch behavior
    * @param {boolean} options.emitChanges - Whether to send the questions to the parent through `updateRoundState`
    *   (for a new topic selection)
-   * @returns {Promise<ServiceResult>} - The service envelope, or a `clientFailure` when the call threw
+   * @returns {Promise<ServiceResult | undefined>} - The service envelope, or a `clientFailure` when the call threw, or
+   *   undefined when it was superseded
    */
   const fetchTopicDetails = async (topicId, { emitChanges = false } = {}) => {
+    const thisFetch = ++latestFetch;
     isLoadingTopicDetails.value = true;
     try {
       const result = await tournamentTopicsService.getTournamentTopic(tournamentId(), topicId);
+      if (thisFetch !== latestFetch) return undefined;
+
       if (result.success) {
         localQuestions.value = result.data.questions || [];
         topicAuthors.value = result.data.authors || [];
@@ -192,6 +200,8 @@ export function useMatchRoundViewModel({
       }
       return result;
     } catch {
+      if (thisFetch !== latestFetch) return undefined;
+
       localQuestions.value = [];
       topicAuthors.value = [];
       topicDescription.value = "";
@@ -202,7 +212,7 @@ export function useMatchRoundViewModel({
       }
       return clientFailure("Could not load the questions. Please try again.");
     } finally {
-      isLoadingTopicDetails.value = false;
+      if (thisFetch === latestFetch) isLoadingTopicDetails.value = false;
     }
   };
 
@@ -292,6 +302,10 @@ export function useMatchRoundViewModel({
     if (topicId) {
       return fetchTopicDetails(topicId, { emitChanges: true });
     }
+
+    // A fetch for the topic that was cleared mustn't bring its details back
+    latestFetch++;
+    isLoadingTopicDetails.value = false;
   };
 
   return {
