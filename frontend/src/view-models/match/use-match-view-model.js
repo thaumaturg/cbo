@@ -96,7 +96,8 @@ import { computed, ref } from "vue";
  *     (`"answers"`).
  *   - `saveRound`, `deleteRound`, `confirmMatch` and `reopenMatch` otherwise resolve to `{ result, refreshFailures }`,
  *     after refreshing the match on success. A refresh keeps the picker settings and the open panels, and discards
- *     unsaved changes.
+ *     unsaved changes. When another match started loading meanwhile, the refresh changes nothing and
+ *     `refreshFailures` is empty.
  *   - `canDeleteRound` is whether a round can be deleted: a saved round of an editable match.
  *   - `loadReopenDeletions` checks what reopening deletes and resolves to the service envelope, or to a
  *     `clientFailure` when it threw. A failure keeps the previous `reopenDeletions`.
@@ -154,15 +155,16 @@ export function useMatchViewModel({ tournamentId, matchId }) {
   // Following a link to another match reloads this page; a slower earlier load mustn't overwrite the newer one
   let latestLoad = 0;
 
-  // Only a match that can be edited offers topics; reopening a match makes it editable again
-  const loadTopics = async () => {
+  // Only a match that can be edited offers topics; reopening a match makes it editable again. `isCurrent` says whether
+  // the response is still for the loaded match.
+  const loadTopics = async (isCurrent) => {
     if (!canEdit.value) {
       topics.value = [];
       return;
     }
 
     const topicsResult = await tournamentMatchesService.getMatchTopics(tournamentId(), matchId());
-    if (topicsResult.success) {
+    if (isCurrent() && topicsResult.success) {
       topics.value = topicsResult.data;
     }
   };
@@ -176,6 +178,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
 
   const load = async () => {
     const thisLoad = ++latestLoad;
+    const isCurrent = () => thisLoad === latestLoad;
     isLoading.value = true;
     loadError.value = null;
 
@@ -185,7 +188,7 @@ export function useMatchViewModel({ tournamentId, matchId }) {
         tournamentMatchesService.getMatchWithRounds(tournamentId(), matchId()),
         tournamentMatchesService.getMatches(tournamentId()),
       ]);
-      if (thisLoad !== latestLoad) return null;
+      if (!isCurrent()) return null;
 
       if (!tournamentResult.success) {
         loadError.value = tournamentResult.message;
@@ -201,8 +204,8 @@ export function useMatchViewModel({ tournamentId, matchId }) {
       match.value = matchResult.data;
       matches.value = matchesResult.data;
 
-      await loadTopics();
-      if (thisLoad !== latestLoad) return null;
+      await loadTopics(isCurrent);
+      if (!isCurrent()) return null;
 
       // In one step with `isLoading` (see `finally`), so the panels mount open and with their picker settings
       initializeRoundStates();
@@ -214,16 +217,18 @@ export function useMatchViewModel({ tournamentId, matchId }) {
       loadError.value = "Failed to load data. Please try again.";
       return { unexpectedResult: clientFailure("Could not load the match. Please try again.") };
     } finally {
-      if (thisLoad === latestLoad) isLoading.value = false;
+      if (isCurrent()) isLoading.value = false;
     }
   };
 
-  // Reloads the match after a change, keeping the picker settings and open panels; resolves to the failed calls
-  const refresh = async () => {
+  // Reloads the match after a change, keeping the picker settings and open panels; resolves to the failed calls. It
+  // changes nothing and reports no failures once another match started loading, as `isCurrent` then says.
+  const refresh = async (isCurrent) => {
     const [matchResult, matchesResult] = await Promise.all([
       tournamentMatchesService.getMatchWithRounds(tournamentId(), matchId()),
       tournamentMatchesService.getMatches(tournamentId()),
     ]);
+    if (!isCurrent()) return [];
 
     if (matchResult.success) {
       match.value = matchResult.data;
@@ -232,7 +237,8 @@ export function useMatchViewModel({ tournamentId, matchId }) {
       matches.value = matchesResult.data;
     }
 
-    await loadTopics();
+    await loadTopics(isCurrent);
+    if (!isCurrent()) return [];
 
     initializeRoundStates();
 
@@ -241,10 +247,11 @@ export function useMatchViewModel({ tournamentId, matchId }) {
 
   // Sends an action's request with the buttons disabled, and refreshes the match after it succeeds
   const sendAndRefresh = async (send, errorLog, failureMessage) => {
+    const loadAtStart = latestLoad;
     isProcessing.value = true;
     try {
       const result = await send();
-      const refreshFailures = result.success ? await refresh() : [];
+      const refreshFailures = result.success ? await refresh(() => loadAtStart === latestLoad) : [];
       return { result, refreshFailures };
     } catch (error) {
       console.error(errorLog, error);
