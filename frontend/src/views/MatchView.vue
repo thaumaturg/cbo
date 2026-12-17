@@ -36,7 +36,10 @@ const vm = reactive(
   }),
 );
 
-const title = computed(() => (vm.match ? matchTitle(vm.match, vm.settledMatch) : "Match"));
+// A failed load keeps the previous match, which mustn't be named or acted on while the route shows another one
+const showsMatch = computed(() => !vm.isLoading && !vm.loadError);
+
+const title = computed(() => (vm.match && !vm.loadError ? matchTitle(vm.match, vm.settledMatch) : "Match"));
 
 const confirmHint = computed(() => {
   if (!vm.isFinished) return `Play all ${vm.roundsPerMatch} rounds before confirming.`;
@@ -195,15 +198,15 @@ watch(
           <Button icon="pi pi-arrow-left" severity="secondary" text rounded @click="navigate" />
         </RouterLink>
         <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ title }}</h1>
-        <span v-if="vm.match?.confirmedAt" class="text-sm text-gray-500 dark:text-gray-400">
+        <span v-if="showsMatch && vm.match?.confirmedAt" class="text-sm text-gray-500 dark:text-gray-400">
           <i class="pi pi-lock mr-1"></i>Confirmed
         </span>
-        <span v-else-if="vm.match?.isLocked" class="text-sm text-gray-500 dark:text-gray-400">
+        <span v-else-if="showsMatch && vm.match?.isLocked" class="text-sm text-gray-500 dark:text-gray-400">
           <i class="pi pi-lock mr-1"></i>Locked
         </span>
         <!-- The span shows the tooltip, since a disabled button gets no mouse events -->
         <span
-          v-if="!vm.isLoading && vm.showConfirm"
+          v-if="showsMatch && vm.showConfirm"
           v-tooltip.top="{ value: confirmHint, disabled: vm.isReadyToConfirm }"
           class="inline-flex"
         >
@@ -216,7 +219,7 @@ watch(
           />
         </span>
         <Button
-          v-if="!vm.isLoading && vm.showReopen"
+          v-if="showsMatch && vm.showReopen"
           label="Reopen"
           icon="pi pi-lock-open"
           severity="secondary"
