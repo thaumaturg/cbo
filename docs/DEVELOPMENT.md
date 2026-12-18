@@ -174,6 +174,8 @@ The API will be available at:
 - **HTTP**: `http://localhost:5100`
 - **API Documentation**: `https://localhost:7053/scalar/v1` (development only)
 
+The build also checks the C# style in [CSHARP_STYLE.md](CSHARP_STYLE.md) and reports violations as warnings. `dotnet format backend/backend.slnx` fixes most of them.
+
 ### Frontend
 
 From the root directory:

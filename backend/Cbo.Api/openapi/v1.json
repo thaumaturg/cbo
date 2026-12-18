@@ -3468,7 +3468,8 @@
                 ],
                 "format": "int32"
               }
-            }
+            },
+            "description": "The qualification matches, in match order, each listing 1-based seeds in seat order. Required: the validator\nreports a missing or null layout, which the request reads as null."
           }
         }
       },
@@ -3612,7 +3613,8 @@
           "title": {
             "type": "string"
           }
-        }
+        },
+        "description": "A tournament that locks a topic's content: a Locked participant brings the topic to it."
       },
       "LoginRequest": {
         "required": [
@@ -3697,10 +3699,12 @@
             "type": "boolean"
           },
           "canConfirm": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the match can be confirmed once it is finished: a playoff match, shootout or Final in the Playoff stage\nthat isn't confirmed yet. Only the Creator can confirm it."
           },
           "canReopen": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the match can be reopened: it is confirmed and the tournament is in the Playoff stage. Only the Creator can reopen it."
           },
           "bracketPosition": {
             "oneOf": [
@@ -3708,6 +3712,7 @@
                 "type": "null"
               },
               {
+                "description": "Where a playoff match or the Final sits in the bracket. Null for other kinds of match.",
                 "$ref": "#/components/schemas/BracketPosition"
               }
             ]
@@ -3717,6 +3722,7 @@
               "null",
               "string"
             ],
+            "description": "The playoff match or Final a shootout settles. Null for other kinds of match.",
             "format": "uuid"
           },
           "shootoutNumber": {
@@ -3726,6 +3732,7 @@
               "integer",
               "string"
             ],
+            "description": "A shootout's sequence number among the shootouts of the match it settles, from 1. Null for other kinds of match.",
             "format": "int32"
           },
           "matchParticipants": {
@@ -3792,7 +3799,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Where the player of a playoff match, shootout or Final comes from, such as \"Q4\", \"1st of #2\" or \"dropped from\n#8\". In a shootout, where they came from into the match it settles. Null in qualification matches."
           },
           "outcome": {
             "oneOf": [
@@ -3800,12 +3808,14 @@
                 "type": "null"
               },
               {
+                "description": "What the player got from a Decided playoff match or Final; in a shootout, from the match it settles. Null until\nthat match is Decided.",
                 "$ref": "#/components/schemas/Outcome"
               }
             ]
           },
           "isEliminated": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The player lost a match of the Losers bracket, so is out of the tournament."
           }
         }
       },
@@ -3866,10 +3876,12 @@
             "type": "boolean"
           },
           "canConfirm": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the match can be confirmed once it is finished: a playoff match, shootout or Final in the Playoff stage\nthat isn't confirmed yet. Only the Creator can confirm it."
           },
           "canReopen": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the match can be reopened: it is confirmed and the tournament is in the Playoff stage. Only the Creator can reopen it."
           },
           "bracketPosition": {
             "oneOf": [
@@ -3877,6 +3889,7 @@
                 "type": "null"
               },
               {
+                "description": "Where a playoff match or the Final sits in the bracket. Null for other kinds of match.",
                 "$ref": "#/components/schemas/BracketPosition"
               }
             ]
@@ -3886,6 +3899,7 @@
               "null",
               "string"
             ],
+            "description": "The playoff match or Final a shootout settles. Null for other kinds of match.",
             "format": "uuid"
           },
           "shootoutNumber": {
@@ -3895,6 +3909,7 @@
               "integer",
               "string"
             ],
+            "description": "A shootout's sequence number among the shootouts of the match it settles, from 1. Null for other kinds of match.",
             "format": "int32"
           },
           "matchParticipants": {
@@ -3948,18 +3963,23 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The topic's authors other than its owner, A–Z."
           },
           "isAvailable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "False when a round of another match of the tournament uses the topic, when its owner or any of its authors\nplays in this match, or when the participant who brings it is unlocked and no round of this match uses it.\nThis match's own rounds don't make it unavailable: whether they do depends on which round asks."
           },
           "isPlayedInTournament": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when a saved round of the tournament uses the topic, in any match, this one included. Unlike\nbool MatchTopicResponse.IsAvailable, it doesn't depend on which match asks, so the picker can count each owner's topics\nleft in the tournament."
           },
           "isOwnerUnlocked": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the Creator has let the participant who brings the topic Unlock topics, so a round can't take it up\nuntil they're locked again."
           }
-        }
+        },
+        "description": "A tournament topic as a round's topic picker lists it."
       },
       "MatchType": {
         "enum": [
@@ -4139,7 +4159,8 @@
             "format": "int32"
           },
           "areTopicsLocked": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the participant is Locked, see the glossary. Never true outside Qualifications and Playoff."
           },
           "tournamentId": {
             "type": "string",
@@ -4297,6 +4318,7 @@
                 "type": "null"
               },
               {
+                "description": "Where a playoff match or the Final sits in the bracket. Null for a shootout.",
                 "$ref": "#/components/schemas/BracketPosition"
               }
             ]
@@ -4307,6 +4329,7 @@
                 "type": "null"
               },
               {
+                "description": "Where the match a shootout settles sits in the bracket. Null for other kinds of match.",
                 "$ref": "#/components/schemas/BracketPosition"
               }
             ]
@@ -4318,6 +4341,7 @@
               "integer",
               "string"
             ],
+            "description": "A shootout's sequence number among the shootouts of the match it settles, from 1. Null for other kinds of match.",
             "format": "int32"
           },
           "roundsCount": {
@@ -4328,7 +4352,8 @@
             ],
             "format": "int32"
           }
-        }
+        },
+        "description": "A match that reopening another match would delete, for the Reopen confirm dialog."
       },
       "RoundAnswerResponse": {
         "required": [
@@ -4442,7 +4467,8 @@
           "username": {
             "type": "string"
           }
-        }
+        },
+        "description": "An author in a create or update topic request. The owner is one of them when they wrote the topic."
       },
       "TopicAuthorResponse": {
         "required": [
@@ -4531,7 +4557,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "A row of the topics list: the counts instead of the questions and authors themselves."
       },
       "TopicResponse": {
         "required": [
@@ -4559,7 +4586,8 @@
             "type": "boolean"
           },
           "isContentLocked": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the title, description and questions can't change and the topic can't be deleted: it's played, or a\ntournament locks it, including tournaments the current user doesn't take part in (ADR-0017)."
           },
           "isAuthor": {
             "type": "boolean"
@@ -4583,13 +4611,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TournamentResponse"
-            }
+            },
+            "description": "The tournaments the topic was brought to that the current user takes part in, newest first."
           },
           "lockingTournaments": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LockingTournamentResponse"
-            }
+            },
+            "description": "The tournaments that lock the topic's content that the current user takes part in, newest first."
           }
         }
       },
@@ -4669,7 +4699,8 @@
                 ],
                 "format": "int32"
               }
-            }
+            },
+            "description": "The qualification matches, in match order, each listing the 1-based seeds that play in it."
           },
           "topicsPerParticipantMax": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -4764,7 +4795,8 @@
             ],
             "format": "int32"
           }
-        }
+        },
+        "description": "A row of the tournament's brought topics. When bool TournamentTopicListItemResponse.CanView is false, the current user may only see who\nbrought the topic, which topic it is, at what priority, and whether it's played in this tournament, so its title\nand author count are null."
       },
       "TournamentTopicRequest": {
         "required": [
@@ -4831,7 +4863,8 @@
             "type": "string"
           },
           "isPlayedInTournament": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether a round of this tournament has played the topic, so it can't be removed (ADR-0017)."
           }
         }
       },
@@ -4965,7 +4998,8 @@
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "Player participant ids in the desired seeding order. First id becomes seed 1.\nMust contain each player of the tournament exactly once."
           }
         }
       },
@@ -5057,7 +5091,8 @@
                 ],
                 "format": "int32"
               }
-            }
+            },
+            "description": "The qualification matches, in match order, each listing 1-based seeds in seat order. Required: the validator\nreports a missing or null layout, which the request reads as null."
           }
         }
       }

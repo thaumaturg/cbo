@@ -1,0 +1,15 @@
+<Project>
+  <!-- Code style rules set to warning in .editorconfig also run on build, not only in the editor -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!--
+    The XML doc file lets the build report unused usings (IDE0005) and check existing doc comments.
+    Docs stay optional: no comment is required on public members (CS1591) or on every parameter (CS1573).
+  -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+</Project>
