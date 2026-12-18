@@ -308,7 +308,8 @@ onMounted(async () => {
           <Tab value="brought-topics">Brought Topics</Tab>
           <Tab value="settings">Settings</Tab>
         </TabList>
-        <TabPanels>
+        <!-- At least a screen tall, so a short or loading panel can't shorten the page and move what's on screen -->
+        <TabPanels class="min-h-dvh">
           <TabPanel value="participants">
             <TournamentParticipantsPanel
               :tournament="vm.tournament"
