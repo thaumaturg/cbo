@@ -14,6 +14,12 @@ html {
   animation: none;
 }
 
+/* A table's loading spinner goes the moment its rows arrive: PrimeVue fades out only the mask's background, so the
+   spinner would stay on top of the loaded rows for the length of the fade */
+.p-datatable-mask.p-overlay-mask-leave-active {
+  animation: none;
+}
+
 body {
   background: var(--p-content-background);
   color: var(--p-text-color);
