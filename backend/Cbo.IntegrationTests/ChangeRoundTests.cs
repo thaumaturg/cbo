@@ -61,7 +61,7 @@ public class ChangeRoundTests(ApiFactory api)
         foreach (HttpResponseMessage response in new[] { added, changed })
         {
             await TestTournament.FailedWith(HttpStatusCode.BadRequest, response);
-            Assert.Contains(TopicPlayedMessage, await response.Content.ReadAsStringAsync());
+            Assert.Contains(TopicPlayedMessage, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
     }
 
