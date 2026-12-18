@@ -12,7 +12,6 @@ public class Question : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public Topic? Topic { get; set; }
     public ICollection<RoundAnswer> RoundAnswers { get; set; } = [];
 }

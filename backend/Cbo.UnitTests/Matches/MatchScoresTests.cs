@@ -7,7 +7,7 @@ namespace Cbo.UnitTests.Matches;
 
 public class MatchScoresTests
 {
-    // Every round, Alice answers a 30 correctly and Bob gets a 10 wrong
+    /// <summary>A match in which, every round, Alice answers a 30 correctly and Bob gets a 10 wrong.</summary>
     private static Match Played(MatchType type, int rounds)
     {
         Match match = new()
@@ -88,7 +88,7 @@ public class MatchScoresTests
         AssertScores(bob, -10 * playedRounds, 0, null);
     }
 
-    // A finished qualification match in which each participant, in order, ends on the given score
+    /// <summary>A finished qualification match in which each participant, in order, ends on the given score.</summary>
     private static Match FinishedQualificationWithScores(int[] scores)
     {
         Match match = Played(MatchType.Qualification, MatchType.Qualification.RoundsToPlay());

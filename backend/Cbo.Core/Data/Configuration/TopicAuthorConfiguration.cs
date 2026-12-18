@@ -29,13 +29,11 @@ public class TopicAuthorConfiguration : IEntityTypeConfiguration<TopicAuthor>
             .IsUnique()
             .HasDatabaseName(TopicIdApplicationUserIdIndexName);
 
-        // Many-to-one: TopicAuthor -> ApplicationUser
         entity.HasOne(ta => ta.ApplicationUser)
             .WithMany(au => au.TopicAuthors)
             .HasForeignKey(ta => ta.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: TopicAuthor -> Topic
         entity.HasOne(ta => ta.Topic)
             .WithMany(t => t.TopicAuthors)
             .HasForeignKey(ta => ta.TopicId)

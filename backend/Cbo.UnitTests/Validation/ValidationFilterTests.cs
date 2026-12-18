@@ -63,7 +63,10 @@ public sealed class ValidationFilterTests : IAsyncDisposable
         public override string InvalidMessage => "Some of the test data is invalid.";
     }
 
-    // A root RuleForEach would name the paths after the lambda parameter (items[1].name), so bare-list paths are added by hand
+    /// <summary>
+    /// A root <c>RuleForEach</c> would name the paths after the lambda parameter (<c>items[1].name</c>), so bare-list
+    /// paths are added by hand.
+    /// </summary>
     public sealed class TestListValidator : RequestValidator<List<TestItem>>
     {
         public TestListValidator()

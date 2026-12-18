@@ -22,7 +22,6 @@ public class Match : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public Tournament? Tournament { get; set; }
     public Match? SettledMatch { get; set; }
     public ICollection<Match> Shootouts { get; set; } = [];

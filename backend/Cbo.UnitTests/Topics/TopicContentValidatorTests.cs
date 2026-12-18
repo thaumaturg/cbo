@@ -19,7 +19,7 @@ public abstract class TopicContentValidatorTests<TRequest>
         public static implicit operator AuthorData(string? username) => new(username);
     }
 
-    // A null question or author stands for a JSON null in that list
+    /// <summary>A topic to validate. A null question or author stands for a JSON null in that list.</summary>
     protected sealed record TopicData(
         string Title, string? Description, IReadOnlyList<QuestionData?> Questions, IReadOnlyList<AuthorData?> Authors);
 
@@ -46,7 +46,7 @@ public abstract class TopicContentValidatorTests<TRequest>
             .ShouldHaveValidationErrorFor(Prefix + "title").WithErrorMessage("The title is required.").Only();
     }
 
-    // A JSON null for a required string reaches the validator as null
+    /// <summary>A JSON null for a required string reaches the validator as null.</summary>
     [Fact]
     public void A_null_title_is_required()
     {
@@ -170,7 +170,7 @@ public abstract class TopicContentValidatorTests<TRequest>
             .Only();
     }
 
-    // The numbering and the total cost are checked once the list is whole
+    /// <summary>The numbering and the total cost are checked once the list is whole.</summary>
     [Fact]
     public void A_missing_question_is_an_error_and_the_others_are_still_checked()
     {

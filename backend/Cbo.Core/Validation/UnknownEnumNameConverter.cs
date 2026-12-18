@@ -11,7 +11,10 @@ namespace Cbo.Core.Validation;
 /// </summary>
 public sealed class UnknownEnumNameConverter<TEnum> : JsonConverter<TEnum> where TEnum : struct, Enum
 {
-    // No enum gives a name to int.MinValue, so IsInEnum rejects it
+    /// <summary>
+    /// What an unknown name reads as. No enum gives a name to <see cref="int.MinValue"/>, so <c>IsInEnum</c> rejects
+    /// it.
+    /// </summary>
     private static readonly TEnum s_unknown = (TEnum)Enum.ToObject(typeof(TEnum), int.MinValue);
 
     public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

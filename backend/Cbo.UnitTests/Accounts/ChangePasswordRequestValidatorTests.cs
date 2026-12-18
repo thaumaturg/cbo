@@ -40,7 +40,7 @@ public class ChangePasswordRequestValidatorTests
             .Only();
     }
 
-    // Identity checks it against the account; the length limits apply only to new passwords
+    /// <summary>Identity checks it against the account. The length limits apply only to new passwords.</summary>
     [Fact]
     public void The_current_password_has_no_length_rules()
     {
@@ -95,7 +95,7 @@ public class ChangePasswordRequestValidatorTests
             .Only();
     }
 
-    // Passwords aren't trimmed, so surrounding whitespace makes them different
+    /// <summary>Passwords aren't trimmed, so surrounding whitespace makes them different.</summary>
     [Fact]
     public void A_new_password_that_differs_only_in_whitespace_is_different()
     {

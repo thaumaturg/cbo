@@ -52,7 +52,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
             .ShouldHaveValidationErrorFor("title").WithErrorMessage("The title is required.").Only();
     }
 
-    // A JSON null for a required string reaches the validator as null
+    /// <summary>A JSON null for a required string reaches the validator as null.</summary>
     [Fact]
     public void A_null_title_is_required()
     {
@@ -194,7 +194,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
             .ShouldHaveValidationErrorFor("qualificationLayout");
     }
 
-    // A size that can't be chosen gives no match cap to check, and the size is reported already
+    /// <summary>A size that can't be chosen gives no match cap to check, and the size is reported already.</summary>
     [Theory]
     [MemberData(nameof(TournamentSizesWithoutABracket))]
     public void A_tournament_size_without_a_playoff_bracket_leaves_the_number_of_matches_unchecked(int size)
@@ -247,7 +247,10 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         Assert.Single(result.Errors, e => e.ErrorMessage.StartsWith($"Match {layout.Length} has", StringComparison.Ordinal));
     }
 
-    // Start Qualifications reports these, so the Creator can change the size, players and layout in any order
+    /// <summary>
+    /// Layouts that Start Qualifications reports instead, so the Creator can change the size, players and layout in any
+    /// order.
+    /// </summary>
     public static TheoryData<int[][]> LayoutsOnlyStartQualificationsRejects => new(new int[][][] { [], [[1]], [[0, 99]], [[3, 3, 3]] });
 
     [Theory]
@@ -272,7 +275,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         Validate(ValidTournament with { TournamentSize = size, QualificationLayout = layout }).ShouldNotHaveAnyValidationErrors();
     }
 
-    // The API reads the body with the same settings, so these fail before the validator runs
+    /// <summary>The API reads the body with the same settings, so these fail before the validator runs.</summary>
     [Theory]
     [InlineData("[1, 2]")]
     [InlineData("[[1.5, 2]]")]
@@ -299,7 +302,7 @@ public abstract class TournamentRequestValidatorTests<TRequest>
             .Only();
     }
 
-    // The minimum is only a recommendation (ADR 0007), so the maximum is its only bound from above
+    /// <summary>The minimum is only a recommendation (ADR 0007), so the maximum is its only bound from above.</summary>
     [Fact]
     public void The_minimum_can_be_as_high_as_the_ceiling_when_the_maximum_is_too()
     {

@@ -20,7 +20,6 @@ public class TournamentParticipant : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public Tournament? Tournament { get; set; }
     public ApplicationUser? ApplicationUser { get; set; }
     public ICollection<MatchParticipant> MatchParticipants { get; set; } = [];

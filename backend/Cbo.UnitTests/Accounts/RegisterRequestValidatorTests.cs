@@ -114,7 +114,7 @@ public class RegisterRequestValidatorTests
             .ShouldHaveValidationErrorFor("username").WithErrorMessage(s_usernameLengthMessage).Only();
     }
 
-    // Identity checks the username's characters, see AccountServiceTests
+    /// <summary>Identity checks the username's characters, see <see cref="AccountServiceTests"/>.</summary>
     [Fact]
     public void The_validator_leaves_the_username_characters_to_identity()
     {
@@ -130,7 +130,7 @@ public class RegisterRequestValidatorTests
             .ShouldHaveValidationErrorFor("password").WithErrorMessage("Password is required.").Only();
     }
 
-    // Passwords aren't trimmed, so whitespace counts as characters
+    /// <summary>Passwords aren't trimmed, so whitespace counts as characters.</summary>
     [Fact]
     public void A_whitespace_password_is_checked_by_its_length()
     {

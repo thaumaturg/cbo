@@ -79,7 +79,6 @@ public class Program
 
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi("v1", options =>
         {
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
@@ -162,7 +161,6 @@ public class Program
         api.MapTournamentRoundEndpoints();
         api.MapTournamentTopicEndpoints();
 
-        // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
             app.MapScalarApiReference();

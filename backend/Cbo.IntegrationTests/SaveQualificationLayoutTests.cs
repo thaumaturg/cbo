@@ -81,7 +81,7 @@ public class SaveQualificationLayoutTests(ApiFactory api)
         Assert.Equal(layout, (await tournament.GetAsync()).QualificationLayout);
     }
 
-    // The API lists a match's players by id, not by seat
+    /// <summary>The API lists a match's players by id, not by seat.</summary>
     [Fact]
     public async Task Qualifications_follow_an_edited_preset_layout()
     {

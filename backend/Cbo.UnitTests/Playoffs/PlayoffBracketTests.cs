@@ -11,7 +11,7 @@ public class PlayoffBracketTests
 {
     private static readonly PlayoffBracket s_bracket = PlayoffBracket.For(12)!;
 
-    // Q1 to Q12.
+    /// <summary>Q1 to Q12.</summary>
     private static readonly string[] s_playersInPlaceOrder =
         ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9", "Q10", "Q11", "Q12"];
 

@@ -76,7 +76,7 @@ public class StartQualificationsTests(ApiFactory api)
             await TestTournament.FieldErrorsAsync(HttpStatusCode.Conflict, response));
     }
 
-    // The API lists a match's players by id, not by seat
+    /// <summary>The API lists a match's players by id, not by seat.</summary>
     [Fact]
     public async Task The_qualification_matches_follow_the_stored_qualification_layout()
     {
@@ -142,8 +142,10 @@ public class StartQualificationsTests(ApiFactory api)
         Assert.Equal(nameof(TournamentStage.Preparations), (await tournament.GetAsync()).CurrentStage);
     }
 
-    // The test holds the player's row lock, so Start Qualifications reads the players, then waits to save, while the
-    // role change arrives. Without the tournament's row lock the role change would be saved right after the start.
+    /// <summary>
+    /// The test holds the player's row lock, so Start Qualifications reads the players, then waits to save, while the
+    /// role change arrives. Without the tournament's row lock the role change would be saved right after the start.
+    /// </summary>
     [Fact]
     public async Task A_player_cant_be_made_a_guest_while_qualifications_start()
     {

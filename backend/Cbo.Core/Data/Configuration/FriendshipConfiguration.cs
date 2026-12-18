@@ -25,13 +25,12 @@ public class FriendshipConfiguration : IEntityTypeConfiguration<Friendship>
 
         entity.ToTable(t => t.HasCheckConstraint("ck_friendships_not_self", "application_user_id <> friend_id"));
 
-        // Many-to-one: Friendship -> ApplicationUser (the account whose list this is)
         entity.HasOne(f => f.ApplicationUser)
             .WithMany(au => au.Friendships)
             .HasForeignKey(f => f.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: Friendship -> ApplicationUser (the friend), with no list of who added them
+        // The friend has no list of who added them
         entity.HasOne(f => f.Friend)
             .WithMany()
             .HasForeignKey(f => f.FriendId)

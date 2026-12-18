@@ -29,7 +29,10 @@ public static class ParticipantTopicsLock
     /// Inside another expression, keep it in a local and apply it to a query of participants, such as
     /// <c>tt.Topic.TournamentTopics.AsQueryable().Select(x => x.TournamentParticipant!).Any(...)</c>.
     /// </summary>
-    // Repeats AppliesIn because EF can't translate a call to it; The_query_form_agrees keeps the two in step
+    /// <remarks>
+    /// Repeats <see cref="AppliesIn"/> because EF can't translate a call to it. <c>The_query_form_agrees</c> keeps the
+    /// two in step.
+    /// </remarks>
     public static Expression<Func<TournamentParticipant, bool>> IsLockedParticipant() =>
         tp => (tp.Tournament!.CurrentStage == TournamentStage.Qualifications || tp.Tournament.CurrentStage == TournamentStage.Playoff)
             && !tp.TopicsUnlocked;

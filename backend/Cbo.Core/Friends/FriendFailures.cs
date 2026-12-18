@@ -14,7 +14,7 @@ internal static class FriendFailures
     public static Failure InvalidUsername(string message) =>
         Failure.Invalid(NotAddedMessage, new FieldError(UsernameField, message));
 
-    // A field error as well, so the form shows it under the username box
+    /// <summary>A conflict that is also a field error, so the form shows it under the username box.</summary>
     public static Failure AlreadyAFriend(string username) =>
         Failure.Conflict(NotAddedMessage, new FieldError(UsernameField, $"'{username}' is already on your friend list."));
 

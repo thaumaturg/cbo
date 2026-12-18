@@ -17,7 +17,7 @@ public class UpdateTopicRequestValidatorTests : TopicRequestValidatorTests<Updat
         Assert.Equal("Some of the topic data is invalid.", _validator.InvalidMessage);
     }
 
-    // Whether an id belongs to the topic needs the database, so the handler checks it
+    /// <summary>Whether an id belongs to the topic needs the database, so the handler checks it.</summary>
     [Fact]
     public void Question_ids_are_left_to_the_handler()
     {

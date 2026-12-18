@@ -23,7 +23,9 @@ public class TournamentListFilterTests
         Query(sort, search: "50%_off\\", stage: TournamentStage.Playoff,
             roles: [TournamentParticipantRole.Creator, TournamentParticipantRole.Organizer]);
 
-    // Builds the SQL of the items query the way ToPageAsync runs it, without opening a connection
+    /// <summary>
+    /// Builds the SQL of the items query the way <c>ToPageAsync</c> runs it, without opening a connection.
+    /// </summary>
     private static string ItemsSql(GetTournamentsQuery query)
     {
         using CboDbContext dbContext = CreateDbContext();
@@ -109,7 +111,9 @@ public class TournamentListFilterTests
         Assert.Contains(expectedOrderBy, sql);
     }
 
-    // current_stage is stored as a string, so sorting the column itself would put Ended first
+    /// <summary>
+    /// <c>current_stage</c> is stored as a string, so sorting the column itself would put Ended first.
+    /// </summary>
     [Theory]
     [InlineData("stage", "END, t.id")]
     [InlineData("-stage", "END DESC, t.id")]

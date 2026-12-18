@@ -66,11 +66,14 @@ All of the table is 💻. In addition:
 
   A bare parameter reads like a local and can be reassigned, so the `_` prefix is what marks it as state.
 
-## Doc comments
+## Comments
 
-XML doc comments are optional. Write one when a name and signature can't say it all: a rule, an edge case, why a value can be null. Skip comments that only restate the name, like "The match's id." Likewise, document only the parameters that need it.
+Comments are optional. Write one when the code can't say it all: a rule, an edge case, a race, why a value can be null. Skip comments that only restate the code, like "The match's id.", "// Navigation properties" or "// One-to-many: Topic -> Questions".
 
-- 💻 The comments that exist must be valid: well-formed XML, `<param>` names that match the parameters and `cref`s that point to real symbols. A rename that breaks a comment shows up as a build warning.
+- A comment about a declaration is an XML doc comment: on a type, member, field, constant or test method. `//` comments go inside bodies, and explain why the lines after them do what they do.
+- Name code with `<see cref="..."/>` rather than in plain text, so the compiler checks the name. Use `<c>` for anything a cref can't point to, like a test in another project.
+- Document only the parameters that need it.
+- 💻 Doc comments must be valid: well-formed XML, `<param>` names that match the parameters and `cref`s that point to real symbols. A rename that breaks a comment shows up as a build warning.
 - Comments on request and response types, and on their properties, also become descriptions in `openapi/v1.json` and in Scalar. Write them for someone calling the API. Leave out ADR numbers, frontend dialogs and validator internals.
 
 ## Where the sources disagree

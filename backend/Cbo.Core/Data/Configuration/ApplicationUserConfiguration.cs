@@ -6,8 +6,10 @@ namespace Cbo.Core.Data.Configuration;
 
 public class ApplicationUserConfiguration : IEntityTypeConfiguration<ApplicationUser>
 {
-    // Index names set by ASP.NET Core Identity
+    /// <summary>The name ASP.NET Core Identity gives the unique user name index.</summary>
     public const string UserNameIndexName = "UserNameIndex";
+
+    /// <summary>The name ASP.NET Core Identity gives the email index, made unique below.</summary>
     public const string EmailIndexName = "EmailIndex";
 
     public void Configure(EntityTypeBuilder<ApplicationUser> entity)
@@ -21,26 +23,23 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         entity.Property(au => au.NormalizedEmail)
             .HasMaxLength(Limits.Accounts.EmailLengthMax);
 
-        // Identity makes only the user name unique. Logging in looks a user up by email, so an email belongs to one account
-        // also stops two simultaneous registrations with the same email (OptionalEmailValidator checks it up front).
-        // Accounts without an email don't clash: PostgreSQL treats NULLs as distinct
+        // Identity makes only the user name unique. Logging in looks a user up by email, so an email belongs to one
+        // account. The index also stops two simultaneous registrations with the same email (OptionalEmailValidator checks
+        // it up front). Accounts without an email don't clash: PostgreSQL treats NULLs as distinct
         entity.HasIndex(au => au.NormalizedEmail)
             .IsUnique()
             .HasDatabaseName(EmailIndexName);
 
-        // One-to-many: ApplicationUser -> TournamentParticipants
         entity.HasMany(au => au.TournamentParticipants)
             .WithOne(tp => tp.ApplicationUser)
             .HasForeignKey(tp => tp.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: ApplicationUser -> TopicAuthors
         entity.HasMany(au => au.TopicAuthors)
             .WithOne(ta => ta.ApplicationUser)
             .HasForeignKey(ta => ta.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: ApplicationUser -> Friendships (the account's own friend list)
         entity.HasMany(au => au.Friendships)
             .WithOne(f => f.ApplicationUser)
             .HasForeignKey(f => f.ApplicationUserId)

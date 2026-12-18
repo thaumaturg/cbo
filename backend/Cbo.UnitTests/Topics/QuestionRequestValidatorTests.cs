@@ -41,7 +41,7 @@ public class QuestionRequestValidatorTests
             .ShouldHaveValidationErrorFor("text").WithErrorMessage("Question text is required.").Only();
     }
 
-    // A JSON null for a required string reaches the validator as null
+    /// <summary>A JSON null for a required string reaches the validator as null.</summary>
     [Fact]
     public void Null_text_and_answer_are_required()
     {

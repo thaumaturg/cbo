@@ -9,7 +9,10 @@ namespace Cbo.Api.Endpoints;
 
 public static class TopicEndpoints
 {
-    // Kestrel answers a larger body with 413; 50 full topics take a fraction of it
+    /// <summary>
+    /// The most bytes an import request body may have. Kestrel answers a larger body with 413, and 50 full topics take
+    /// a fraction of it.
+    /// </summary>
     private const long ImportBodyMaxBytes = 1_048_576;
 
     public static RouteGroupBuilder MapTopicEndpoints(this RouteGroupBuilder api)

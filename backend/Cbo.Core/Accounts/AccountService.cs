@@ -140,7 +140,9 @@ public class AccountService(
             throw new InvalidOperationException($"Could not rotate the security stamp of user {user.Id}: {identityResult}");
     }
 
-    // The JWT bearer handler has already rejected tokens of deleted users
+    /// <summary>
+    /// The current user, who exists: the JWT bearer handler has already rejected tokens of deleted users.
+    /// </summary>
     private async Task<ApplicationUser> GetCurrentUserAsync()
     {
         Guid currentUserId = _currentUserService.GetRequiredCurrentUserId();

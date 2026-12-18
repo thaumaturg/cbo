@@ -13,7 +13,7 @@ namespace Cbo.IntegrationTests;
 
 public class ReopenMatchTests(ApiFactory api)
 {
-    // With no qualification scores, qualification places follow the seeds: S5 is Q5
+    /// <summary>With no qualification scores, qualification places follow the seeds: S5 is Q5.</summary>
     private static readonly string[] s_playersBySeed = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"];
 
     [Fact]

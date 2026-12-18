@@ -10,7 +10,6 @@ public class TournamentTopic : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public Tournament? Tournament { get; set; }
     public Topic? Topic { get; set; }
     public TournamentParticipant? TournamentParticipant { get; set; }

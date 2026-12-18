@@ -18,7 +18,7 @@ public abstract class RoundRequestValidatorTests<TRequest>
         bool? IsAnswerAccepted = null,
         int? OverrideCost = null);
 
-    // A null answer stands for a JSON null in the answers list
+    /// <summary>A round to validate. A null answer stands for a JSON null in the answers list.</summary>
     protected sealed record RoundData(int NumberInMatch, bool IsOverrideMode, IReadOnlyList<AnswerData?> Answers);
 
     protected abstract string InvalidMessage { get; }
@@ -41,7 +41,7 @@ public abstract class RoundRequestValidatorTests<TRequest>
 
     private static RoundData Round(bool isOverrideMode, params AnswerData?[] answers) => new(1, isOverrideMode, answers);
 
-    // A valid, unaccepted answer for the mode
+    /// <summary>A valid, unaccepted answer for the mode.</summary>
     private static AnswerData Answer(bool isOverrideMode, Guid questionId, Guid matchParticipantId) =>
         isOverrideMode
             ? new AnswerData(questionId, matchParticipantId, OverrideCost: 10)
@@ -59,7 +59,7 @@ public abstract class RoundRequestValidatorTests<TRequest>
         Validate(StandardRound() with { NumberInMatch = 1 }).ShouldNotHaveAnyValidationErrors();
     }
 
-    // The last round depends on the match's kind, which the handler checks
+    /// <summary>The last round depends on the match's kind, which the handler checks.</summary>
     [Fact]
     public void Any_round_number_from_1_up_is_valid()
     {

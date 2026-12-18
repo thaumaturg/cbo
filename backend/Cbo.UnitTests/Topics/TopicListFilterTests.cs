@@ -23,7 +23,9 @@ public class TopicListFilterTests
     private static GetTopicsQuery EveryFilterSet(string? sort = null) =>
         Query(sort, search: "50%_off\\", played: false, isAuthor: true, isOwner: true);
 
-    // Builds the SQL of the items query the way ToPageAsync runs it, without opening a connection
+    /// <summary>
+    /// Builds the SQL of the items query the way <c>ToPageAsync</c> runs it, without opening a connection.
+    /// </summary>
     private static string ItemsSql(GetTopicsQuery query)
     {
         using CboDbContext dbContext = CreateDbContext();
@@ -37,7 +39,9 @@ public class TopicListFilterTests
             .ToQueryString();
     }
 
-    // The SQL of the filters alone, so the projection's own subqueries don't show up in the assertions
+    /// <summary>
+    /// The SQL of the filters alone, so the projection's own subqueries don't show up in the assertions.
+    /// </summary>
     private static string FilterSql(GetTopicsQuery query)
     {
         using CboDbContext dbContext = CreateDbContext();

@@ -11,8 +11,10 @@ namespace Cbo.IntegrationTests;
 /// <summary>Plays the whole example Playoff from playoffs.md through the API and ends the tournament.</summary>
 public class PlayoffThroughTheApiTests(ApiFactory api)
 {
-    // Seeded in the example's qualification place order, and qualifications are played with no scores, so seeds
-    // decide the places.
+    /// <summary>
+    /// Seeded in the example's qualification place order. Qualifications are played with no scores, so seeds decide the
+    /// places.
+    /// </summary>
     private static readonly string[] s_playersByPlace =
         ["Ivanna", "Roman", "Alex", "Nika", "Egor", "Mihail", "Victoria", "Gucci", "Anastasia", "Dima", "Andrew", "Simona"];
 

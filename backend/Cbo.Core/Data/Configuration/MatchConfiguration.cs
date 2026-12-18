@@ -45,25 +45,21 @@ public class MatchConfiguration : IEntityTypeConfiguration<Match>
             .IsUnique()
             .HasDatabaseName(SettledMatchIdShootoutNumberIndexName);
 
-        // Many-to-one: Match -> Tournament
         entity.HasOne(m => m.Tournament)
             .WithMany(t => t.Matches)
             .HasForeignKey(m => m.TournamentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: shootout -> the match it settles, which takes its shootouts with it when deleted
         entity.HasOne(m => m.SettledMatch)
             .WithMany(m => m.Shootouts)
             .HasForeignKey(m => m.SettledMatchId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: Match -> Rounds
         entity.HasMany(m => m.Rounds)
             .WithOne(r => r.Match)
             .HasForeignKey(r => r.MatchId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: Match -> MatchParticipants
         entity.HasMany(m => m.MatchParticipants)
             .WithOne(mp => mp.Match)
             .HasForeignKey(mp => mp.MatchId)

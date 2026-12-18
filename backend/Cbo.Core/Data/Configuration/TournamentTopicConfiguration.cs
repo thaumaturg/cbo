@@ -25,19 +25,16 @@ public class TournamentTopicConfiguration : IEntityTypeConfiguration<TournamentT
         entity.Property(tt => tt.TournamentParticipantId)
             .IsRequired();
 
-        // Many-to-one: TournamentTopic -> Tournament
         entity.HasOne(tt => tt.Tournament)
             .WithMany(t => t.TournamentTopics)
             .HasForeignKey(tt => tt.TournamentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: TournamentTopic -> Topic
         entity.HasOne(tt => tt.Topic)
             .WithMany(t => t.TournamentTopics)
             .HasForeignKey(tt => tt.TopicId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: TournamentTopic -> TournamentParticipant
         entity.HasOne(tt => tt.TournamentParticipant)
             .WithMany(tp => tp.TournamentTopics)
             .HasForeignKey(tt => tt.TournamentParticipantId)

@@ -38,7 +38,7 @@ public class UnknownEnumNameConverterTests
         Assert.False(Enum.IsDefined(ApiJson.Read<Paint>($$"""{ "color": {{json}} }""").Color));
     }
 
-    // Left to the validator, like an unknown name
+    /// <summary>Left to the validator, like an unknown name.</summary>
     [Fact]
     public void An_undefined_number_is_read_as_is()
     {

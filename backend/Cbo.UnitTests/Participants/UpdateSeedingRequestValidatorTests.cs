@@ -24,7 +24,7 @@ public class UpdateSeedingRequestValidatorTests
             .ShouldNotHaveAnyValidationErrors();
     }
 
-    // Whether the list matches the tournament's players is the handler's check
+    /// <summary>Whether the list matches the tournament's players is the handler's check.</summary>
     [Fact]
     public void An_empty_seeding_is_left_to_the_handler()
     {

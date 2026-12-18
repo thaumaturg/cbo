@@ -32,26 +32,22 @@ public class TournamentParticipantConfiguration : IEntityTypeConfiguration<Tourn
             .IsUnique()
             .HasDatabaseName(TournamentIdApplicationUserIdIndexName);
 
-        // Many-to-one: TournamentParticipant -> Tournament
         entity.HasOne(tp => tp.Tournament)
             .WithMany(t => t.TournamentParticipants)
             .HasForeignKey(tp => tp.TournamentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Many-to-one: TournamentParticipant -> ApplicationUser
         entity.HasOne(tp => tp.ApplicationUser)
             .WithMany(au => au.TournamentParticipants)
             .HasForeignKey(tp => tp.ApplicationUserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: TournamentParticipant -> MatchParticipants
         // Restrict: removing a participant must not cascade-delete their match history
         entity.HasMany(tp => tp.MatchParticipants)
             .WithOne(mp => mp.TournamentParticipant)
             .HasForeignKey(mp => mp.TournamentParticipantId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // One-to-many: TournamentParticipant -> TournamentTopics
         entity.HasMany(tp => tp.TournamentTopics)
             .WithOne(tt => tt.TournamentParticipant)
             .HasForeignKey(tt => tt.TournamentParticipantId)

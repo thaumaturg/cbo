@@ -21,7 +21,9 @@ public class LoginRequestValidatorTests
             .ShouldNotHaveAnyValidationErrors();
     }
 
-    // Login reveals nothing about the account limits, so any non-empty value is checked against the accounts
+    /// <summary>
+    /// Login reveals nothing about the account limits, so any non-empty value is checked against the accounts.
+    /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(Limits.Accounts.PasswordLengthMax + 1)]
@@ -54,7 +56,7 @@ public class LoginRequestValidatorTests
             .Only();
     }
 
-    // Passwords aren't trimmed, and registration accepts one made of whitespace
+    /// <summary>Passwords aren't trimmed, and registration accepts one made of whitespace.</summary>
     [Fact]
     public void A_whitespace_password_is_checked_against_the_account()
     {

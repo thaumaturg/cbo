@@ -20,7 +20,10 @@ public class TournamentTopicListValidatorTests
         Assert.Equal("Some of the tournament topics are invalid.", _validator.InvalidMessage);
     }
 
-    // Empty slots between topics are fine, and the upper bound is the tournament's own maximum, checked by the handler
+    /// <summary>
+    /// Empty slots between topics are fine, and the upper bound is the tournament's own maximum, checked by the
+    /// handler.
+    /// </summary>
     [Fact]
     public void Different_topics_at_different_positions_are_valid()
     {
@@ -105,7 +108,9 @@ public class TournamentTopicListValidatorTests
             error => AssertError("[2].priorityIndex", "The priority position must be 1 or greater.", error));
     }
 
-    // The API's JSON settings reject a null property but not a null list item, so the validator has to
+    /// <summary>
+    /// The API's JSON settings reject a null property but not a null list item, so the validator has to.
+    /// </summary>
     [Fact]
     public void A_null_in_the_body_is_a_missing_topic()
     {

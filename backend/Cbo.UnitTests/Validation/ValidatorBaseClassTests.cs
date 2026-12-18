@@ -7,7 +7,7 @@ namespace Cbo.UnitTests.Validation;
 
 public class ValidatorBaseClassTests
 {
-    // Only the two bases check every item of a list, see ChildValidator<T>
+    /// <summary>Only the two bases check every item of a list, see <see cref="ChildValidator{T}"/>.</summary>
     [Fact]
     public void Every_validator_in_core_derives_from_RequestValidator_or_ChildValidator()
     {

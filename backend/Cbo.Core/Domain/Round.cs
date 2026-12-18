@@ -10,7 +10,6 @@ public class Round : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public Topic? Topic { get; set; }
     public Match? Match { get; set; }
     public ICollection<RoundAnswer> RoundAnswers { get; set; } = [];

@@ -46,19 +46,16 @@ public class TournamentConfiguration : IEntityTypeConfiguration<Tournament>
         entity.Property(e => e.TopicsPerParticipantMin)
             .IsRequired();
 
-        // One-to-many: Tournament -> TournamentParticipants
         entity.HasMany(t => t.TournamentParticipants)
             .WithOne(tp => tp.Tournament)
             .HasForeignKey(tp => tp.TournamentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: Tournament -> TournamentTopics
         entity.HasMany(t => t.TournamentTopics)
             .WithOne(tt => tt.Tournament)
             .HasForeignKey(tt => tt.TournamentId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: Tournament -> Matches
         entity.HasMany(t => t.Matches)
             .WithOne(m => m.Tournament)
             .HasForeignKey(m => m.TournamentId)

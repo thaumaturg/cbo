@@ -6,7 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Cbo.UnitTests.Tournaments;
 
-// The stage filter is an enum, so Minimal APIs reject an unknown name while binding, before the validator runs
+/// <summary>
+/// The stage filter is an enum, so Minimal APIs reject an unknown name while binding, before the validator runs.
+/// </summary>
 public class GetTournamentsRequestBindingTests
 {
     private static async Task<GetTournamentsRequest?> BindAsync(string queryString)

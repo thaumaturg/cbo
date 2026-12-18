@@ -37,7 +37,7 @@ public class GetTournamentsRequestValidatorTests : PagingRequestRulesTests<GetTo
         Validator.TestValidate(new GetTournamentsRequest { Stage = stage }).ShouldNotHaveAnyValidationErrors();
     }
 
-    // Binding accepts numbers for enums, so an undefined value can reach the validator
+    /// <summary>Binding accepts numbers for enums, so an undefined value can reach the validator.</summary>
     [Fact]
     public void An_undefined_stage_is_unknown_and_lists_every_stage()
     {

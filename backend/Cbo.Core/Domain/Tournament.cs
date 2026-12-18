@@ -20,7 +20,6 @@ public class Tournament : IAuditable
     public required int TopicsPerParticipantMax { get; set; }
     public required int TopicsPerParticipantMin { get; set; }
 
-    // Navigation properties
     public ICollection<TournamentParticipant> TournamentParticipants { get; set; } = [];
     public ICollection<TournamentTopic> TournamentTopics { get; set; } = [];
     public ICollection<Match> Matches { get; set; } = [];

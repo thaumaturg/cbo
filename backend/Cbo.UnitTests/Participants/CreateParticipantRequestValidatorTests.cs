@@ -75,7 +75,9 @@ public class CreateParticipantRequestValidatorTests
         Assert.Equal("bob", request.Username);
     }
 
-    // The API reads enums by name, so an unknown name must reach the validator instead of failing as the body is read
+    /// <summary>
+    /// The API reads enums by name, so an unknown name must reach the validator instead of failing as the body is read.
+    /// </summary>
     [Fact]
     public void An_unknown_role_name_is_unknown()
     {

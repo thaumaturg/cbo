@@ -30,13 +30,11 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
         entity.Property(q => q.TopicId)
             .IsRequired();
 
-        // Many-to-one: Question -> Topic
         entity.HasOne(q => q.Topic)
             .WithMany(t => t.Questions)
             .HasForeignKey(q => q.TopicId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // One-to-many: Question -> RoundAnswers
         // Restrict: deleting a question must not cascade-delete given answers (played match data)
         entity.HasMany(q => q.RoundAnswers)
             .WithOne(ra => ra.Question)

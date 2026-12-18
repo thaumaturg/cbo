@@ -10,7 +10,6 @@ public class TopicAuthor : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public ApplicationUser? ApplicationUser { get; set; }
     public Topic? Topic { get; set; }
 }

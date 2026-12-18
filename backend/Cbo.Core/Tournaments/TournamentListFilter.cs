@@ -9,7 +9,9 @@ public static class TournamentListFilter
 {
     public const string DefaultSort = "-createdAt";
 
-    // For the OpenAPI document: keep the keys in step with SortKeys
+    /// <summary>
+    /// The sort parameter's description in the OpenAPI document. Keep the keys in step with <see cref="SortKeys"/>.
+    /// </summary>
     public const string SortDescription =
         "One sort key, with an optional leading - for descending. Allowed: title, stage, createdAt.";
 

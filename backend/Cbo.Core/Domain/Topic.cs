@@ -8,7 +8,6 @@ public class Topic : IAuditable
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    // Navigation properties
     public ICollection<Round> Rounds { get; set; } = [];
     public ICollection<Question> Questions { get; set; } = [];
     public ICollection<TournamentTopic> TournamentTopics { get; set; } = [];

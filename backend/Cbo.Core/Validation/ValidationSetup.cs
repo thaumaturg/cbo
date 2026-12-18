@@ -23,7 +23,10 @@ public static class ValidationSetup
         ValidatorOptions.Global.DisplayNameResolver = ResolveJsonPath;
     }
 
-    // FluentValidation joins these per-member names into the full path, adding the [i] indexes itself
+    /// <summary>
+    /// The JSON name of one member. FluentValidation joins these into the full path, adding the <c>[i]</c> indexes
+    /// itself.
+    /// </summary>
     private static string? ResolveJsonPath(Type type, MemberInfo? memberInfo, LambdaExpression? expression)
     {
         string? path = null;
@@ -45,7 +48,9 @@ public static class ValidationSetup
             ValidatorOptions.Global.PropertyChainSeparator,
             path.Split(ValidatorOptions.Global.PropertyChainSeparator).Select(ToCamelCaseSegment));
 
-    // Keeps an index suffix such as [0] as it is: Questions[0] becomes questions[0]
+    /// <summary>
+    /// Camel-cases a path segment and keeps an index suffix as it is: <c>Questions[0]</c> becomes <c>questions[0]</c>.
+    /// </summary>
     private static string ToCamelCaseSegment(string segment)
     {
         int indexStart = segment.IndexOf('[');
