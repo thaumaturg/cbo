@@ -3,6 +3,11 @@
 
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
+/* Keeps room for the scrollbar, so the centered layout doesn't move sideways when a page grows past the window */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--p-content-background);
   color: var(--p-text-color);
