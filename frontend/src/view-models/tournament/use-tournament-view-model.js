@@ -53,10 +53,10 @@ import { computed, ref, watch } from "vue";
  *
  *   State: `tournament` is the tournament as last loaded, saved or changed; a failed load keeps the previous one.
  *   `matches` are all its matches, and `participants` its Players only, for Standings; both are empty in
- *   Preparations. `isLoadingTournament` starts true and covers only the tournament's request. `loadError` is the
- *   error page's message. The three busy flags are set while their action runs, including its follow-up reloads.
- *   `stageTab` is the selected stage tab; it moves to `"playoff"` whenever the stage changes to one where the Playoff
- *   has started, else to `"qualifications"`.
+ *   Preparations. `isLoadingTournament` starts true and covers all of `load`, including its matches and Players.
+ *   `loadError` is the error page's message. The three busy flags are set while their action runs, including its
+ *   follow-up reloads. `stageTab` is the selected stage tab; it moves to `"playoff"` whenever the stage changes to
+ *   one where the Playoff has started, else to `"qualifications"`.
  *
  *   Derived: `stage` is the tournament's current stage. `canManage` is whether the user, the Creator, may change the
  *   tournament: only in Preparations. `canManageStaffOnly` is whether the Creator may still manage Organizers and
@@ -135,22 +135,22 @@ export function useTournamentViewModel({ tournamentId }) {
     isLoadingTournament.value = true;
     loadError.value = null;
 
-    let result;
+    // Waits for the matches too, so the bracket doesn't arrive later and push the rest of the page down
     try {
-      result = await tournamentService.getTournamentById(tournamentId());
+      const result = await tournamentService.getTournamentById(tournamentId());
       if (result.success) {
         tournament.value = result.data;
       } else {
         loadError.value = result.message;
       }
+
+      if (!result.success || isInPreparations.value) return { result };
+
+      const matchesResult = await loadStageData();
+      return { result, matchesResult };
     } finally {
       isLoadingTournament.value = false;
     }
-
-    if (!result.success || isInPreparations.value) return { result };
-
-    const matchesResult = await loadStageData();
-    return { result, matchesResult };
   };
 
   const {
