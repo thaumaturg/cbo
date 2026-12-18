@@ -91,6 +91,7 @@ watch(() => [props.tournament.id, props.tournament.currentStage], load, { immedi
       :topicRoute="topicRoute"
       :filtered="isFiltered"
       :groupBy="{ field: 'participantUsername', header: 'Brought by' }"
+      fixedLayout
       showPosition
       dataKey="key"
       emptyMessage="No topics have been brought to this tournament yet"

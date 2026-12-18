@@ -72,6 +72,12 @@ const props = defineProps({
     type: Object,
     default: undefined,
   },
+  // Sizes the columns by set widths instead of by their content, so they don't jump when the rows load. The title
+  // takes the rest.
+  fixedLayout: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(["reorder", "remove", "page", "sort"]);
@@ -86,6 +92,10 @@ const lastTopicIndex = computed(() => props.topics.findLastIndex((row) => !row.i
 const isUnsavedEmptySlot = (index) => index > lastTopicIndex.value;
 
 const showsColumn = (column) => props.columns.includes(column);
+
+const tableStyle = computed(() => (props.fixedLayout ? { tableLayout: "fixed" } : undefined));
+const groupColumnStyle = computed(() => (props.fixedLayout ? { width: "12rem" } : undefined));
+const optionalColumnStyle = computed(() => (props.fixedLayout ? { width: "8rem" } : undefined));
 
 const isOpenable = (row) => !row.isEmptySlot && !row.isHidden;
 
@@ -132,6 +142,7 @@ const handleSort = (event) => {
     :value="topics"
     :loading="loading || disabled"
     :dataKey="dataKey"
+    :tableStyle="tableStyle"
     rowHover
     :rowClass="(data) => (isOpenable(data) ? 'cursor-pointer' : '')"
     :rowGroupMode="groupBy ? 'rowspan' : undefined"
@@ -155,6 +166,7 @@ const handleSort = (event) => {
       v-if="groupBy"
       :field="groupBy.field"
       :header="groupBy.header"
+      :style="groupColumnStyle"
       :bodyClass="`${GROUP_CELL_CLASS} align-top font-semibold`"
     />
     <Column v-if="showPosition" header="#" style="width: 3rem">
@@ -176,29 +188,35 @@ const handleSort = (event) => {
         </RouterLink>
       </template>
     </Column>
-    <Column v-if="showsColumn('owner')" header="Owner">
+    <Column v-if="showsColumn('owner')" header="Owner" :style="optionalColumnStyle">
       <template #body="{ data }">
         <Tag v-if="data.isOwner" value="Me" severity="contrast" />
         <span v-else>{{ data.ownerUsername }}</span>
       </template>
     </Column>
-    <Column v-if="showsColumn('questionCount')" header="Questions" :sortable="isPaged" sortField="questionCount">
+    <Column
+      v-if="showsColumn('questionCount')"
+      header="Questions"
+      :sortable="isPaged"
+      sortField="questionCount"
+      :style="optionalColumnStyle"
+    >
       <template #body="{ data }">{{ data.questionCount }}</template>
     </Column>
-    <Column v-if="showsColumn('authorCount')" header="Authors">
+    <Column v-if="showsColumn('authorCount')" header="Authors" :style="optionalColumnStyle">
       <template #body="{ data }">{{ data.authorCount }}</template>
     </Column>
-    <Column v-if="showsColumn('isAuthor')" header="I'm an author">
+    <Column v-if="showsColumn('isAuthor')" header="I'm an author" :style="optionalColumnStyle">
       <template #body="{ data }">
         <i v-if="data.isAuthor" class="pi pi-check" role="img" aria-label="Yes"></i>
       </template>
     </Column>
-    <Column v-if="showsColumn('isPlayed')" header="Played">
+    <Column v-if="showsColumn('isPlayed')" header="Played" :style="optionalColumnStyle">
       <template #body="{ data }">
         <Tag v-if="data.isPlayed" value="Played" severity="success" />
       </template>
     </Column>
-    <Column v-if="isPaged" header="Created" sortable sortField="createdAt">
+    <Column v-if="isPaged" header="Created" sortable sortField="createdAt" :style="optionalColumnStyle">
       <template #body="{ data }">
         {{ new Date(data.createdAt).toLocaleDateString() }}
       </template>
