@@ -8,6 +8,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* A message shows at full height at once: PrimeVue grows it in, which drags the content around it as it loads.
+   Both classes, to beat PrimeVue's own rule, which is injected after this file */
+.p-message.p-message-enter-active {
+  animation: none;
+}
+
 body {
   background: var(--p-content-background);
   color: var(--p-text-color);
