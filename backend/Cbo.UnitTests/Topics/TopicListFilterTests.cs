@@ -10,7 +10,7 @@ namespace Cbo.UnitTests.Topics;
 
 public class TopicListFilterTests
 {
-    private static readonly Guid CurrentUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid s_currentUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private static GetTopicsQuery Query(
         string? sort = null,
@@ -28,12 +28,12 @@ public class TopicListFilterTests
     {
         using CboDbContext dbContext = CreateDbContext();
 
-        IQueryable<Topic> filtered = TopicListFilter.Apply(dbContext.Topics, query, CurrentUserId);
+        IQueryable<Topic> filtered = TopicListFilter.Apply(dbContext.Topics, query, s_currentUserId);
 
         return TopicListFilter.SortKeys.Apply(filtered, query.Sort)
             .Skip(25)
             .Take(query.PageSize)
-            .Select(TopicProjections.ToListItemResponse(CurrentUserId))
+            .Select(TopicProjections.ToListItemResponse(s_currentUserId))
             .ToQueryString();
     }
 
@@ -42,7 +42,7 @@ public class TopicListFilterTests
     {
         using CboDbContext dbContext = CreateDbContext();
 
-        return TopicListFilter.Apply(dbContext.Topics, query, CurrentUserId).ToQueryString();
+        return TopicListFilter.Apply(dbContext.Topics, query, s_currentUserId).ToQueryString();
     }
 
     private static CboDbContext CreateDbContext() =>

@@ -54,7 +54,7 @@ public sealed class CreateRoundCommandHandler(
             return orderFailure;
 
         // Set here rather than by the database default, so the answers can reference the round
-        var round = new Round
+        Round round = new()
         {
             Id = Guid.CreateVersion7(),
             NumberInMatch = command.NumberInMatch,

@@ -198,7 +198,8 @@ public sealed class ValidationFilterTests : IAsyncDisposable
     private async Task<(int Status, JsonElement Problem)> SendAsync(string path, string? body = null, string query = "")
     {
         await using AsyncServiceScope scope = _app.Services.CreateAsyncScope();
-        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        DefaultHttpContext context = new()
+        { RequestServices = scope.ServiceProvider };
         context.Request.Method = body is null ? HttpMethods.Get : HttpMethods.Post;
         context.Request.Path = path;
         context.Request.QueryString = new QueryString(query);
@@ -209,7 +210,7 @@ public sealed class ValidationFilterTests : IAsyncDisposable
             context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
         }
 
-        var responseBody = new MemoryStream();
+        MemoryStream responseBody = new();
         context.Response.Body = responseBody;
 
         await _endpoints[path].RequestDelegate!(context);

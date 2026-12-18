@@ -6,19 +6,19 @@ namespace Cbo.UnitTests.Accounts;
 
 public class RegisterRequestValidatorTests
 {
-    private static readonly string UsernameLengthMessage =
+    private static readonly string s_usernameLengthMessage =
         $"The username must be between {Limits.Accounts.UsernameLengthMin} and {Limits.Accounts.UsernameLengthMax} characters.";
 
-    private static readonly string PasswordLengthMessage =
+    private static readonly string s_passwordLengthMessage =
         $"The password must be between {Limits.Accounts.PasswordLengthMin} and {Limits.Accounts.PasswordLengthMax} characters.";
 
-    private static readonly string FullNameLengthMessage =
+    private static readonly string s_fullNameLengthMessage =
         $"The full name must be between {Limits.Accounts.FullNameLengthMin} and {Limits.Accounts.FullNameLengthMax} characters.";
 
     private const string FullNameCharactersMessage =
         "Full name can only contain Latin, Cyrillic and Latvian letters, spaces, hyphens and apostrophes.";
 
-    private static readonly RegisterRequest ValidRequest = new()
+    private static readonly RegisterRequest s_validRequest = new()
     {
         Email = "carol@example.com",
         Username = "carol",
@@ -37,7 +37,7 @@ public class RegisterRequestValidatorTests
     [Fact]
     public void A_complete_registration_is_valid()
     {
-        _validator.TestValidate(ValidRequest).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(s_validRequest).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -51,26 +51,26 @@ public class RegisterRequestValidatorTests
             .WithErrorMessage($"The email can be at most {Limits.Accounts.EmailLengthMax} characters.");
         result.ShouldHaveValidationErrorFor("username").WithErrorMessage("Username is required.");
         result.ShouldHaveValidationErrorFor("password").WithErrorMessage("Password is required.");
-        result.ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameLengthMessage);
+        result.ShouldHaveValidationErrorFor("fullName").WithErrorMessage(s_fullNameLengthMessage);
     }
 
     [Fact]
     public void The_email_is_optional()
     {
-        _validator.TestValidate(ValidRequest with { Email = null }).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(s_validRequest with { Email = null }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void The_email_can_be_as_long_as_the_maximum()
     {
-        _validator.TestValidate(ValidRequest with { Email = EmailOfLength(Limits.Accounts.EmailLengthMax) })
+        _validator.TestValidate(s_validRequest with { Email = EmailOfLength(Limits.Accounts.EmailLengthMax) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void An_email_one_over_the_maximum_is_too_long()
     {
-        _validator.TestValidate(ValidRequest with { Email = EmailOfLength(Limits.Accounts.EmailLengthMax + 1) })
+        _validator.TestValidate(s_validRequest with { Email = EmailOfLength(Limits.Accounts.EmailLengthMax + 1) })
             .ShouldHaveValidationErrorFor("email")
             .WithErrorMessage($"The email can be at most {Limits.Accounts.EmailLengthMax} characters.")
             .Only();
@@ -82,43 +82,43 @@ public class RegisterRequestValidatorTests
     [InlineData(null)]
     public void A_blank_username_is_required(string? username)
     {
-        _validator.TestValidate(ValidRequest with { Username = username! })
+        _validator.TestValidate(s_validRequest with { Username = username! })
             .ShouldHaveValidationErrorFor("username").WithErrorMessage("Username is required.").Only();
     }
 
     [Fact]
     public void The_username_can_be_as_short_as_the_minimum()
     {
-        _validator.TestValidate(ValidRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMin) })
+        _validator.TestValidate(s_validRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMin) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_username_one_under_the_minimum_is_too_short()
     {
-        _validator.TestValidate(ValidRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMin - 1) })
-            .ShouldHaveValidationErrorFor("username").WithErrorMessage(UsernameLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMin - 1) })
+            .ShouldHaveValidationErrorFor("username").WithErrorMessage(s_usernameLengthMessage).Only();
     }
 
     [Fact]
     public void The_username_can_be_as_long_as_the_maximum()
     {
-        _validator.TestValidate(ValidRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMax) })
+        _validator.TestValidate(s_validRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMax) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_username_one_over_the_maximum_is_too_long()
     {
-        _validator.TestValidate(ValidRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMax + 1) })
-            .ShouldHaveValidationErrorFor("username").WithErrorMessage(UsernameLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { Username = new string('u', Limits.Accounts.UsernameLengthMax + 1) })
+            .ShouldHaveValidationErrorFor("username").WithErrorMessage(s_usernameLengthMessage).Only();
     }
 
     // Identity checks the username's characters, see AccountServiceTests
     [Fact]
     public void The_validator_leaves_the_username_characters_to_identity()
     {
-        _validator.TestValidate(ValidRequest with { Username = "car@ol" }).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(s_validRequest with { Username = "car@ol" }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class RegisterRequestValidatorTests
     [InlineData(null)]
     public void An_empty_password_is_required(string? password)
     {
-        _validator.TestValidate(ValidRequest with { Password = password! })
+        _validator.TestValidate(s_validRequest with { Password = password! })
             .ShouldHaveValidationErrorFor("password").WithErrorMessage("Password is required.").Only();
     }
 
@@ -134,70 +134,70 @@ public class RegisterRequestValidatorTests
     [Fact]
     public void A_whitespace_password_is_checked_by_its_length()
     {
-        _validator.TestValidate(ValidRequest with { Password = "   " })
-            .ShouldHaveValidationErrorFor("password").WithErrorMessage(PasswordLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { Password = "   " })
+            .ShouldHaveValidationErrorFor("password").WithErrorMessage(s_passwordLengthMessage).Only();
     }
 
     [Fact]
     public void The_password_can_be_as_short_as_the_minimum()
     {
-        _validator.TestValidate(ValidRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMin) })
+        _validator.TestValidate(s_validRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMin) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_password_one_under_the_minimum_is_too_short()
     {
-        _validator.TestValidate(ValidRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMin - 1) })
-            .ShouldHaveValidationErrorFor("password").WithErrorMessage(PasswordLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMin - 1) })
+            .ShouldHaveValidationErrorFor("password").WithErrorMessage(s_passwordLengthMessage).Only();
     }
 
     [Fact]
     public void The_password_can_be_as_long_as_the_maximum()
     {
-        _validator.TestValidate(ValidRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMax) })
+        _validator.TestValidate(s_validRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMax) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_password_one_over_the_maximum_is_too_long()
     {
-        _validator.TestValidate(ValidRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMax + 1) })
-            .ShouldHaveValidationErrorFor("password").WithErrorMessage(PasswordLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { Password = new string('p', Limits.Accounts.PasswordLengthMax + 1) })
+            .ShouldHaveValidationErrorFor("password").WithErrorMessage(s_passwordLengthMessage).Only();
     }
 
     [Fact]
     public void The_full_name_is_optional()
     {
-        _validator.TestValidate(ValidRequest with { FullName = null }).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(s_validRequest with { FullName = null }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void The_full_name_can_be_as_short_as_the_minimum()
     {
-        _validator.TestValidate(ValidRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMin) })
+        _validator.TestValidate(s_validRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMin) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_full_name_one_under_the_minimum_is_too_short()
     {
-        _validator.TestValidate(ValidRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMin - 1) })
-            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMin - 1) })
+            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(s_fullNameLengthMessage).Only();
     }
 
     [Fact]
     public void The_full_name_can_be_as_long_as_the_maximum()
     {
-        _validator.TestValidate(ValidRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMax) })
+        _validator.TestValidate(s_validRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMax) })
             .ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_full_name_one_over_the_maximum_is_too_long()
     {
-        _validator.TestValidate(ValidRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMax + 1) })
-            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { FullName = new string('f', Limits.Accounts.FullNameLengthMax + 1) })
+            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(s_fullNameLengthMessage).Only();
     }
 
     [Theory]
@@ -211,7 +211,7 @@ public class RegisterRequestValidatorTests
     [InlineData("Anna  Marie")]
     public void A_full_name_with_allowed_characters_is_valid(string fullName)
     {
-        _validator.TestValidate(ValidRequest with { FullName = fullName }).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(s_validRequest with { FullName = fullName }).ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
@@ -223,20 +223,20 @@ public class RegisterRequestValidatorTests
     [InlineData("Ελένη")]
     public void A_full_name_with_other_characters_is_invalid(string fullName)
     {
-        _validator.TestValidate(ValidRequest with { FullName = fullName })
+        _validator.TestValidate(s_validRequest with { FullName = fullName })
             .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameCharactersMessage).Only();
     }
 
     [Fact]
     public void A_full_name_that_is_too_long_is_not_checked_for_characters()
     {
-        _validator.TestValidate(ValidRequest with { FullName = new string('1', Limits.Accounts.FullNameLengthMax + 1) })
-            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(FullNameLengthMessage).Only();
+        _validator.TestValidate(s_validRequest with { FullName = new string('1', Limits.Accounts.FullNameLengthMax + 1) })
+            .ShouldHaveValidationErrorFor("fullName").WithErrorMessage(s_fullNameLengthMessage).Only();
     }
 
     private static string EmailOfLength(int length)
     {
-        const string domain = "@example.com";
-        return new string('e', length - domain.Length) + domain;
+        const string Domain = "@example.com";
+        return new string('e', length - Domain.Length) + Domain;
     }
 }

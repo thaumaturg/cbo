@@ -21,7 +21,7 @@ public class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 
         long issuedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        var claims = new List<Claim>
+        List<Claim> claims = new()
         {
             // Standard JWT claims
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
@@ -43,10 +43,10 @@ public class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
             claims.Add(new Claim("email_verified", user.EmailConfirmed.ToString().ToLower()));
         }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        SymmetricSecurityKey key = new(Encoding.UTF8.GetBytes(_options.Key));
+        SigningCredentials credentials = new(key, SecurityAlgorithms.HmacSha256);
 
-        var token = new JwtSecurityToken(
+        JwtSecurityToken token = new(
             _options.Issuer,
             _options.Audience,
             claims,

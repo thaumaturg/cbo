@@ -145,7 +145,7 @@ public class PlayoffProgressionService(CboDbContext dbContext) : IPlayoffProgres
     private static Match NewMatch(
         Tournament tournament, MatchType type, int numberInTournament, int numberInStage, IEnumerable<Guid> players)
     {
-        var match = new Match
+        Match match = new()
         {
             NumberInTournament = numberInTournament,
             NumberInStage = numberInStage,

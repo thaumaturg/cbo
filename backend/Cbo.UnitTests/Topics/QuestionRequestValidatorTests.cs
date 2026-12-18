@@ -6,10 +6,10 @@ namespace Cbo.UnitTests.Topics;
 
 public class QuestionRequestValidatorTests
 {
-    private static readonly string CostOutOfRange =
+    private static readonly string s_costOutOfRange =
         $"Cost must be between {Limits.Topics.QuestionCostMin} and {Limits.Topics.QuestionCostMax}.";
 
-    private readonly QuestionRequestValidator _validator = new QuestionRequestValidator();
+    private readonly QuestionRequestValidator _validator = new();
 
     [Fact]
     public void A_complete_question_is_valid()
@@ -20,15 +20,18 @@ public class QuestionRequestValidatorTests
     [Fact]
     public void A_question_being_updated_is_checked_the_same_way()
     {
-        var question = new UpdateQuestionRequest
+        UpdateQuestionRequest question = new()
         {
-            QuestionNumber = 1, Cost = Limits.Topics.QuestionCostMax + 1, Text = "", Answer = "Paris",
+            QuestionNumber = 1,
+            Cost = Limits.Topics.QuestionCostMax + 1,
+            Text = "",
+            Answer = "Paris",
         };
 
         TestValidationResult<IQuestionRequest> result = _validator.TestValidate(question);
 
         result.ShouldHaveValidationErrorFor("text").WithErrorMessage("Question text is required.");
-        result.ShouldHaveValidationErrorFor("cost").WithErrorMessage(CostOutOfRange);
+        result.ShouldHaveValidationErrorFor("cost").WithErrorMessage(s_costOutOfRange);
     }
 
     [Fact]
@@ -124,10 +127,11 @@ public class QuestionRequestValidatorTests
     public void Cost_one_outside_the_range_is_invalid(int cost)
     {
         _validator.TestValidate(Question(cost: cost))
-            .ShouldHaveValidationErrorFor("cost").WithErrorMessage(CostOutOfRange).Only();
+            .ShouldHaveValidationErrorFor("cost").WithErrorMessage(s_costOutOfRange).Only();
     }
 
     private static CreateQuestionRequest Question(
         int cost = 10, string text = "Capital of France?", string answer = "Paris", string? comment = "Geography") =>
-        new CreateQuestionRequest { QuestionNumber = 1, Cost = cost, Text = text, Answer = answer, Comment = comment };
+        new()
+        { QuestionNumber = 1, Cost = cost, Text = text, Answer = answer, Comment = comment };
 }

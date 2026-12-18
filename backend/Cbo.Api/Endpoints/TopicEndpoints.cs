@@ -70,7 +70,7 @@ public static class TopicEndpoints
         [FromServices] IQueryHandler<GetTopicsQuery, PageResponse<TopicListItemResponse>> getTopics,
         CancellationToken cancellationToken)
     {
-        var query = new GetTopicsQuery(
+        GetTopicsQuery query = new(
             getTopicsRequest.Page ?? PagingDefaults.FirstPage,
             getTopicsRequest.PageSize ?? PagingDefaults.DefaultPageSize,
             getTopicsRequest.Sort,
@@ -98,7 +98,7 @@ public static class TopicEndpoints
         [FromServices] IQueryHandler<GetTopicQuery, TopicResponse> getTopic,
         CancellationToken cancellationToken)
     {
-        var command = new CreateTopicCommand(
+        CreateTopicCommand command = new(
             createTopicRequest.Title,
             createTopicRequest.Description,
             createTopicRequest.Questions
@@ -122,7 +122,7 @@ public static class TopicEndpoints
         [FromServices] ICommandHandler<ImportTopicsCommand, int> importTopics,
         CancellationToken cancellationToken)
     {
-        var command = new ImportTopicsCommand(
+        ImportTopicsCommand command = new(
             importTopicsRequest.IsAuthor,
             importTopicsRequest.Topics
                 .Select(t => new ImportedTopic(
@@ -148,7 +148,7 @@ public static class TopicEndpoints
         [FromServices] IQueryHandler<GetTopicQuery, TopicResponse> getTopic,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateTopicCommand(
+        UpdateTopicCommand command = new(
             id,
             updateTopicRequest.Title,
             updateTopicRequest.Description,

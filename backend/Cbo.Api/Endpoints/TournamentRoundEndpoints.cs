@@ -67,7 +67,7 @@ public static class TournamentRoundEndpoints
         [FromServices] IQueryHandler<GetRoundQuery, RoundResponse> getRound,
         CancellationToken cancellationToken)
     {
-        var command = new CreateRoundCommand(
+        CreateRoundCommand command = new(
             tournamentId,
             matchId,
             createRoundRequest.NumberInMatch,
@@ -99,7 +99,7 @@ public static class TournamentRoundEndpoints
         [FromServices] IQueryHandler<GetRoundQuery, RoundResponse> getRound,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateRoundCommand(
+        UpdateRoundCommand command = new(
             tournamentId,
             matchId,
             roundNumber,

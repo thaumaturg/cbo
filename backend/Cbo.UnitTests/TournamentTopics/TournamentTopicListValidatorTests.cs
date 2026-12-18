@@ -8,9 +8,9 @@ namespace Cbo.UnitTests.TournamentTopics;
 
 public class TournamentTopicListValidatorTests
 {
-    private static readonly Guid TopicA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
-    private static readonly Guid TopicB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
-    private static readonly Guid TopicC = Guid.Parse("00000000-0000-0000-0000-00000000000c");
+    private static readonly Guid s_topicA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
+    private static readonly Guid s_topicB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
+    private static readonly Guid s_topicC = Guid.Parse("00000000-0000-0000-0000-00000000000c");
 
     private readonly TournamentTopicListValidator _validator = new();
 
@@ -24,7 +24,7 @@ public class TournamentTopicListValidatorTests
     [Fact]
     public void Different_topics_at_different_positions_are_valid()
     {
-        _validator.TestValidate(Topics((TopicA, 0), (TopicB, 3), (TopicC, 1000))).ShouldNotHaveAnyValidationErrors();
+        _validator.TestValidate(Topics((s_topicA, 0), (s_topicB, 3), (s_topicC, 1000))).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class TournamentTopicListValidatorTests
     [Fact]
     public void A_negative_priority_position_is_an_error()
     {
-        _validator.TestValidate(Topics((TopicA, 0), (TopicB, -1)))
+        _validator.TestValidate(Topics((s_topicA, 0), (s_topicB, -1)))
             .ShouldHaveValidationErrorFor("[1].priorityIndex")
             .WithErrorMessage("The priority position must be 1 or greater.")
             .Only();
@@ -46,7 +46,7 @@ public class TournamentTopicListValidatorTests
     public void A_repeated_priority_position_is_an_error_on_each_later_topic()
     {
         TestValidationResult<List<TournamentTopicRequest>> result =
-            _validator.TestValidate(Topics((TopicA, 2), (TopicB, 2), (TopicC, 2)));
+            _validator.TestValidate(Topics((s_topicA, 2), (s_topicB, 2), (s_topicC, 2)));
 
         Assert.Collection(
             result.Errors,
@@ -58,7 +58,7 @@ public class TournamentTopicListValidatorTests
     public void A_negative_position_is_not_also_reported_as_repeated()
     {
         TestValidationResult<List<TournamentTopicRequest>> result =
-            _validator.TestValidate(Topics((TopicA, -1), (TopicB, -1)));
+            _validator.TestValidate(Topics((s_topicA, -1), (s_topicB, -1)));
 
         Assert.Collection(
             result.Errors,
@@ -70,7 +70,7 @@ public class TournamentTopicListValidatorTests
     public void A_repeated_topic_is_an_error_on_each_later_occurrence()
     {
         TestValidationResult<List<TournamentTopicRequest>> result =
-            _validator.TestValidate(Topics((TopicA, 0), (TopicA, 1), (TopicA, 2)));
+            _validator.TestValidate(Topics((s_topicA, 0), (s_topicA, 1), (s_topicA, 2)));
 
         Assert.Collection(
             result.Errors,
@@ -82,7 +82,7 @@ public class TournamentTopicListValidatorTests
     public void Errors_of_every_topic_are_reported_in_order()
     {
         TestValidationResult<List<TournamentTopicRequest>> result =
-            _validator.TestValidate(Topics((TopicA, 0), (TopicA, 0), (TopicB, -5)));
+            _validator.TestValidate(Topics((s_topicA, 0), (s_topicA, 0), (s_topicB, -5)));
 
         Assert.Collection(
             result.Errors,
@@ -94,7 +94,7 @@ public class TournamentTopicListValidatorTests
     [Fact]
     public void A_missing_topic_is_an_error_and_the_others_are_still_checked()
     {
-        List<TournamentTopicRequest> topics = Topics((TopicA, 0), (TopicB, -1));
+        List<TournamentTopicRequest> topics = Topics((s_topicA, 0), (s_topicB, -1));
         topics.Insert(1, null!);
 
         TestValidationResult<List<TournamentTopicRequest>> result = _validator.TestValidate(topics);

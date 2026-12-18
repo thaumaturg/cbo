@@ -62,12 +62,24 @@ public class PlayedTopicTests(ApiFactory api)
         UpdateQuestionRequest question = request.Questions.Single();
         switch (change)
         {
-            case ContentChange.Title: request.Title = "Changed"; break;
-            case ContentChange.Description: request.Description = "Changed"; break;
-            case ContentChange.Cost: question.Cost += 10; break;
-            case ContentChange.Text: question.Text = "Changed"; break;
-            case ContentChange.Answer: question.Answer = "Changed"; break;
-            case ContentChange.Comment: question.Comment = "Changed"; break;
+            case ContentChange.Title:
+                request.Title = "Changed";
+                break;
+            case ContentChange.Description:
+                request.Description = "Changed";
+                break;
+            case ContentChange.Cost:
+                question.Cost += 10;
+                break;
+            case ContentChange.Text:
+                question.Text = "Changed";
+                break;
+            case ContentChange.Answer:
+                question.Answer = "Changed";
+                break;
+            case ContentChange.Comment:
+                question.Comment = "Changed";
+                break;
             case ContentChange.AddedQuestion:
                 request.Questions.Add(new UpdateQuestionRequest { QuestionNumber = 2, Cost = 10, Text = "New", Answer = "New" });
                 break;

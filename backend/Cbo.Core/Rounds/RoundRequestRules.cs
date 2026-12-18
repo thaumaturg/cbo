@@ -24,8 +24,8 @@ internal static class RoundRequestRules
         this IRuleBuilderInitialCollection<T, TAnswer> rule, Func<T, bool> isOverrideMode)
         where TAnswer : class, IRoundAnswerRequest
     {
-        var standardAnswer = new RoundAnswerRequestValidator(isOverrideMode: false);
-        var overrideAnswer = new RoundAnswerRequestValidator(isOverrideMode: true);
+        RoundAnswerRequestValidator standardAnswer = new(isOverrideMode: false);
+        RoundAnswerRequestValidator overrideAnswer = new(isOverrideMode: true);
 
         // A child validator skips a null item, so the null check is the only error for one
         return rule

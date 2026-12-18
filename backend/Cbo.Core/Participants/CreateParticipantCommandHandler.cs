@@ -48,7 +48,7 @@ public sealed class CreateParticipantCommandHandler(
             return ParticipantFailures.Full(tournament.TournamentSize, participantsMax);
 
         // Set here rather than by the database default, so the id is known before the save
-        var participant = new TournamentParticipant
+        TournamentParticipant participant = new()
         {
             Id = Guid.CreateVersion7(),
             Role = command.Role,

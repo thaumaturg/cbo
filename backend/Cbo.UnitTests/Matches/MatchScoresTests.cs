@@ -10,7 +10,7 @@ public class MatchScoresTests
     // Every round, Alice answers a 30 correctly and Bob gets a 10 wrong
     private static Match Played(MatchType type, int rounds)
     {
-        var match = new Match
+        Match match = new()
         {
             Id = Guid.NewGuid(),
             NumberInTournament = 1,
@@ -25,7 +25,8 @@ public class MatchScoresTests
 
         for (int number = 1; number <= rounds; number++)
         {
-            var round = new Round { Id = Guid.NewGuid(), NumberInMatch = number, TopicId = Guid.NewGuid(), MatchId = match.Id };
+            Round round = new()
+            { Id = Guid.NewGuid(), NumberInMatch = number, TopicId = Guid.NewGuid(), MatchId = match.Id };
             round.RoundAnswers = [Answer(round, alice, cost: 30, accepted: true), Answer(round, bob, cost: 10, accepted: false)];
             match.Rounds.Add(round);
         }

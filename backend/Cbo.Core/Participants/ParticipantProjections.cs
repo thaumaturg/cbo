@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using Cbo.Core.Domain;
 using Cbo.Core.Tournaments;
-using Cbo.Core.TournamentTopics;
 
 namespace Cbo.Core.Participants;
 

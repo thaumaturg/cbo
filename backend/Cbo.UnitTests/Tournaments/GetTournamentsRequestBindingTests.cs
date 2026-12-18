@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
 using Cbo.Core.Domain;
 using Cbo.Core.Tournaments;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,7 +18,8 @@ public class GetTournamentsRequestBindingTests
             ([AsParameters] GetTournamentsRequest request) => { bound = request; },
             new RequestDelegateFactoryOptions { ServiceProvider = services, ThrowOnBadRequest = true });
 
-        var context = new DefaultHttpContext { RequestServices = services };
+        DefaultHttpContext context = new()
+        { RequestServices = services };
         context.Request.QueryString = new QueryString(queryString);
         await handler.RequestDelegate(context);
 

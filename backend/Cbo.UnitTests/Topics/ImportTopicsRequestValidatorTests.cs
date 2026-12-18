@@ -10,7 +10,7 @@ namespace Cbo.UnitTests.Topics;
 /// </summary>
 public class ImportTopicsRequestValidatorTests : TopicContentValidatorTests<ImportTopicsRequest>
 {
-    private readonly ImportTopicsRequestValidator _validator = new ImportTopicsRequestValidator();
+    private readonly ImportTopicsRequestValidator _validator = new();
 
     protected override string Prefix => "topics[0].";
 
@@ -87,14 +87,14 @@ public class ImportTopicsRequestValidatorTests : TopicContentValidatorTests<Impo
         _validator.TestValidate(new ImportTopicsRequest { IsAuthor = true, Topics = [ToRequest(topic)] });
 
     private static ImportTopicsRequest Import(int topicCount) =>
-        new ImportTopicsRequest
+        new()
         {
             IsAuthor = true,
             Topics = [.. Enumerable.Range(1, topicCount).Select(i => ToRequest(ValidTopic with { Title = $"Topic {i}" }))],
         };
 
     private static ImportTopicRequest ToRequest(TopicData topic) =>
-        new ImportTopicRequest
+        new()
         {
             Title = topic.Title,
             Description = topic.Description,

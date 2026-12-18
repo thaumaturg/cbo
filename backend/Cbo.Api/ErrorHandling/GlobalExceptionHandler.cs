@@ -42,7 +42,7 @@ public sealed class GlobalExceptionHandler(
         {
             _logger.LogInformation(badRequest, "Bad request. TraceId: {TraceId}", traceId);
 
-            var badRequestProblem = new ProblemDetails
+            ProblemDetails badRequestProblem = new()
             {
                 Title = "The request is invalid.",
             };
@@ -56,7 +56,7 @@ public sealed class GlobalExceptionHandler(
 
         _logger.LogError(exception, "Unhandled exception. TraceId: {TraceId}", traceId);
 
-        var problemDetails = new ProblemDetails
+        ProblemDetails problemDetails = new()
         {
             Title = "An unexpected error occurred.",
         };

@@ -1,6 +1,5 @@
 using Cbo.Core.Paging;
 using Cbo.Core.Validation;
-using FluentValidation;
 using FluentValidation.TestHelper;
 
 namespace Cbo.UnitTests.Paging;

@@ -11,7 +11,7 @@ public class ValidationResultExtensionsTests
     [Fact]
     public void Each_failure_becomes_a_field_error_with_its_path_and_message_in_the_same_order()
     {
-        var result = new ValidationResult(
+        ValidationResult result = new(
         [
             new ValidationFailure("title", "The title is required."),
             new ValidationFailure("questions[1].text", "Question text is required."),

@@ -10,7 +10,7 @@ namespace Cbo.UnitTests.Tournaments;
 
 public class TournamentListFilterTests
 {
-    private static readonly Guid CurrentUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid s_currentUserId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private static GetTournamentsQuery Query(
         string? sort = null,
@@ -28,12 +28,12 @@ public class TournamentListFilterTests
     {
         using CboDbContext dbContext = CreateDbContext();
 
-        IQueryable<Tournament> filtered = TournamentListFilter.Apply(dbContext.Tournaments, query, CurrentUserId);
+        IQueryable<Tournament> filtered = TournamentListFilter.Apply(dbContext.Tournaments, query, s_currentUserId);
 
         return TournamentListFilter.SortKeys.Apply(filtered, query.Sort)
             .Skip(25)
             .Take(query.PageSize)
-            .Select(TournamentProjections.ToResponse(CurrentUserId))
+            .Select(TournamentProjections.ToResponse(s_currentUserId))
             .ToQueryString();
     }
 

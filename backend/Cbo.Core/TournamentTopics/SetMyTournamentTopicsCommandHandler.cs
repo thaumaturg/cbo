@@ -87,7 +87,9 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         // Lost a race with a simultaneous save of the same participant's tournament topics
         if (PostgresConstraint.IsUniqueViolation(exception, TournamentTopicConfiguration.TournamentParticipantIdPriorityIndexIndexName) ||
             PostgresConstraint.IsUniqueViolation(exception, TournamentTopicConfiguration.TournamentIdTopicIdIndexName))
+        {
             return Failure.Conflict("Your tournament topics were changed at the same time. Reload the page and try again.");
+        }
 
         return null;
     }

@@ -71,12 +71,12 @@ public class ValidationSetupTests
         public override string InvalidMessage => "Some of the topics are invalid.";
     }
 
-    private static readonly Question s_validQuestion = new Question { Text = "Why?", Cost = 10 };
+    private static readonly Question s_validQuestion = new() { Text = "Why?", Cost = 10 };
 
     [Fact]
     public void Nested_and_indexed_member_paths_become_camelCase()
     {
-        var topic = new Topic
+        Topic topic = new()
         {
             Title = "History",
             Questions = [s_validQuestion, new Question { Text = "", Cost = 10 }],
@@ -90,7 +90,7 @@ public class ValidationSetupTests
     [Fact]
     public void Paths_through_two_collections_become_camelCase()
     {
-        var import = new Import
+        Import import = new()
         {
             Topics =
             [
@@ -109,7 +109,8 @@ public class ValidationSetupTests
     [Fact]
     public void Checking_a_property_stops_at_its_first_failure_and_other_properties_are_still_checked()
     {
-        var topic = new Topic { Title = "", Owner = new Owner { FullName = "" } };
+        Topic topic = new()
+        { Title = "", Owner = new Owner { FullName = "" } };
 
         ValidationResult result = new TopicValidator().Validate(topic);
 
@@ -121,7 +122,7 @@ public class ValidationSetupTests
     [Fact]
     public void Every_invalid_item_in_nested_lists_is_reported_and_each_item_property_stops_at_its_first_failure()
     {
-        var import = new Import
+        Import import = new()
         {
             Topics =
             [
@@ -153,7 +154,7 @@ public class ValidationSetupTests
     [Fact]
     public void Default_messages_name_the_property_in_camelCase()
     {
-        var validator = new InlineValidator<Topic>();
+        InlineValidator<Topic> validator = new();
         validator.RuleFor(t => t.Title).NotEmpty();
 
         ValidationFailure failure = Assert.Single(validator.Validate(new Topic()).Errors);

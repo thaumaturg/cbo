@@ -8,7 +8,7 @@ namespace Cbo.UnitTests.Topics;
 public class CreateTopicRequestValidatorTests : TopicRequestValidatorTests<CreateTopicRequest>
 {
     private readonly CreateTopicRequestValidator _validator =
-        new CreateTopicRequestValidator(new UpperInvariantLookupNormalizer());
+        new(new UpperInvariantLookupNormalizer());
 
     [Fact]
     public void Invalid_message_is_about_the_topic()

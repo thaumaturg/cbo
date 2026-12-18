@@ -28,7 +28,7 @@ public abstract class TopicContentValidatorTests<TRequest>
 
     protected abstract TestValidationResult<TRequest> Validate(TopicData topic);
 
-    protected static TopicData ValidTopic => new TopicData("Geography", "Capitals of Europe", Questions(2), []);
+    protected static TopicData ValidTopic => new("Geography", "Capitals of Europe", Questions(2), []);
 
     protected static IReadOnlyList<QuestionData?> Questions(int count, int cost = 10) =>
         [.. Enumerable.Range(1, count).Select(number => new QuestionData(number, cost))];
@@ -152,12 +152,12 @@ public abstract class TopicContentValidatorTests<TRequest>
     [Fact]
     public void A_total_cost_one_over_the_maximum_is_too_high_and_names_the_total()
     {
-        const int total = Limits.Topics.QuestionsCostTotalMax + 1;
+        const int Total = Limits.Topics.QuestionsCostTotalMax + 1;
 
-        Validate(ValidTopic with { Questions = [new QuestionData(1, Cost: total - 1), new QuestionData(2, Cost: 1)] })
+        Validate(ValidTopic with { Questions = [new QuestionData(1, Cost: Total - 1), new QuestionData(2, Cost: 1)] })
             .ShouldHaveValidationErrorFor(Prefix + "questions")
             .WithErrorMessage(
-                $"The total cost of a topic's questions cannot be more than {Limits.Topics.QuestionsCostTotalMax} (currently {total}).")
+                $"The total cost of a topic's questions cannot be more than {Limits.Topics.QuestionsCostTotalMax} (currently {Total}).")
             .Only();
     }
 

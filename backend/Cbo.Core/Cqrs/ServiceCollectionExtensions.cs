@@ -26,8 +26,10 @@ public static class ServiceCollectionExtensions
             foreach (Type serviceType in serviceTypes)
             {
                 if (!handlerByService.TryAdd(serviceType, handlerType))
+                {
                     throw new InvalidOperationException(
                         $"Both {handlerByService[serviceType]} and {handlerType} handle {serviceType}.");
+                }
 
                 services.AddScoped(serviceType, handlerType);
             }

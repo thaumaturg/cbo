@@ -39,10 +39,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        var server = new NpgsqlConnectionStringBuilder(_connectionString) { Database = "postgres", Timeout = 3 };
+        NpgsqlConnectionStringBuilder server = new(_connectionString) { Database = "postgres", Timeout = 3 };
         try
         {
-            await using var connection = new NpgsqlConnection(server.ConnectionString);
+            await using NpgsqlConnection connection = new(server.ConnectionString);
             await connection.OpenAsync();
         }
         catch (Exception exception) when (exception is NpgsqlException or TimeoutException)

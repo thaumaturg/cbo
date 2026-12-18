@@ -66,7 +66,7 @@ public static class TournamentEndpoints
         [FromServices] IQueryHandler<GetTournamentsQuery, PageResponse<TournamentResponse>> getTournaments,
         CancellationToken cancellationToken)
     {
-        var query = new GetTournamentsQuery(
+        GetTournamentsQuery query = new(
             getTournamentsRequest.Page ?? PagingDefaults.FirstPage,
             getTournamentsRequest.PageSize ?? PagingDefaults.DefaultPageSize,
             getTournamentsRequest.Sort,
@@ -93,7 +93,7 @@ public static class TournamentEndpoints
         [FromServices] IQueryHandler<GetTournamentQuery, TournamentResponse> getTournament,
         CancellationToken cancellationToken)
     {
-        var command = new CreateTournamentCommand(
+        CreateTournamentCommand command = new(
             createTournamentRequest.Title,
             createTournamentRequest.Description,
             createTournamentRequest.TournamentSize,
@@ -120,7 +120,7 @@ public static class TournamentEndpoints
         [FromServices] IQueryHandler<GetTournamentQuery, TournamentResponse> getTournament,
         CancellationToken cancellationToken)
     {
-        var command = new UpdateTournamentCommand(
+        UpdateTournamentCommand command = new(
             id,
             updateTournamentRequest.Title,
             updateTournamentRequest.Description,

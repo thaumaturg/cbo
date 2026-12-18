@@ -13,7 +13,7 @@ public sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvide
 
         if (authenticationSchemes.Any(authScheme => authScheme.Name == BearerSchemeName))
         {
-            var bearerScheme = new OpenApiSecurityScheme
+            OpenApiSecurityScheme bearerScheme = new()
             {
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
@@ -25,7 +25,7 @@ public sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvide
             document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes[BearerSchemeName] = bearerScheme;
 
-            var securityRequirement = new OpenApiSecurityRequirement
+            OpenApiSecurityRequirement securityRequirement = new()
             {
                 [new OpenApiSecuritySchemeReference(BearerSchemeName, document)] = []
             };

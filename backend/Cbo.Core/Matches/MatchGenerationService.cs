@@ -15,13 +15,13 @@ public class MatchGenerationService : IMatchGenerationService
 {
     public List<Match> GenerateQualificationMatches(Tournament tournament, List<TournamentParticipant> playersBySeed)
     {
-        var matches = new List<Match>();
+        List<Match> matches = new();
 
         for (int matchIndex = 0; matchIndex < tournament.QualificationLayout.Length; matchIndex++)
         {
             int matchNumber = matchIndex + 1;
 
-            var match = new Match
+            Match match = new()
             {
                 NumberInTournament = matchNumber,
                 NumberInStage = matchNumber,
@@ -34,7 +34,7 @@ public class MatchGenerationService : IMatchGenerationService
             {
                 TournamentParticipant player = playersBySeed[seed - 1];
 
-                var matchParticipant = new MatchParticipant
+                MatchParticipant matchParticipant = new()
                 {
                     TournamentParticipantId = player.Id,
                     MatchId = Guid.Empty

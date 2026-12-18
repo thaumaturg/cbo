@@ -78,7 +78,7 @@ internal sealed class TestTournament
         List<ApplicationUser> players = [.. playersBySeed.Select(name => Account($"{name}_{suffix}"))];
         dbContext.Users.AddRange([creator, organizer, .. players]);
 
-        var tournament = new Tournament
+        Tournament tournament = new()
         {
             Title = $"Playoff {suffix}",
             CurrentStage = TournamentStage.Preparations,
@@ -104,8 +104,10 @@ internal sealed class TestTournament
         {
             for (int priority = 0; priority < StaffTopicCount; priority++)
             {
-                var topic = new Topic { Id = Guid.NewGuid(), Title = $"{staff.UserName} {priority}" };
-                var question = new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id };
+                Topic topic = new()
+                { Id = Guid.NewGuid(), Title = $"{staff.UserName} {priority}" };
+                Question question = new()
+                { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id };
                 topic.Questions.Add(question);
                 topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = staff.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = true });
                 dbContext.Topics.Add(topic);
@@ -226,7 +228,7 @@ internal sealed class TestTournament
         for (int round = 1; round <= match.Type.RoundsToPlay(); round++)
         {
             (Guid topicId, Guid questionId) = _unplayedTopics.Dequeue();
-            var request = new CreateRoundRequest
+            CreateRoundRequest request = new()
             {
                 NumberInMatch = round,
                 TopicId = topicId,
@@ -250,7 +252,7 @@ internal sealed class TestTournament
     {
         MatchDetailResponse match = await MatchAsync(matchId);
         RoundResponse round = match.Rounds.Single(r => r.NumberInMatch == 1);
-        var request = new UpdateRoundRequest
+        UpdateRoundRequest request = new()
         {
             NumberInMatch = 1,
             TopicId = round.TopicId,
@@ -273,7 +275,8 @@ internal sealed class TestTournament
     /// <summary>Adds a round with this topic and no answers.</summary>
     public Task<HttpResponseMessage> AddRoundAsync(Guid matchId, int numberInMatch, Guid topicId)
     {
-        var request = new CreateRoundRequest { NumberInMatch = numberInMatch, TopicId = topicId, IsOverrideMode = false, Answers = [] };
+        CreateRoundRequest request = new()
+        { NumberInMatch = numberInMatch, TopicId = topicId, IsOverrideMode = false, Answers = [] };
         return Creator.PostAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds", request, JsonOptions);
     }
 
@@ -284,7 +287,7 @@ internal sealed class TestTournament
         Guid matchId, int roundNumber, (Guid TopicId, Guid QuestionId) topic, IReadOnlyDictionary<string, int> scores)
     {
         MatchDetailResponse match = await MatchAsync(matchId);
-        var request = new UpdateRoundRequest
+        UpdateRoundRequest request = new()
         {
             NumberInMatch = roundNumber,
             TopicId = topic.TopicId,
@@ -303,7 +306,8 @@ internal sealed class TestTournament
     /// <summary>Changes the round to this topic with no answers.</summary>
     public Task<HttpResponseMessage> ChangeRoundTopicAsync(Guid matchId, int roundNumber, Guid topicId)
     {
-        var request = new UpdateRoundRequest { NumberInMatch = roundNumber, TopicId = topicId, IsOverrideMode = false, Answers = [] };
+        UpdateRoundRequest request = new()
+        { NumberInMatch = roundNumber, TopicId = topicId, IsOverrideMode = false, Answers = [] };
         return Creator.PutAsJsonAsync($"/api/Tournaments/{Id}/matches/{matchId}/rounds/{roundNumber}", request, JsonOptions);
     }
 
@@ -321,7 +325,8 @@ internal sealed class TestTournament
         CboDbContext dbContext = scope.ServiceProvider.GetRequiredService<CboDbContext>();
         ApplicationUser owner = dbContext.Users.Single(u => u.UserName == username);
 
-        var topic = new Topic { Id = Guid.NewGuid(), Title = $"{username} topic {priorityIndex}" };
+        Topic topic = new()
+        { Id = Guid.NewGuid(), Title = $"{username} topic {priorityIndex}" };
         topic.Questions.Add(new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id });
         topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = ownerIsAuthor });
         dbContext.Topics.Add(topic);
@@ -343,7 +348,7 @@ internal sealed class TestTournament
 
         List<Topic> topics = [.. Enumerable.Range(0, count).Select(index =>
         {
-            var topic = new Topic { Id = Guid.NewGuid(), Title = $"{username} own {index}" };
+            Topic topic = new() { Id = Guid.NewGuid(), Title = $"{username} own {index}" };
             topic.Questions.Add(new Question { Id = Guid.NewGuid(), QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer", TopicId = topic.Id });
             topic.TopicAuthors.Add(new TopicAuthor { ApplicationUserId = owner.Id, TopicId = topic.Id, IsOwner = true, IsAuthor = true });
             return topic;

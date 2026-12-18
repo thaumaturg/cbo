@@ -13,21 +13,21 @@ namespace Cbo.UnitTests.Authentication;
 
 public class JwtSecurityStampValidatorTests
 {
-    private static readonly Guid AliceId = Guid.Parse("6f9619ff-8b86-d011-b42d-00c04fc964ff");
+    private static readonly Guid s_aliceId = Guid.Parse("6f9619ff-8b86-d011-b42d-00c04fc964ff");
 
     private readonly InMemoryUserStore _store = new();
     private readonly JwtSecurityStampValidator _validator;
 
     public JwtSecurityStampValidatorTests()
     {
-        _store.Users.Add(new ApplicationUser { Id = AliceId, UserName = "alice", SecurityStamp = "STAMP-1" });
+        _store.Users.Add(new ApplicationUser { Id = s_aliceId, UserName = "alice", SecurityStamp = "STAMP-1" });
         _validator = new JwtSecurityStampValidator(CreateUserManager(_store));
     }
 
     [Fact]
     public async Task A_token_with_the_users_current_stamp_is_valid()
     {
-        ClaimsPrincipal principal = TokenPrincipal(AliceId, "STAMP-1");
+        ClaimsPrincipal principal = TokenPrincipal(s_aliceId, "STAMP-1");
 
         Assert.True(await _validator.IsValidAsync(principal));
     }
@@ -35,7 +35,7 @@ public class JwtSecurityStampValidatorTests
     [Fact]
     public async Task A_token_is_invalid_once_the_users_stamp_has_changed()
     {
-        ClaimsPrincipal principal = TokenPrincipal(AliceId, "STAMP-1");
+        ClaimsPrincipal principal = TokenPrincipal(s_aliceId, "STAMP-1");
         _store.Users[0].SecurityStamp = "STAMP-2";
 
         Assert.False(await _validator.IsValidAsync(principal));
@@ -44,7 +44,7 @@ public class JwtSecurityStampValidatorTests
     [Fact]
     public async Task A_token_of_a_deleted_user_is_invalid()
     {
-        ClaimsPrincipal principal = TokenPrincipal(AliceId, "STAMP-1");
+        ClaimsPrincipal principal = TokenPrincipal(s_aliceId, "STAMP-1");
         _store.Users.Clear();
 
         Assert.False(await _validator.IsValidAsync(principal));
@@ -57,7 +57,7 @@ public class JwtSecurityStampValidatorTests
     {
         _store.Users[0].SecurityStamp = usersStamp;
 
-        Assert.False(await _validator.IsValidAsync(TokenPrincipal(AliceId, stamp: null)));
+        Assert.False(await _validator.IsValidAsync(TokenPrincipal(s_aliceId, stamp: null)));
     }
 
     private static ClaimsPrincipal TokenPrincipal(Guid userId, string? stamp)

@@ -1,5 +1,4 @@
 using Cbo.Core.Validation;
-using FluentValidation;
 
 namespace Cbo.Core.Topics;
 

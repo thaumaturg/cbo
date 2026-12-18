@@ -59,7 +59,7 @@ public class ParticipantTopicsLockTests
     public void The_query_form_agrees(TournamentStage stage, bool topicsUnlocked)
     {
         Func<TournamentParticipant, bool> isLocked = ParticipantTopicsLock.IsLockedParticipant().Compile();
-        var participant = new TournamentParticipant
+        TournamentParticipant participant = new()
         {
             Role = TournamentParticipantRole.Organizer,
             ApplicationUserId = Guid.NewGuid(),

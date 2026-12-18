@@ -1,5 +1,4 @@
 using Cbo.Core.Validation;
-using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 
 namespace Cbo.Core.Topics;

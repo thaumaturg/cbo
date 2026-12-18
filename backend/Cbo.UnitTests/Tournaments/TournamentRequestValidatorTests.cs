@@ -303,51 +303,54 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     [Fact]
     public void The_minimum_can_be_as_high_as_the_ceiling_when_the_maximum_is_too()
     {
-        Validate(ValidTournament with
-            {
-                TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantCeiling,
-                TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantCeiling,
-            })
-            .ShouldNotHaveAnyValidationErrors();
+        TestValidationResult<TRequest> result = Validate(ValidTournament with
+        {
+            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantCeiling,
+            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantCeiling,
+        });
+
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_minimum_one_over_the_ceiling_fails_only_on_the_maximum_and_names_the_minimum()
     {
-        const int min = Limits.Tournaments.TopicsPerParticipantCeiling + 1;
+        const int Min = Limits.Tournaments.TopicsPerParticipantCeiling + 1;
 
         TestValidationResult<TRequest> result = Validate(ValidTournament with
         {
-            TopicsPerParticipantMin = min,
+            TopicsPerParticipantMin = Min,
             TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantCeiling,
         });
 
         result.ShouldNotHaveValidationErrorFor("topicsPerParticipantMin");
         result.ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({min}).")
+            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({Min}).")
             .Only();
     }
 
     [Fact]
     public void The_maximum_can_be_as_low_as_the_floor_when_the_minimum_is_too()
     {
-        Validate(ValidTournament with
-            {
-                TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
-                TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor,
-            })
-            .ShouldNotHaveAnyValidationErrors();
+        TestValidationResult<TRequest> result = Validate(ValidTournament with
+        {
+            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
+            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor,
+        });
+
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_maximum_one_under_the_floor_is_negative()
     {
-        Validate(ValidTournament with
-            {
-                TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
-                TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor - 1,
-            })
-            .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
+        TestValidationResult<TRequest> result = Validate(ValidTournament with
+        {
+            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
+            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor - 1,
+        });
+
+        result.ShouldHaveValidationErrorFor("topicsPerParticipantMax")
             .WithErrorMessage("The maximum number of topics can't be negative.")
             .Only();
     }
@@ -388,11 +391,11 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     [Fact]
     public void A_minimum_above_the_default_maximum_fails_on_the_maximum_when_the_maximum_is_left_out()
     {
-        const int min = TournamentDefaults.TopicsPerParticipantMax + 1;
+        const int Min = TournamentDefaults.TopicsPerParticipantMax + 1;
 
-        Validate(ValidTournament with { TopicsPerParticipantMin = min })
+        Validate(ValidTournament with { TopicsPerParticipantMin = Min })
             .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({min}).")
+            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({Min}).")
             .Only();
     }
 

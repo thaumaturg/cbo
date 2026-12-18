@@ -20,7 +20,7 @@ public class AccountService(
     IJwtTokenService jwtTokenService,
     ICurrentUserService currentUserService) : IAccountService
 {
-    private static readonly HashSet<string> PasswordValidationErrorCodes =
+    private static readonly HashSet<string> s_passwordValidationErrorCodes =
     [
         nameof(IdentityErrorDescriber.PasswordTooShort),
         nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars),
@@ -36,7 +36,7 @@ public class AccountService(
 
     public async Task<Result<RegisterResponse>> RegisterAsync(RegisterRequest registerRequest)
     {
-        var applicationUser = new ApplicationUser
+        ApplicationUser applicationUser = new()
         {
             UserName = registerRequest.Username,
             Email = registerRequest.Email,
@@ -79,7 +79,7 @@ public class AccountService(
                 case nameof(IdentityErrorDescriber.InvalidEmail):
                     invalid.Add(new FieldError("email", error.Description));
                     break;
-                case string code when PasswordValidationErrorCodes.Contains(code):
+                case string code when s_passwordValidationErrorCodes.Contains(code):
                     invalid.Add(new FieldError("password", error.Description));
                     break;
                 default:
@@ -123,7 +123,7 @@ public class AccountService(
             .Select(error => error.Code switch
             {
                 nameof(IdentityErrorDescriber.PasswordMismatch) => new FieldError("currentPassword", error.Description),
-                string code when PasswordValidationErrorCodes.Contains(code) => new FieldError("newPassword", error.Description),
+                string code when s_passwordValidationErrorCodes.Contains(code) => new FieldError("newPassword", error.Description),
                 _ => throw new InvalidOperationException($"Unexpected Identity error '{error.Code}' while changing the password: {error.Description}"),
             })
             .ToList();

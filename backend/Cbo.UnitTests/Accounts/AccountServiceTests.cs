@@ -22,8 +22,8 @@ public class AccountServiceTests
 
     public AccountServiceTests()
     {
-        var errorDescriber = new AccountErrorDescriber();
-        var options = new IdentityOptions();
+        AccountErrorDescriber errorDescriber = new();
+        IdentityOptions options = new();
         AccountIdentityOptions.Configure(options);
 
         _userManager = new UserManager<ApplicationUser>(
@@ -219,7 +219,8 @@ public class AccountServiceTests
 
     private async Task CreateAliceAsync()
     {
-        var alice = new ApplicationUser { UserName = "alice", Email = "alice@example.com" };
+        ApplicationUser alice = new()
+        { UserName = "alice", Email = "alice@example.com" };
         IdentityResult identityResult = await _userManager.CreateAsync(alice, AlicePassword);
         Assert.True(identityResult.Succeeded);
     }

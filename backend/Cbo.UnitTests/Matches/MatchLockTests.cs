@@ -6,7 +6,7 @@ namespace Cbo.UnitTests.Matches;
 
 public class MatchLockTests
 {
-    private static readonly DateTime ConfirmedAt = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime s_confirmedAt = new(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
 
     [Theory]
     [InlineData(TournamentStage.Qualifications)]
@@ -40,13 +40,13 @@ public class MatchLockTests
     [InlineData(MatchType.Final, TournamentStage.Ended)]
     public void A_confirmed_match_is_locked(MatchType type, TournamentStage stage)
     {
-        Assert.Equal(MatchLockReason.Confirmed, MatchLock.ReasonFor(type, ConfirmedAt, stage));
+        Assert.Equal(MatchLockReason.Confirmed, MatchLock.ReasonFor(type, s_confirmedAt, stage));
     }
 
     [Fact]
     public void Is_locked_whenever_there_is_a_reason()
     {
-        Assert.True(MatchLock.IsLocked(MatchType.Playoff, ConfirmedAt, TournamentStage.Playoff));
+        Assert.True(MatchLock.IsLocked(MatchType.Playoff, s_confirmedAt, TournamentStage.Playoff));
         Assert.True(MatchLock.IsLocked(MatchType.Qualification, confirmedAt: null, TournamentStage.Playoff));
         Assert.False(MatchLock.IsLocked(MatchType.Qualification, confirmedAt: null, TournamentStage.Qualifications));
     }

@@ -25,7 +25,7 @@ public sealed class CreateTournamentCommandHandler(
         Guid creatorId = _currentUserService.GetRequiredCurrentUserId();
 
         // Set here rather than by the database default, so the id is known before the save
-        var tournament = new Tournament
+        Tournament tournament = new()
         {
             Id = Guid.CreateVersion7(),
             Title = command.Title,

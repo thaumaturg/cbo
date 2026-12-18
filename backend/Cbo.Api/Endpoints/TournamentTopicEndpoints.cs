@@ -73,7 +73,7 @@ public static class TournamentTopicEndpoints
         [FromServices] IQueryHandler<GetMyTournamentTopicsQuery, List<TournamentTopicResponse>> getMyTopics,
         CancellationToken cancellationToken)
     {
-        var command = new SetMyTournamentTopicsCommand(
+        SetMyTournamentTopicsCommand command = new(
             tournamentId,
             tournamentTopics.Select(topic => new BroughtTopic(topic.TopicId, topic.PriorityIndex)).ToList());
 

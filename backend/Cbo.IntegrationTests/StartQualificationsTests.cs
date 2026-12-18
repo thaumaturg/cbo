@@ -6,7 +6,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
-using Cbo.Core.Matches;
 using Cbo.Core.Participants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;

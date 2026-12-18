@@ -8,17 +8,17 @@ public class SortKeysTests
 {
     private sealed record Row(Guid Id, string Title, int QuestionCount);
 
-    private static readonly Guid Id1 = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    private static readonly Guid Id2 = Guid.Parse("00000000-0000-0000-0000-000000000002");
-    private static readonly Guid Id3 = Guid.Parse("00000000-0000-0000-0000-000000000003");
-    private static readonly Guid Id4 = Guid.Parse("00000000-0000-0000-0000-000000000004");
+    private static readonly Guid s_id1 = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid s_id2 = Guid.Parse("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid s_id3 = Guid.Parse("00000000-0000-0000-0000-000000000003");
+    private static readonly Guid s_id4 = Guid.Parse("00000000-0000-0000-0000-000000000004");
 
-    private static readonly Row[] Rows =
+    private static readonly Row[] s_rows =
     [
-        new(Id3, "Beta", 5),
-        new(Id4, "Alpha", 7),
-        new(Id1, "Beta", 7),
-        new(Id2, "Alpha", 5),
+        new(s_id3, "Beta", 5),
+        new(s_id4, "Alpha", 7),
+        new(s_id1, "Beta", 7),
+        new(s_id2, "Alpha", 5),
     ];
 
     private static SortKeys<Row> CreateSortKeys() =>
@@ -27,7 +27,7 @@ public class SortKeysTests
             .Add("questionCount", r => r.QuestionCount);
 
     private static Guid[] SortedIds(string? sort) =>
-        CreateSortKeys().Apply(Rows.AsQueryable(), sort).Select(r => r.Id).ToArray();
+        CreateSortKeys().Apply(s_rows.AsQueryable(), sort).Select(r => r.Id).ToArray();
 
     [Theory]
     [InlineData("title")]
@@ -66,13 +66,13 @@ public class SortKeysTests
     [Fact]
     public void Ascending_sort_orders_by_the_key_then_by_id()
     {
-        Assert.Equal([Id2, Id4, Id1, Id3], SortedIds("title"));
+        Assert.Equal([s_id2, s_id4, s_id1, s_id3], SortedIds("title"));
     }
 
     [Fact]
     public void Descending_sort_orders_by_the_key_descending_then_by_id_ascending()
     {
-        Assert.Equal([Id1, Id3, Id2, Id4], SortedIds("-title"));
+        Assert.Equal([s_id1, s_id3, s_id2, s_id4], SortedIds("-title"));
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public class SortKeysTests
     [InlineData("  ")]
     public void A_missing_or_blank_sort_applies_the_default(string? sort)
     {
-        Assert.Equal([Id1, Id4, Id2, Id3], SortedIds(sort));
+        Assert.Equal([s_id1, s_id4, s_id2, s_id3], SortedIds(sort));
     }
 
     [Fact]

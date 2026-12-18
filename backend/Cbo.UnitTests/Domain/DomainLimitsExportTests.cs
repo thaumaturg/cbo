@@ -21,7 +21,7 @@ public class DomainLimitsExportTests
 {
     private const string ExportPath = "frontend/src/generated/domain-limits.json";
 
-    private static readonly JsonSerializerOptions s_jsonOptions = new JsonSerializerOptions
+    private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
         WriteIndented = true,
         IndentSize = 2,
@@ -49,7 +49,7 @@ public class DomainLimitsExportTests
 
     private static SortedDictionary<string, object> BuildDocument()
     {
-        var limits = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        SortedDictionary<string, object> limits = new(StringComparer.Ordinal);
         foreach (Type area in typeof(Limits).GetNestedTypes(BindingFlags.Public))
         {
             // Static classes compile to abstract sealed types.
@@ -74,7 +74,7 @@ public class DomainLimitsExportTests
     /// <summary>Each tournament size's preset layouts, in the order they are offered, with 1-based seeds.</summary>
     private static SortedDictionary<string, object> QualificationLayoutPresetsBySize()
     {
-        var presets = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        SortedDictionary<string, object> presets = new(StringComparer.Ordinal);
         foreach ((int size, ImmutableArray<PresetLayout> sizePresets) in QualificationLayoutPresets.BySize)
         {
             presets[size.ToString(CultureInfo.InvariantCulture)] = sizePresets
@@ -95,12 +95,12 @@ public class DomainLimitsExportTests
     /// </summary>
     private static SortedDictionary<string, object> PlayoffBrackets()
     {
-        var brackets = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        SortedDictionary<string, object> brackets = new(StringComparer.Ordinal);
         foreach (int size in PlayoffBracket.Sizes)
         {
             PlayoffBracket bracket = PlayoffBracket.For(size)!;
 
-            var matches = new SortedDictionary<string, object>(StringComparer.Ordinal);
+            SortedDictionary<string, object> matches = new(StringComparer.Ordinal);
             foreach ((BracketPosition position, ImmutableArray<BracketSlot> slots) in bracket.Matches)
             {
                 BracketDestinations destinations = bracket.Destinations(position);
@@ -120,7 +120,7 @@ public class DomainLimitsExportTests
 
     private static SortedDictionary<string, object> Slot(BracketSlot slot)
     {
-        var values = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["label"] = slot.Label };
+        SortedDictionary<string, object> values = new(StringComparer.Ordinal) { ["label"] = slot.Label };
         switch (slot)
         {
             case QualificationPlaceSlot qualification:
@@ -137,7 +137,7 @@ public class DomainLimitsExportTests
 
     private static SortedDictionary<string, object> ReadConstAndReadonlyFields(Type type)
     {
-        var values = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        SortedDictionary<string, object> values = new(StringComparer.Ordinal);
         foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
         {
             if (field.IsLiteral || field.IsInitOnly)

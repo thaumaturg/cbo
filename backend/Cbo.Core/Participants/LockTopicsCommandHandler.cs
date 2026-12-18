@@ -3,7 +3,6 @@ using Cbo.Core.Cqrs;
 using Cbo.Core.Data;
 using Cbo.Core.Domain;
 using Cbo.Core.Tournaments;
-using Cbo.Core.TournamentTopics;
 using Cbo.Results;
 using Microsoft.EntityFrameworkCore;
 

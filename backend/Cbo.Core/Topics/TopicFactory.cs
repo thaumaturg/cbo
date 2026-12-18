@@ -19,7 +19,7 @@ internal static class TopicFactory
         bool isAuthor)
     {
         // Set here rather than by the database default, so the id is known before the save
-        var topic = new Topic
+        Topic topic = new()
         {
             Id = Guid.CreateVersion7(),
             Title = title,

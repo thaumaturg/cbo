@@ -54,7 +54,7 @@ public class CoAuthoredTopicsTests(ApiFactory api)
         Assert.False(topic.IsOwner);
         Assert.True(topic.IsAuthor);
 
-        var update = new UpdateTopicRequest
+        UpdateTopicRequest update = new()
         {
             Title = "Changed",
             Questions = [.. topic.Questions.Select(q => new UpdateQuestionRequest
@@ -96,7 +96,7 @@ public class CoAuthoredTopicsTests(ApiFactory api)
 
     private static async Task<Guid> CreateTopicAsync(HttpClient client, string title, params string[] coAuthors)
     {
-        var request = new CreateTopicRequest
+        CreateTopicRequest request = new()
         {
             Title = title,
             Questions = [new CreateQuestionRequest { QuestionNumber = 1, Cost = 10, Text = "Question", Answer = "Answer" }],

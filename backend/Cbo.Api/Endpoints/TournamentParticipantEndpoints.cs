@@ -112,7 +112,7 @@ public static class TournamentParticipantEndpoints
         [FromServices] IQueryHandler<GetParticipantQuery, ParticipantResponse> getParticipant,
         CancellationToken cancellationToken)
     {
-        var command = new CreateParticipantCommand(tournamentId, createParticipantRequest.Username, createParticipantRequest.Role);
+        CreateParticipantCommand command = new(tournamentId, createParticipantRequest.Username, createParticipantRequest.Role);
 
         Result<Guid> created = await createParticipant.HandleAsync(command, cancellationToken);
         if (created.IsFailure)

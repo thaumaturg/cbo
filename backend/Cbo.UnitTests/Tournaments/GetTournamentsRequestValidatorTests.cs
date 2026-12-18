@@ -50,7 +50,7 @@ public class GetTournamentsRequestValidatorTests : PagingRequestRulesTests<GetTo
     [Fact]
     public void Defined_roles_are_valid()
     {
-        var request = new GetTournamentsRequest
+        GetTournamentsRequest request = new()
         {
             Role = [TournamentParticipantRole.Player, TournamentParticipantRole.Organizer, TournamentParticipantRole.Creator],
         };
@@ -67,7 +67,7 @@ public class GetTournamentsRequestValidatorTests : PagingRequestRulesTests<GetTo
     [Fact]
     public void One_undefined_role_among_defined_ones_is_one_role_error()
     {
-        var request = new GetTournamentsRequest
+        GetTournamentsRequest request = new()
         {
             Role = [TournamentParticipantRole.Player, (TournamentParticipantRole)99, (TournamentParticipantRole)(-1)],
         };

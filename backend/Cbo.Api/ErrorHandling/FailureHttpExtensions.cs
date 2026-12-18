@@ -29,7 +29,7 @@ public static class FailureHttpExtensions
             .GroupBy(fieldError => fieldError.Field)
             .ToDictionary(group => group.Key, group => group.Select(fieldError => fieldError.Message).ToArray());
 
-        var problemDetails = new HttpValidationProblemDetails(errors)
+        HttpValidationProblemDetails problemDetails = new(errors)
         {
             Status = statusCode,
             Detail = failure.Message,

@@ -30,11 +30,11 @@ public class TopicCountRulesTests
     [Fact]
     public void An_import_that_would_go_over_the_cap_is_a_conflict_naming_the_total()
     {
-        const int ownedCount = Limits.Topics.OwnedMax - 20;
-        Failure? failure = TopicCountRules.CheckOwnedTopicsCap(ownedCount, addedCount: Limits.Topics.ImportMax);
+        const int OwnedCount = Limits.Topics.OwnedMax - 20;
+        Failure? failure = TopicCountRules.CheckOwnedTopicsCap(OwnedCount, addedCount: Limits.Topics.ImportMax);
 
         AssertCapConflict(failure,
-            $"You can own at most {Limits.Topics.OwnedMax} topics, and this would bring you to {ownedCount + Limits.Topics.ImportMax}.");
+            $"You can own at most {Limits.Topics.OwnedMax} topics, and this would bring you to {OwnedCount + Limits.Topics.ImportMax}.");
     }
 
     private static void AssertCapConflict(Failure? failure, string message)

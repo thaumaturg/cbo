@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -95,7 +94,7 @@ public class TopicAuthorsTests(ApiFactory api)
 
     private static async Task<TopicResponse> UpdateAuthorsAsync(HttpClient client, TopicResponse topic, params string[] authors)
     {
-        var update = new UpdateTopicRequest
+        UpdateTopicRequest update = new()
         {
             Title = topic.Title,
             Questions = [.. topic.Questions.Select(q => new UpdateQuestionRequest
