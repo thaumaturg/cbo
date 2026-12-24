@@ -17,7 +17,6 @@ public class UpdateTournamentRequestValidatorTests : TournamentRequestValidatorT
             Description = tournament.Description,
             TournamentSize = tournament.TournamentSize,
             TopicsPerParticipantMax = tournament.TopicsPerParticipantMax,
-            TopicsPerParticipantMin = tournament.TopicsPerParticipantMin,
             QualificationLayout = tournament.QualificationLayout,
         });
 

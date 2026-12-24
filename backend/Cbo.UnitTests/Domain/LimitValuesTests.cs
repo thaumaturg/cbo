@@ -93,7 +93,6 @@ public class LimitValuesTests
     public void Tournament_defaults_have_their_agreed_values()
     {
         Assert.Equal(12, TournamentDefaults.TournamentSize);
-        Assert.Equal(6, TournamentDefaults.TopicsPerParticipantMin);
         Assert.Equal(10, TournamentDefaults.TopicsPerParticipantMax);
     }
 

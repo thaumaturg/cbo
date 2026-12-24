@@ -71,7 +71,6 @@ public class ParticipantTopicsLockTests
                 TournamentSize = 12,
                 QualificationLayout = [],
                 TopicsPerParticipantMax = 1,
-                TopicsPerParticipantMin = 0,
             },
         };
 

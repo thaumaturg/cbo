@@ -28,15 +28,13 @@ public sealed class UpdateTournamentCommandHandler(
 
         TournamentSettings settings = TournamentSettings.Resolve(
             command.TournamentSize,
-            command.TopicsPerParticipantMax,
-            command.TopicsPerParticipantMin);
+            command.TopicsPerParticipantMax);
 
         tournament.Title = command.Title;
         tournament.Description = command.Description;
         tournament.TournamentSize = settings.TournamentSize;
         tournament.QualificationLayout = command.QualificationLayout;
         tournament.TopicsPerParticipantMax = settings.TopicsPerParticipantMax;
-        tournament.TopicsPerParticipantMin = settings.TopicsPerParticipantMin;
 
         return Result.Success();
     }

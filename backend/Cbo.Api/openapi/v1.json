@@ -3444,15 +3444,6 @@
             ],
             "format": "int32"
           },
-          "topicsPerParticipantMin": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
           "qualificationLayout": {
             "type": [
               "null",
@@ -4640,8 +4631,7 @@
           "createdAt",
           "tournamentSize",
           "qualificationLayout",
-          "topicsPerParticipantMax",
-          "topicsPerParticipantMin"
+          "topicsPerParticipantMax"
         ],
         "type": "object",
         "properties": {
@@ -4703,14 +4693,6 @@
             "description": "The qualification matches, in match order, each listing the 1-based seeds that play in it."
           },
           "topicsPerParticipantMax": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "topicsPerParticipantMin": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -5059,15 +5041,6 @@
             "format": "int32"
           },
           "topicsPerParticipantMax": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "topicsPerParticipantMin": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",

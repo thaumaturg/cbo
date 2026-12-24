@@ -479,7 +479,6 @@
   },
   "tournamentDefaults": {
     "topicsPerParticipantMax": 10,
-    "topicsPerParticipantMin": 6,
     "tournamentSize": 12
   }
 }

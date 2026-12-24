@@ -19,8 +19,7 @@ public sealed class CreateTournamentCommandHandler(
     {
         TournamentSettings settings = TournamentSettings.Resolve(
             command.TournamentSize,
-            command.TopicsPerParticipantMax,
-            command.TopicsPerParticipantMin);
+            command.TopicsPerParticipantMax);
 
         Guid creatorId = _currentUserService.GetRequiredCurrentUserId();
 
@@ -34,7 +33,6 @@ public sealed class CreateTournamentCommandHandler(
             TournamentSize = settings.TournamentSize,
             QualificationLayout = command.QualificationLayout,
             TopicsPerParticipantMax = settings.TopicsPerParticipantMax,
-            TopicsPerParticipantMin = settings.TopicsPerParticipantMin,
         };
 
         tournament.TournamentParticipants.Add(new TournamentParticipant

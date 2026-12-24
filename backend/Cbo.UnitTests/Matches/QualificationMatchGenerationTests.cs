@@ -45,7 +45,6 @@ public class QualificationMatchGenerationTests
         TournamentSize = 12,
         QualificationLayout = qualificationLayout,
         TopicsPerParticipantMax = 10,
-        TopicsPerParticipantMin = 0,
     };
 
     private static TournamentParticipant Player(int seed) => new()

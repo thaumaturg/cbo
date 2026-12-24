@@ -47,7 +47,6 @@ export const tournamentService = {
    * @param {number} [tournamentData.tournamentSize] - Tournament size, one of
    *   `LIMITS.tournaments.selectableTournamentSizes` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
-   * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
    * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
    * @returns {Promise} - API response with created tournament
    */
@@ -58,7 +57,6 @@ export const tournamentService = {
         description: tournamentData.description,
         tournamentSize: tournamentData.tournamentSize,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
-        topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
         qualificationLayout: tournamentData.qualificationLayout,
       });
       return { success: true, data: response.data };
@@ -76,7 +74,6 @@ export const tournamentService = {
    * @param {number} [tournamentData.tournamentSize] - Tournament size, one of
    *   `LIMITS.tournaments.selectableTournamentSizes` (optional)
    * @param {number} [tournamentData.topicsPerParticipantMax] - Maximum topics per participant (optional)
-   * @param {number} [tournamentData.topicsPerParticipantMin] - Minimum topics per participant (optional)
    * @param {Array<Array<number>>} tournamentData.qualificationLayout - Qualification layout: matches of 1-based seeds
    * @returns {Promise} - API response with updated tournament
    */
@@ -87,7 +84,6 @@ export const tournamentService = {
         description: tournamentData.description,
         tournamentSize: tournamentData.tournamentSize,
         topicsPerParticipantMax: tournamentData.topicsPerParticipantMax,
-        topicsPerParticipantMin: tournamentData.topicsPerParticipantMin,
         qualificationLayout: tournamentData.qualificationLayout,
       });
       return { success: true, data: response.data };

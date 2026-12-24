@@ -98,7 +98,6 @@ public static class TournamentEndpoints
             createTournamentRequest.Description,
             createTournamentRequest.TournamentSize,
             createTournamentRequest.TopicsPerParticipantMax,
-            createTournamentRequest.TopicsPerParticipantMin,
             // The validation filter has rejected a missing layout
             createTournamentRequest.QualificationLayout!);
 
@@ -126,7 +125,6 @@ public static class TournamentEndpoints
             updateTournamentRequest.Description,
             updateTournamentRequest.TournamentSize,
             updateTournamentRequest.TopicsPerParticipantMax,
-            updateTournamentRequest.TopicsPerParticipantMin,
             // The validation filter has rejected a missing layout
             updateTournamentRequest.QualificationLayout!);
 

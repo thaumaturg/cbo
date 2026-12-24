@@ -7,5 +7,4 @@ public sealed record CreateTournamentCommand(
     string? Description,
     int? TournamentSize,
     int? TopicsPerParticipantMax,
-    int? TopicsPerParticipantMin,
     int[][] QualificationLayout) : ICommand<Guid>;

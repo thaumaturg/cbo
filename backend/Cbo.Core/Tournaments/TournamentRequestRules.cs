@@ -46,31 +46,17 @@ internal static class TournamentRequestRules
                     context.AddFailure(new ValidationFailure(context.PropertyPath, problem));
             });
 
-    /// <summary>
-    /// The minimum is only a recommendation (ADR 0007), so it has no ceiling of its own. The maximum bounds it.
-    /// </summary>
-    public static IRuleBuilderOptions<T, int?> TopicsPerParticipantMin<T>(this IRuleBuilder<T, int?> rule) =>
-        rule
-            .Must(min => ResolveMin(min) >= Limits.Tournaments.TopicsPerParticipantFloor)
-            .WithMessage("The minimum number of topics can't be negative.");
-
-    public static IRuleBuilderOptions<T, int?> TopicsPerParticipantMax<T>(
-        this IRuleBuilder<T, int?> rule, Func<T, int?> topicsPerParticipantMin) =>
+    public static IRuleBuilderOptions<T, int?> TopicsPerParticipantMax<T>(this IRuleBuilder<T, int?> rule) =>
         rule
             .Must(max => ResolveMax(max) >= Limits.Tournaments.TopicsPerParticipantFloor)
             .WithMessage("The maximum number of topics can't be negative.")
             .Must(max => ResolveMax(max) <= Limits.Tournaments.TopicsPerParticipantCeiling)
             .WithMessage(
-                $"The maximum number of topics can be at most {Limits.Tournaments.TopicsPerParticipantCeiling}.")
-            .Must((request, max) => ResolveMax(max) >= ResolveMin(topicsPerParticipantMin(request)))
-            .WithMessage((request, _) =>
-                $"The maximum number of topics can't be less than the minimum ({ResolveMin(topicsPerParticipantMin(request))}).");
+                $"The maximum number of topics can be at most {Limits.Tournaments.TopicsPerParticipantCeiling}.");
 
     private static int ResolveTournamentSize(int? size) => size ?? TournamentDefaults.TournamentSize;
 
     private static bool IsSelectable(int size) => Limits.Tournaments.SelectableTournamentSizes.Contains(size);
-
-    private static int ResolveMin(int? min) => min ?? TournamentDefaults.TopicsPerParticipantMin;
 
     private static int ResolveMax(int? max) => max ?? TournamentDefaults.TopicsPerParticipantMax;
 }

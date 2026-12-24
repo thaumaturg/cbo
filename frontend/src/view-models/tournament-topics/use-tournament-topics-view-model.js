@@ -35,8 +35,8 @@ import { computed, ref } from "vue";
  * );
  *
  * @param {Object} inputs - The panel's inputs, as getters so that the view model follows them
- * @param {() => Object} inputs.tournament - The tournament; its `id`, `currentStage`, `currentUserRole`,
- *   `topicsPerParticipantMax` and `topicsPerParticipantMin` are read
+ * @param {() => Object} inputs.tournament - The tournament; its `id`, `currentStage`, `currentUserRole` and
+ *   `topicsPerParticipantMax` are read
  * @param {() => string | null} inputs.currentUsername - The signed-in user's username, to find them among the
  *   participants for their lock state
  * @returns {{
@@ -49,7 +49,6 @@ import { computed, ref } from "vue";
  *   loadError: import("vue").Ref<string | null>,
  *   myParticipant: import("vue").Ref<Object | null>,
  *   maxTopics: import("vue").ComputedRef<number>,
- *   minTopics: import("vue").ComputedRef<number>,
  *   isFull: import("vue").ComputedRef<boolean>,
  *   isOverLimit: import("vue").ComputedRef<boolean>,
  *   isBusy: import("vue").ComputedRef<boolean>,
@@ -72,11 +71,11 @@ import { computed, ref } from "vue";
  *   `isLocking` are set while their action runs; `loadError` is the panel's banner after a failed load, which also
  *   blocks editing. `myParticipant` is the current user as a participant, loaded only while locks apply, else null.
  *
- *   Derived: `maxTopics` is the most the user's role may bring and `minTopics` the suggested minimum. `isFull` is
- *   whether the list has reached the maximum and `isOverLimit` whether it's beyond it. `isBusy` is set while loading,
- *   saving or locking. `isInPreparations` is whether the tournament is in Preparations. `showsLock` is whether to show
- *   the lock banner: locks apply at the stage and the user is a participant. `canEdit` is whether topics can be added,
- *   and `canArrange` adds removing, reordering and empty slots. `availableTopics` are the owned topics not listed yet.
+ *   Derived: `maxTopics` is the most the user's role may bring. `isFull` is whether the list has reached the maximum
+ *   and `isOverLimit` whether it's beyond it. `isBusy` is set while loading, saving or locking. `isInPreparations` is
+ *   whether the tournament is in Preparations. `showsLock` is whether to show the lock banner: locks apply at the
+ *   stage and the user is a participant. `canEdit` is whether topics can be added, and `canArrange` adds removing,
+ *   reordering and empty slots. `availableTopics` are the owned topics not listed yet.
  *
  *   Actions:
  *   - `load` loads the list, the owned topics and, while locks apply, the participants. It resolves to the first
@@ -111,7 +110,6 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
 
   // A role change or a lower maximum in the settings can leave the list over the limit; the server still takes removals
   const maxTopics = computed(() => topicsMaxFor(tournament(), tournament().currentUserRole));
-  const minTopics = computed(() => tournament().topicsPerParticipantMin);
   const isFull = computed(() => list.value.length >= maxTopics.value);
   const isOverLimit = computed(() => list.value.length > maxTopics.value);
   const isBusy = computed(() => isLoading.value || isSaving.value || isLocking.value);
@@ -242,7 +240,6 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
     loadError,
     myParticipant,
     maxTopics,
-    minTopics,
     isFull,
     isOverLimit,
     isBusy,

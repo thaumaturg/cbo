@@ -43,9 +43,6 @@ public class TournamentConfiguration : IEntityTypeConfiguration<Tournament>
         entity.Property(e => e.TopicsPerParticipantMax)
             .IsRequired();
 
-        entity.Property(e => e.TopicsPerParticipantMin)
-            .IsRequired();
-
         entity.HasMany(t => t.TournamentParticipants)
             .WithOne(tp => tp.Tournament)
             .HasForeignKey(tp => tp.TournamentId)

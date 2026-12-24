@@ -22,7 +22,6 @@ public static class TournamentProjections
             TournamentSize = t.TournamentSize,
             QualificationLayout = t.QualificationLayout,
             TopicsPerParticipantMax = t.TopicsPerParticipantMax,
-            TopicsPerParticipantMin = t.TopicsPerParticipantMin,
             CurrentUserRole = t.TournamentParticipants
                 .Where(p => p.ApplicationUserId == currentUserId)
                 .Select(p => (TournamentParticipantRole?)p.Role)

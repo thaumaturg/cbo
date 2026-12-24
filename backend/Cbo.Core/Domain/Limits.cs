@@ -77,7 +77,7 @@ public static class Limits
         /// <summary>Most characters in a tournament description.</summary>
         public const int DescriptionLengthMax = 500;
 
-        /// <summary>Lowest minimum or maximum number of topics per participant a Creator may set.</summary>
+        /// <summary>Lowest maximum number of topics per participant a Creator may set.</summary>
         public const int TopicsPerParticipantFloor = 0;
 
         /// <summary>Highest maximum number of topics per participant a Creator may set.</summary>

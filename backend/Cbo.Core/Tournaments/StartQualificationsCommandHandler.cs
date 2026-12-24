@@ -100,7 +100,7 @@ public sealed class StartQualificationsCommandHandler(
     /// <summary>
     /// No participant may have more topics than their role allows, reported by username. A role change or a lower
     /// maximum in the settings can leave someone over their limit until they remove topics.
-    /// The minimum is informational (ADR-0007), so a player with fewer topics doesn't block Start Qualifications.
+    /// There is no minimum (ADR-0007), so a player with few or no topics doesn't block Start Qualifications.
     /// </summary>
     private static IEnumerable<FieldError> TopicCountProblems(Tournament tournament, List<TournamentParticipant> participants)
     {

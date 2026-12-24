@@ -9,8 +9,7 @@ public sealed class UpdateTournamentRequestValidator : RequestValidator<UpdateTo
         RuleFor(t => t.Title).TournamentTitle();
         RuleFor(t => t.Description).TournamentDescription();
         RuleFor(t => t.TournamentSize).SelectableTournamentSize();
-        RuleFor(t => t.TopicsPerParticipantMin).TopicsPerParticipantMin();
-        RuleFor(t => t.TopicsPerParticipantMax).TopicsPerParticipantMax(t => t.TopicsPerParticipantMin);
+        RuleFor(t => t.TopicsPerParticipantMax).TopicsPerParticipantMax();
         RuleFor(t => t.QualificationLayout).QualificationLayout(t => t.TournamentSize);
     }
 

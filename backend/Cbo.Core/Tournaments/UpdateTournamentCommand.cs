@@ -8,5 +8,4 @@ public sealed record UpdateTournamentCommand(
     string? Description,
     int? TournamentSize,
     int? TopicsPerParticipantMax,
-    int? TopicsPerParticipantMin,
     int[][] QualificationLayout) : ICommand;

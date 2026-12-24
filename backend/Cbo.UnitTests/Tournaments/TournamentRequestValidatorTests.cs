@@ -17,7 +17,6 @@ public abstract class TournamentRequestValidatorTests<TRequest>
         string? Description = null,
         int? TournamentSize = null,
         int? TopicsPerParticipantMax = null,
-        int? TopicsPerParticipantMin = null,
         int[][]? QualificationLayout = null);
 
     public static TheoryData<int> SelectableTournamentSizes => new(Limits.Tournaments.SelectableTournamentSizes);
@@ -287,73 +286,17 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     }
 
     [Fact]
-    public void The_minimum_can_be_as_low_as_the_floor()
+    public void The_maximum_can_be_as_low_as_the_floor()
     {
-        Validate(ValidTournament with { TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor })
+        Validate(ValidTournament with { TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor })
             .ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void A_minimum_one_under_the_floor_is_negative()
-    {
-        Validate(ValidTournament with { TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor - 1 })
-            .ShouldHaveValidationErrorFor("topicsPerParticipantMin")
-            .WithErrorMessage("The minimum number of topics can't be negative.")
-            .Only();
-    }
-
-    /// <summary>The minimum is only a recommendation (ADR 0007), so the maximum is its only bound from above.</summary>
-    [Fact]
-    public void The_minimum_can_be_as_high_as_the_ceiling_when_the_maximum_is_too()
-    {
-        TestValidationResult<TRequest> result = Validate(ValidTournament with
-        {
-            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantCeiling,
-            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantCeiling,
-        });
-
-        result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void A_minimum_one_over_the_ceiling_fails_only_on_the_maximum_and_names_the_minimum()
-    {
-        const int Min = Limits.Tournaments.TopicsPerParticipantCeiling + 1;
-
-        TestValidationResult<TRequest> result = Validate(ValidTournament with
-        {
-            TopicsPerParticipantMin = Min,
-            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantCeiling,
-        });
-
-        result.ShouldNotHaveValidationErrorFor("topicsPerParticipantMin");
-        result.ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({Min}).")
-            .Only();
-    }
-
-    [Fact]
-    public void The_maximum_can_be_as_low_as_the_floor_when_the_minimum_is_too()
-    {
-        TestValidationResult<TRequest> result = Validate(ValidTournament with
-        {
-            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
-            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor,
-        });
-
-        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void A_maximum_one_under_the_floor_is_negative()
     {
-        TestValidationResult<TRequest> result = Validate(ValidTournament with
-        {
-            TopicsPerParticipantMin = Limits.Tournaments.TopicsPerParticipantFloor,
-            TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor - 1,
-        });
-
-        result.ShouldHaveValidationErrorFor("topicsPerParticipantMax")
+        Validate(ValidTournament with { TopicsPerParticipantMax = Limits.Tournaments.TopicsPerParticipantFloor - 1 })
+            .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
             .WithErrorMessage("The maximum number of topics can't be negative.")
             .Only();
     }
@@ -376,57 +319,19 @@ public abstract class TournamentRequestValidatorTests<TRequest>
     }
 
     [Fact]
-    public void A_maximum_equal_to_the_minimum_is_valid()
-    {
-        Validate(ValidTournament with { TopicsPerParticipantMin = 7, TopicsPerParticipantMax = 7 })
-            .ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void A_maximum_one_under_the_minimum_is_less_than_it_and_names_the_minimum()
-    {
-        Validate(ValidTournament with { TopicsPerParticipantMin = 7, TopicsPerParticipantMax = 6 })
-            .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage("The maximum number of topics can't be less than the minimum (7).")
-            .Only();
-    }
-
-    [Fact]
-    public void A_minimum_above_the_default_maximum_fails_on_the_maximum_when_the_maximum_is_left_out()
-    {
-        const int Min = TournamentDefaults.TopicsPerParticipantMax + 1;
-
-        Validate(ValidTournament with { TopicsPerParticipantMin = Min })
-            .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage($"The maximum number of topics can't be less than the minimum ({Min}).")
-            .Only();
-    }
-
-    [Fact]
-    public void A_maximum_below_the_default_minimum_names_the_default_when_the_minimum_is_left_out()
-    {
-        Validate(ValidTournament with { TopicsPerParticipantMax = TournamentDefaults.TopicsPerParticipantMin - 1 })
-            .ShouldHaveValidationErrorFor("topicsPerParticipantMax")
-            .WithErrorMessage(
-                $"The maximum number of topics can't be less than the minimum ({TournamentDefaults.TopicsPerParticipantMin}).")
-            .Only();
-    }
-
-    [Fact]
     public void Errors_on_different_fields_are_all_reported()
     {
         TestValidationResult<TRequest> result = Validate(new TournamentData(
             Title: "",
             Description: new string('d', Limits.Tournaments.DescriptionLengthMax + 1),
             TournamentSize: 13,
-            TopicsPerParticipantMax: 3,
-            TopicsPerParticipantMin: -1,
+            TopicsPerParticipantMax: -1,
             QualificationLayout: null));
 
         result.ShouldHaveValidationErrorFor("title");
         result.ShouldHaveValidationErrorFor("description");
         result.ShouldHaveValidationErrorFor("tournamentSize");
-        result.ShouldHaveValidationErrorFor("topicsPerParticipantMin");
+        result.ShouldHaveValidationErrorFor("topicsPerParticipantMax");
         result.ShouldHaveValidationErrorFor("qualificationLayout");
         Assert.Equal(5, result.Errors.Count);
     }

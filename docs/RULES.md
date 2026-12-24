@@ -98,7 +98,7 @@ Every participant can **bring** topics they own to a tournament. A topic can be 
 
 Each topic you bring has a **priority**: #1, #2, and so on. You can leave an **empty slot** in the list. It still takes up a position.
 
-The Creator sets a minimum and a maximum number of topics per participant, 6 and 10 by default. Your role multiplies the maximum (see the table above). The maximum counts positions, empty slots included, and the app enforces it. The minimum is only a recommendation and the app doesn't enforce it ([why](adr/0007-topic-minimum-is-informational.md)).
+The Creator sets a maximum number of topics per participant, 10 by default. Your role multiplies the maximum (see the table above). The maximum counts positions, empty slots included, and the app enforces it. There is no minimum ([why](adr/0007-topics-have-a-maximum-but-no-minimum.md)).
 
 #### What priority is for
 
@@ -147,7 +147,7 @@ A Roll back can skip stages, for example from Ended straight to Preparations.
 
 Everything is still open to change:
 
-- **Settings.** The Creator sets the title, the description, the topic minimum and maximum, the **tournament size** and the **qualification layout**. Today the only size is 12 players, the only one with a playoff bracket.
+- **Settings.** The Creator sets the title, the description, the topic maximum, the **tournament size** and the **qualification layout**. Today the only size is 12 players, the only one with a playoff bracket.
 - **Participants.** The Creator adds, removes and changes the roles of participants.
 - **Seeding.** Every player has a **seed**: 1, 2, 3 and so on. The Creator orders the players to set their seeds. A new player gets the next free seed, and removing a player closes the gap.
 - **Topics.** Every participant brings, reorders and removes their topics freely, up to their maximum.
@@ -170,7 +170,7 @@ Fairness is up to the Creator ([why](adr/0014-creators-define-the-qualification-
 - every match has 2 to 4 seeds, all between 1 and the size, with no seed twice in the same match
 - no participant brings more topics than their role allows
 
-The minimum number of topics isn't checked, so a Player who brought fewer topics, or none, doesn't block the start.
+A Player who brought few topics, or none, doesn't block the start.
 
 When the Qualifications start, the app:
 

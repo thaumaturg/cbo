@@ -45,10 +45,6 @@ export default {
       if (!value) return true;
       return value !== target;
     });
-    defineRule("lte_field", (value, [target]) => {
-      if (value == null || target == null) return true;
-      return value <= target;
-    });
     defineRule("username_chars", (value) => {
       if (!value) return true;
       return [...value].every((character) => USERNAME_CHARACTERS.has(character));
@@ -75,7 +71,6 @@ export default {
           latin_cyrillic_latvian: `${label} can only contain Latin, Cyrillic and Latvian letters, spaces, hyphens and apostrophes.`,
           confirmed: "Passwords don't match.",
           different: "New password must be different from the current password.",
-          lte_field: `${label} can't be greater than the maximum (${param}).`,
         };
         return messages[ctx.rule?.name] ?? `${label} is invalid.`;
       },

@@ -82,7 +82,6 @@ watch(
 
     <Message :severity="vm.isFull ? 'warn' : 'info'">
       {{ vm.list.length }} / {{ vm.maxTopics }} positions used.
-      <span class="opacity-75">Suggested minimum: {{ vm.minTopics }} (not required).</span>
       <template v-if="vm.isOverLimit && vm.canArrange">
         <br />
         Your role lets you bring at most {{ vm.maxTopics }}. Remove topics or empty slots to get within it{{

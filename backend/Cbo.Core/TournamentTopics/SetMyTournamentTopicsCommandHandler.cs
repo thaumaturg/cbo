@@ -41,7 +41,6 @@ public sealed class SetMyTournamentTopicsCommandHandler(
         int positionsAllowed = Math.Max(topicsMax, positionsUsed);
 
         // The count is wrong for the list as a whole, not for one item, so it has no field error
-        // The minimum is informational (ADR-0007), so a shorter list is fine
         if (command.Topics.Count > positionsAllowed)
             return Failure.Invalid($"Your role, {participant.Role}, lets you bring at most {topicsMax} topics.");
 

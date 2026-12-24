@@ -17,6 +17,5 @@ public record TournamentResponse
     public required int[][] QualificationLayout { get; set; }
 
     public required int TopicsPerParticipantMax { get; set; }
-    public required int TopicsPerParticipantMin { get; set; }
     public TournamentParticipantRole? CurrentUserRole { get; set; }
 }

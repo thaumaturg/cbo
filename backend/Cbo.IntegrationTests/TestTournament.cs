@@ -85,7 +85,6 @@ internal sealed class TestTournament
             TournamentSize = 12,
             QualificationLayout = Preset("Short"),
             TopicsPerParticipantMax = StaffTopicCount,
-            TopicsPerParticipantMin = 0,
         };
         dbContext.Tournaments.Add(tournament);
 
@@ -171,7 +170,6 @@ internal sealed class TestTournament
             {
                 Title = title,
                 TopicsPerParticipantMax = StaffTopicCount,
-                TopicsPerParticipantMin = 0,
                 QualificationLayout = qualificationLayout,
             },
             JsonOptions);

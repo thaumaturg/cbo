@@ -45,8 +45,6 @@ const {
 const TITLE_RULES = `required|min:${titleLengthMin}|max:${titleLengthMax}`;
 const DESCRIPTION_RULES = `max:${descriptionLengthMax}`;
 const TOPICS_MAX_RULES = `required|min_value:${topicsPerParticipantFloor}|max_value:${topicsPerParticipantCeiling}`;
-// The minimum is only a recommendation (ADR 0007), so the maximum is its only upper bound
-const TOPICS_MIN_RULES = `required|min_value:${topicsPerParticipantFloor}|lte_field:@topicsPerParticipantMax`;
 // Only the JSON's shape is checked here; whether the layout fits the tournament is the server's call
 const QUALIFICATION_LAYOUT_RULES = (text) => parseQualificationLayout(text).error ?? true;
 
@@ -55,7 +53,6 @@ const toFormValues = (tournament) => ({
   description: tournament?.description || "",
   tournamentSize: tournament?.tournamentSize ?? TOURNAMENT_DEFAULTS.tournamentSize,
   topicsPerParticipantMax: tournament?.topicsPerParticipantMax ?? TOURNAMENT_DEFAULTS.topicsPerParticipantMax,
-  topicsPerParticipantMin: tournament?.topicsPerParticipantMin ?? TOURNAMENT_DEFAULTS.topicsPerParticipantMin,
   qualificationLayout: stringifyQualificationLayout(tournament?.qualificationLayout ?? []),
 });
 
@@ -116,7 +113,6 @@ const onSubmit = async (values, { setErrors }) => {
     description: values.description || null,
     tournamentSize: values.tournamentSize,
     topicsPerParticipantMax: values.topicsPerParticipantMax,
-    topicsPerParticipantMin: values.topicsPerParticipantMin,
     qualificationLayout: parseQualificationLayout(values.qualificationLayout).layout,
   };
 
@@ -217,33 +213,6 @@ defineExpose({ reset, dirty });
                 />
               </VeeField>
               <ErrorMessage name="tournamentSize" v-slot="{ message }">
-                <Message severity="error" variant="simple">{{ message }}</Message>
-              </ErrorMessage>
-            </div>
-
-            <!-- Topics Per Participant Min -->
-            <div class="flex flex-col gap-1">
-              <label for="topicsPerParticipantMin" class="font-semibold text-sm">Topics Per Participant Min</label>
-              <VeeField
-                name="topicsPerParticipantMin"
-                label="Minimum topics per participant"
-                :rules="TOPICS_MIN_RULES"
-                v-slot="slot"
-              >
-                <InputNumber
-                  v-bind="eager(slot)"
-                  inputId="topicsPerParticipantMin"
-                  :min="topicsPerParticipantFloor"
-                  :max="topicsPerParticipantCeiling"
-                  showButtons
-                  fluid
-                  :disabled="readOnly"
-                />
-              </VeeField>
-              <Message severity="secondary" variant="simple" size="small">
-                For information only. Participants aren't required to bring this many.
-              </Message>
-              <ErrorMessage name="topicsPerParticipantMin" v-slot="{ message }">
                 <Message severity="error" variant="simple">{{ message }}</Message>
               </ErrorMessage>
             </div>
