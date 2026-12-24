@@ -63,7 +63,9 @@ A player's **score** is what they won minus what they lost. Their **positive sco
 
 Anyone can register. A username is 3 to 16 characters long and may only contain Latin letters, digits and underscores. An email is optional, and if you give one, no other account can use it. You sign in with your username or your email.
 
-Your **friend list** is a shortcut. It lets you pick people quickly when adding topic authors or tournament participants. It is one-sided: the person you add isn't asked or told. Anyone can still be added by their exact username.
+Capital letters don't matter in usernames: `andrejK` and `andrejk` are the same account, whether you're signing in or adding someone. The app always shows a username the way it was registered. Capital letters do matter in passwords.
+
+Your **friend list** is a shortcut. It lets you pick people quickly when adding topic authors or tournament participants. It is one-sided: the person you add isn't asked or told. Anyone can still be added by their full username.
 
 ### Roles in a tournament
 

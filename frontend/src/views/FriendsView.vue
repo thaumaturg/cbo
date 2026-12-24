@@ -95,7 +95,7 @@ onMounted(fetchFriends);
           <InputText
             id="newFriendUsername"
             v-model="username"
-            placeholder="Add a friend by exact username"
+            placeholder="Add a friend by full username"
             class="w-full"
             :invalid="!!fieldError"
             :disabled="isAdding"

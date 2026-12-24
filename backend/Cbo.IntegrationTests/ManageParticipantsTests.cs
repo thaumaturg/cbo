@@ -44,6 +44,19 @@ public class ManageParticipantsTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task A_participant_can_be_added_by_username_in_another_case_but_only_once()
+    {
+        TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
+        string username = (await TestTournament.CreateAccountsAsync(api, "guest", 1)).Single();
+
+        await TestTournament.Succeeded(await tournament.AddParticipantAsync(username.ToUpperInvariant(), TournamentParticipantRole.Guest));
+        HttpResponseMessage again = await tournament.AddParticipantAsync(username, TournamentParticipantRole.Guest);
+
+        await TestTournament.FailedWith(HttpStatusCode.Conflict, again);
+        Assert.Single(await tournament.ParticipantsAsync(), p => p.Username == username);
+    }
+
+    [Fact]
     public async Task A_tournament_takes_at_most_five_participants_per_player_of_its_size()
     {
         TestTournament tournament = await TestTournament.CreateAsync(api, s_playersBySeed);
