@@ -12,16 +12,16 @@ internal static class TopicFactory
     /// Co-authors aren't added; the caller adds them, if any, to <see cref="Topic.TopicAuthors"/>.
     /// </summary>
     public static Topic Create(
+        Guid id,
         string title,
         string? description,
         IEnumerable<NewQuestion> questions,
         Guid ownerId,
         bool isAuthor)
     {
-        // Set here rather than by the database default, so the id is known before the save
         Topic topic = new()
         {
-            Id = Guid.CreateVersion7(),
+            Id = id,
             Title = title,
             Description = description,
         };

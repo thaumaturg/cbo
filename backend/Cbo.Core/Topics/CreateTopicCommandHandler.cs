@@ -39,8 +39,9 @@ public sealed class CreateTopicCommandHandler(
 
         CreditedAuthors credited = CreditedAuthors.Split(authors, currentUserId);
 
+        // The id is set here rather than by the database default, so it is known before the save
         Topic topic = TopicFactory.Create(
-            command.Title, command.Description, command.Questions, currentUserId, credited.OwnerIsAuthor);
+            Guid.CreateVersion7(), command.Title, command.Description, command.Questions, currentUserId, credited.OwnerIsAuthor);
 
         foreach (Guid coAuthorUserId in credited.CoAuthorUserIds)
         {

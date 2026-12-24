@@ -25,10 +25,13 @@ public sealed class ImportTopicsCommandHandler(
         if (capFailure is not null)
             return capFailure;
 
-        foreach (ImportedTopic importedTopic in command.Topics)
+        // Topics saved together share a creation time, and lists order those by id, so ascending ids keep the import's order
+        List<Guid> topicIds = [.. command.Topics.Select(_ => Guid.CreateVersion7()).Order()];
+
+        foreach ((ImportedTopic importedTopic, Guid topicId) in command.Topics.Zip(topicIds))
         {
             Topic topic = TopicFactory.Create(
-                importedTopic.Title, importedTopic.Description, importedTopic.Questions, currentUserId, command.IsAuthor);
+                topicId, importedTopic.Title, importedTopic.Description, importedTopic.Questions, currentUserId, command.IsAuthor);
             DbContext.Topics.Add(topic);
         }
 
