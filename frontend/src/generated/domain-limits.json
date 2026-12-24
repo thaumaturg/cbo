@@ -29,7 +29,7 @@
       "answerLengthMax": 4000,
       "authorsMax": 10,
       "commentLengthMax": 4000,
-      "descriptionLengthMax": 500,
+      "descriptionLengthMax": 1000,
       "importMax": 50,
       "ownedMax": 1000,
       "questionCostMax": 150,
@@ -38,7 +38,7 @@
       "questionsCostTotalMax": 150,
       "questionsMax": 25,
       "questionsMin": 1,
-      "titleLengthMax": 100
+      "titleLengthMax": 500
     },
     "tournaments": {
       "descriptionLengthMax": 500,

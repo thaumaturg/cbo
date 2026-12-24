@@ -12,10 +12,10 @@ public static class Limits
     public static class Topics
     {
         /// <summary>Most characters in a topic title.</summary>
-        public const int TitleLengthMax = 100;
+        public const int TitleLengthMax = 500;
 
         /// <summary>Most characters in a topic description.</summary>
-        public const int DescriptionLengthMax = 500;
+        public const int DescriptionLengthMax = 1000;
 
         /// <summary>Fewest questions a topic can have.</summary>
         public const int QuestionsMin = 1;

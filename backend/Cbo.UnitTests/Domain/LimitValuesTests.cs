@@ -13,8 +13,8 @@ public class LimitValuesTests
     [Fact]
     public void Topic_limits_have_their_agreed_values()
     {
-        Assert.Equal(100, Limits.Topics.TitleLengthMax);
-        Assert.Equal(500, Limits.Topics.DescriptionLengthMax);
+        Assert.Equal(500, Limits.Topics.TitleLengthMax);
+        Assert.Equal(1000, Limits.Topics.DescriptionLengthMax);
         Assert.Equal(4000, Limits.Topics.QuestionTextLengthMax);
         Assert.Equal(4000, Limits.Topics.AnswerLengthMax);
         Assert.Equal(4000, Limits.Topics.CommentLengthMax);
