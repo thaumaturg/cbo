@@ -42,6 +42,7 @@ const emit = defineEmits(["update:modelValue", "update:settings"]);
 
 // AutoComplete holds the typed search, or briefly the topic object as it's picked
 const boxValue = ref("");
+const autoComplete = ref(null);
 const searchResults = ref([]);
 
 const isSearching = computed(() => typeof boxValue.value === "string" && boxValue.value !== "");
@@ -81,6 +82,13 @@ const search = (event) => {
   searchResults.value = listedTopics.value.filter((topic) => matchesTopicSearch(topic, event.query));
 };
 
+// AutoComplete opens its list only on typing or its dropdown button. Its `completeOnFocus` misses a click on the input
+// when it's already focused, as it is after a pick
+const openList = () => {
+  search({ query: isSearching.value ? boxValue.value : "" });
+  autoComplete.value.show();
+};
+
 // The field shows the chosen topic again, rather than the search or the picked topic's title
 const clearSearch = () => {
   boxValue.value = "";
@@ -98,6 +106,7 @@ const pickTopic = (event) => {
   <div class="flex items-center gap-2">
     <div class="relative flex-1 min-w-0">
       <AutoComplete
+        ref="autoComplete"
         v-model="boxValue"
         :suggestions="searchResults"
         optionLabel="topicTitle"
@@ -111,6 +120,7 @@ const pickTopic = (event) => {
         fluid
         dropdown
         :inputStyle="canClear ? { paddingInlineEnd: '2.25rem' } : undefined"
+        :inputProps="{ onClick: openList }"
         @complete="search"
         @option-select="pickTopic"
         @hide="clearSearch"
@@ -122,8 +132,8 @@ const pickTopic = (event) => {
           <div class="p-2 text-gray-500 dark:text-gray-400">{{ emptyMessage }}</div>
         </template>
       </AutoComplete>
-      <!-- Over the empty input, so clicking it still focuses the input to search. The offsets clear the 2.5rem
-           dropdown button and, left of it, the clear button, which the input's padding keeps typed text from -->
+      <!-- Over the empty input, so clicking it still focuses the input and opens the list. The offsets clear the
+           2.5rem dropdown button and, left of it, the clear button, which the input's padding keeps typed text from -->
       <div
         v-if="chosenTopic && !isSearching"
         :class="[
