@@ -434,14 +434,14 @@ namespace Cbo.Core.Migrations
                         .HasColumnName("created_at");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("description");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("title");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -543,10 +543,6 @@ namespace Cbo.Core.Migrations
                     b.Property<int>("TopicsPerParticipantMax")
                         .HasColumnType("integer")
                         .HasColumnName("topics_per_participant_max");
-
-                    b.Property<int>("TopicsPerParticipantMin")
-                        .HasColumnType("integer")
-                        .HasColumnName("topics_per_participant_min");
 
                     b.Property<int>("TournamentSize")
                         .HasColumnType("integer")

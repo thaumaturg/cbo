@@ -59,8 +59,8 @@ namespace Cbo.Core.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    title = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    description = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
@@ -83,8 +83,7 @@ namespace Cbo.Core.Migrations
                     ended_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     tournament_size = table.Column<int>(type: "integer", nullable: false),
                     qualification_layout = table.Column<string>(type: "jsonb", nullable: false),
-                    topics_per_participant_max = table.Column<int>(type: "integer", nullable: false),
-                    topics_per_participant_min = table.Column<int>(type: "integer", nullable: false)
+                    topics_per_participant_max = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
