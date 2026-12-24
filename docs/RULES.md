@@ -86,7 +86,7 @@ Only participants can see a tournament. A tournament can have up to 5 participan
 
 ### Writing topics
 
-Everyone writes topics on the Topics page, one by one or by **importing** up to 50 at once from rows copied out of a spreadsheet. One account can own up to 1000 topics.
+Everyone writes topics on the Topics page, one by one or by **importing** up to 50 at once from rows copied out of a spreadsheet. One account can own up to 1000 topics. The import preview highlights topics that don't have 5 questions with costs adding up to 150, but you can still import them.
 
 - The **owner** manages the topic: edits it, deletes it, decides its authors, and is the only one who can bring it to a tournament.
 - **Authors** are the people credited with writing the questions, up to 10. The owner is an author only if they list themselves.

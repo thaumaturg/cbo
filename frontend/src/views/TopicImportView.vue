@@ -41,6 +41,9 @@ const summary = computed(() => {
   );
 });
 
+// Highlights valid topics that aren't standard; `!` beats PrimeVue's own row colors
+const rowClass = (topic) => (vm.isValid(topic) && !topic.isStandard ? "bg-amber-100! dark:bg-amber-900/40!" : "");
+
 const handlePaste = (event) => {
   if (vm.isImporting || !event.clipboardData) return;
   event.preventDefault();
@@ -99,6 +102,7 @@ const importSelected = async () => {
         v-if="vm.topics.length > 0"
         v-model:expandedRows="vm.expandedRows"
         :value="vm.topics"
+        :rowClass="rowClass"
         dataKey="id"
         class="mb-6"
         stripedRows

@@ -17,6 +17,7 @@ const QUESTION_FIELD_PREFIX = /^questions\[(\d+)\]\./;
  *   comment: string | null }[]} questions
  * @property {number} totalCost
  * @property {string[]} errors - The parser's errors, fixed at paste time; empty when the topic is valid
+ * @property {boolean} isStandard - Whether it has 5 questions with costs adding up to 150
  */
 
 /** @typedef {import("@/utils/error.js").ServiceResult} ServiceResult */

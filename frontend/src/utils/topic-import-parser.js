@@ -18,6 +18,10 @@ const WHOLE_NUMBER = /^\d+$/;
 // Position of the first question row inside its block; the title row is row 1
 const FIRST_QUESTION_ROW_NUMBER = 3;
 
+// What a standard topic has; other topics can still be imported
+const STANDARD_QUESTION_COUNT = 5;
+const STANDARD_TOTAL_COST = 150;
+
 /**
  * Split pasted rows into topics.
  * A block with no question rows is an empty topic: it's left out of `topics` and counted in `skippedCount`.
@@ -30,9 +34,11 @@ const FIRST_QUESTION_ROW_NUMBER = 3;
  *     questions: { questionNumber: number, cost: number | null, text: string, answer: string, comment: string | null }[],
  *     totalCost: number,
  *     errors: string[],
+ *     isStandard: boolean,
  *   }[],
  *   skippedCount: number,
- * }} The topics in sheet order; a topic is valid when `errors` is empty. `cost` is null when it isn't a whole number.
+ * }} The topics in sheet order; a topic is valid when `errors` is empty. `isStandard` is whether it has 5 questions
+ *   with costs adding up to 150. `cost` is null when it isn't a whole number.
  */
 export const parseTopicBlocks = (rows) => {
   const topics = [];
@@ -96,7 +102,9 @@ const parseBlock = ([titleRow, headerRow, ...questionRows]) => {
     ...topicErrors(questions.length, totalCost),
   ];
 
-  return { title, description, questions, totalCost, errors };
+  const isStandard = questions.length === STANDARD_QUESTION_COUNT && totalCost === STANDARD_TOTAL_COST;
+
+  return { title, description, questions, totalCost, errors, isStandard };
 };
 
 const toQuestionRow = ([cost, text, answer, comment], rowNumber) => ({
