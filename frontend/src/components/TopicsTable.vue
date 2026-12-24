@@ -1,5 +1,6 @@
 <script setup>
 import { FIRST_PAGE, PAGE_SIZES } from "@/composables/use-list-query.js";
+import { formatDateTime } from "@/utils/date.js";
 import Button from "primevue/button";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -218,7 +219,7 @@ const handleSort = (event) => {
     </Column>
     <Column v-if="isPaged" header="Created" sortable sortField="createdAt" :style="optionalColumnStyle">
       <template #body="{ data }">
-        {{ new Date(data.createdAt).toLocaleDateString() }}
+        {{ formatDateTime(data.createdAt) }}
       </template>
     </Column>
     <Column v-if="removable" style="width: 4rem" class="text-center">

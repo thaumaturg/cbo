@@ -1,6 +1,7 @@
 <script setup>
 import { useAddFriend } from "@/composables/use-add-friend.js";
 import { friendsService } from "@/services/friends-service.js";
+import { formatDateTime } from "@/utils/date.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
 import { byUsername } from "@/utils/username.js";
@@ -140,7 +141,7 @@ onMounted(fetchFriends);
     >
       <Column field="username" header="Username" />
       <Column header="Added">
-        <template #body="{ data }">{{ new Date(data.addedAt).toLocaleDateString() }}</template>
+        <template #body="{ data }">{{ formatDateTime(data.addedAt) }}</template>
       </Column>
       <Column style="width: 4rem" class="text-center">
         <template #body="{ data }">

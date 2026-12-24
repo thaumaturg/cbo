@@ -1,5 +1,6 @@
 <script setup>
 import { FIRST_PAGE, PAGE_SIZES } from "@/composables/use-list-query.js";
+import { formatDateTime } from "@/utils/date.js";
 import { roleTagSeverity, stageTagSeverity } from "@/utils/tournament.js";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
@@ -105,7 +106,7 @@ const handleSort = (event) => {
     </Column>
     <Column header="Created" :sortable="isPaged" sortField="createdAt">
       <template #body="{ data }">
-        {{ new Date(data.createdAt).toLocaleDateString() }}
+        {{ formatDateTime(data.createdAt) }}
       </template>
     </Column>
     <template #empty>
