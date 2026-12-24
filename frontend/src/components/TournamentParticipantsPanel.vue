@@ -16,7 +16,7 @@ import Message from "primevue/message";
 import Select from "primevue/select";
 import Tag from "primevue/tag";
 import { useConfirm } from "primevue/useconfirm";
-import { reactive, ref, watch } from "vue";
+import { nextTick, reactive, ref, watch } from "vue";
 
 const props = defineProps({
   tournament: {
@@ -48,6 +48,7 @@ const vm = reactive(
 const PLAYED_TOPIC_REMOVE_HINT = "A round has played one of their topics, so they can't be removed.";
 
 const addForm = ref(null);
+const usernameInput = ref(null);
 
 const topicsLabel = (participant) => `${participant.topicsCount} / ${topicsMaxFor(props.tournament, participant.role)}`;
 const playedTopicsLabel = (participant) => `${participant.playedTopicsCount} / ${participant.topicsCount}`;
@@ -57,6 +58,16 @@ const handleAddParticipant = async () => {
 
   // The inputs are disabled while adding, so focus them only once they are enabled again
   if (result) await focusFirstInvalid(addForm.value);
+};
+
+// Keeps the cursor in the username box, so that several participants can be typed in a row
+const handleUsernameEnter = async () => {
+  await vm.addParticipant();
+
+  // Disabling the box while adding took its focus away
+  await nextTick();
+  usernameInput.value?.$el.focus();
+  await focusFirstInvalid(addForm.value);
 };
 
 const handleRemoveParticipant = (participant) => {
@@ -151,12 +162,13 @@ watch(
             </label>
             <InputText
               id="newParticipantUsername"
+              ref="usernameInput"
               v-model="vm.newUsername"
               placeholder="Username"
               class="w-full"
               :invalid="!!vm.typedUsernameError"
               :disabled="vm.isAdding"
-              @keyup.enter="handleAddParticipant"
+              @keyup.enter="handleUsernameEnter"
             />
             <Message v-if="vm.typedUsernameError" severity="error" variant="simple">
               {{ vm.typedUsernameError }}
