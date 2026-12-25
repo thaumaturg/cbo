@@ -1,5 +1,6 @@
 <script setup>
 import TopicsTable from "@/components/TopicsTable.vue";
+import { useDelayedSave } from "@/composables/use-delayed-save.js";
 import { useAuthStore } from "@/stores/auth.js";
 import { useNotify } from "@/utils/notify.js";
 import { useTournamentTopicsViewModel } from "@/view-models/tournament-topics/use-tournament-topics-view-model.js";
@@ -36,7 +37,20 @@ const onAddEmptySlot = async () => notifySaveFailure(await vm.addEmptySlot());
 const onRemoveRow = async (index) => notifySaveFailure(await vm.removeRow(index));
 const onReorder = async (rows) => notifySaveFailure(await vm.reorder(rows));
 
+const movesSave = useDelayedSave(async () => {
+  const result = await vm.saveMoves();
+  notifySaveFailure(result);
+  return result;
+});
+const onMove = (index, offset) => {
+  if (vm.moveRow(index, offset)) movesSave.schedule();
+};
+
 const onLockMyTopics = async () => {
+  // Once locked, the topics can't be moved anymore
+  const movesResult = await movesSave.flush();
+  if (movesResult && !movesResult.success) return;
+
   const result = await vm.lockMyTopics();
   if (!result) return;
 
@@ -132,7 +146,9 @@ watch(
         Maximum reached ({{ vm.maxTopics }})
       </Message>
       <span v-if="vm.canArrange && vm.list.length > 1" class="text-xs text-gray-500 dark:text-gray-400">
-        Drag rows by the handle to change the priority of the topics you bring.
+        <span class="pointer-coarse:hidden">Drag rows by the handle</span>
+        <span class="hidden pointer-coarse:inline">Use the arrows</span>
+        to change the priority of the topics you bring.
       </span>
     </div>
 
@@ -146,6 +162,7 @@ watch(
       dataKey="key"
       emptyMessage="You don't bring any topics to this tournament yet"
       @reorder="onReorder"
+      @move="onMove"
       @remove="onRemoveRow"
     />
   </div>

@@ -1,6 +1,8 @@
 <script setup>
 import FriendPicker from "@/components/FriendPicker.vue";
 import ParticipantTopicLock from "@/components/ParticipantTopicLock.vue";
+import RowMoveButtons from "@/components/RowMoveButtons.vue";
+import { useDelayedSave } from "@/composables/use-delayed-save.js";
 import { focusFirstInvalid } from "@/utils/focus.js";
 import { useNotify } from "@/utils/notify.js";
 import { roleTagSeverity, topicsMaxFor } from "@/utils/tournament.js";
@@ -53,7 +55,22 @@ const usernameInput = ref(null);
 const topicsLabel = (participant) => `${participant.topicsCount} / ${topicsMaxFor(props.tournament, participant.role)}`;
 const playedTopicsLabel = (participant) => `${participant.playedTopicsCount} / ${participant.topicsCount}`;
 
+const notifySeedingFailure = (result) => {
+  if (result && !result.success) {
+    notify.error("Seeding Update Failed", result.message);
+  }
+};
+
+const handleRowReorder = async (event) => notifySeedingFailure(await vm.reorderPlayers(event.value));
+
+// Adding, removing and changing a role flush it first, because they change who the saved order has to list
+const movesSave = useDelayedSave(async () => notifySeedingFailure(await vm.savePlayerMoves()));
+const handleMovePlayer = (index, offset) => {
+  if (vm.movePlayer(index, offset)) movesSave.schedule();
+};
+
 const handleAddParticipant = async () => {
+  await movesSave.flush();
   const result = await vm.addParticipant();
 
   // The inputs are disabled while adding, so focus them only once they are enabled again
@@ -62,6 +79,7 @@ const handleAddParticipant = async () => {
 
 // Keeps the cursor in the username box, so that several participants can be typed in a row
 const handleUsernameEnter = async () => {
+  await movesSave.flush();
   await vm.addParticipant();
 
   // Disabling the box while adding took its focus away
@@ -80,6 +98,7 @@ const handleRemoveParticipant = (participant) => {
     rejectProps: { label: "Cancel", severity: "secondary", outlined: true },
     acceptProps: { label: "Remove", severity: "danger" },
     accept: async () => {
+      await movesSave.flush();
       const result = await vm.removeParticipant(participant);
 
       if (result.success) {
@@ -92,6 +111,7 @@ const handleRemoveParticipant = (participant) => {
 };
 
 const handleRoleChange = async (participant, role) => {
+  await movesSave.flush();
   const result = await vm.changeRole(participant, role);
   if (!result) return;
 
@@ -117,14 +137,6 @@ const handleTopicLockChange = async (participant) => {
     );
   } else {
     notify.error(unlocking ? "Unlock Topics Failed" : "Lock Topics Failed", result.message);
-  }
-};
-
-const handleRowReorder = async (event) => {
-  const result = await vm.reorderPlayers(event.value);
-
-  if (result && !result.success) {
-    notify.error("Seeding Update Failed", result.message);
   }
 };
 
@@ -286,7 +298,9 @@ watch(
         <div class="flex items-center justify-between mb-2">
           <h4 class="font-semibold text-gray-900 dark:text-gray-100">Players</h4>
           <span v-if="vm.canReorderPlayers" class="text-xs text-gray-500 dark:text-gray-400">
-            Drag rows by the handle to change bracket seeding.
+            <span class="pointer-coarse:hidden">Drag rows by the handle</span>
+            <span class="hidden pointer-coarse:inline">Use the arrows</span>
+            to change bracket seeding.
           </span>
         </div>
 
@@ -298,7 +312,16 @@ watch(
           :loading="vm.isLoading || vm.isSavingSeeding || vm.isChangingRole"
           @row-reorder="handleRowReorder"
         >
-          <Column v-if="vm.canReorderPlayers" rowReorder style="width: 3rem" />
+          <Column v-if="vm.canReorderPlayers" rowReorder style="width: 3rem" class="pointer-coarse:hidden" />
+          <Column v-if="vm.canReorderPlayers" style="width: 6rem" class="hidden pointer-coarse:table-cell">
+            <template #body="{ index }">
+              <RowMoveButtons
+                :index="index"
+                :rowCount="vm.players.length"
+                @move="(offset) => handleMovePlayer(index, offset)"
+              />
+            </template>
+          </Column>
           <Column field="seed" header="Seed" style="width: 4rem" />
           <Column field="username" header="Player" />
           <Column v-if="vm.canManagePlayers" header="Role">

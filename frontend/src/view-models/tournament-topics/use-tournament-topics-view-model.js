@@ -23,7 +23,7 @@ import { computed, ref } from "vue";
  * current user brings, in priority order with empty slots, adding, removing and reordering them, and locking them
  * again once unlocked. Built from `useTournamentTopicRows`.
  *
- * Every change saves at once. It uses no component APIs, so the view reacts to what the actions return with toasts.
+ * Every change saves at once, except `moveRow`, which the view follows with `saveMoves`. It uses no component APIs, so the view reacts to what the actions return with toasts.
  * It loads nothing by itself; the view calls `load` whenever the tournament or its stage changes.
  *
  * @example
@@ -63,6 +63,8 @@ import { computed, ref } from "vue";
  *   addEmptySlot: () => Promise<ServiceResult | null>,
  *   removeRow: (index: number) => Promise<ServiceResult | null>,
  *   reorder: (rows: TournamentTopicRow[]) => Promise<ServiceResult | null>,
+ *   moveRow: (index: number, offset: number) => boolean,
+ *   saveMoves: () => Promise<ServiceResult | null>,
  *   lockMyTopics: () => Promise<ServiceResult | null>,
  * }} - The view wraps it once in `reactive()`.
  *
@@ -86,6 +88,9 @@ import { computed, ref } from "vue";
  *     `addTopic` always clears `searchQuery` first. Otherwise they resolve to what the save resolved to: null without
  *     a request when only trailing empty slots changed, else the service envelope. After a failed save the list
  *     reloads from the server.
+ *   - `moveRow` swaps a row with the one `offset` away without saving, so that several moves can share a request. It
+ *     returns whether it did: not past either end, nor while something is busy. `saveMoves` then saves the list like
+ *     the actions above, which also save any moves made before them.
  *   - `lockMyTopics` locks the user's topics again. It resolves to null without a request while busy or when the
  *     user isn't a participant. Otherwise, whatever the outcome, it then reloads the list, and resolves to the service
  *     envelope.
@@ -213,6 +218,22 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
     return save();
   };
 
+  const moveRow = (index, offset) => {
+    const target = index + offset;
+    if (isBusy.value || !list.value[index] || !list.value[target]) return false;
+
+    const rows = [...list.value];
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    list.value = rows;
+    return true;
+  };
+
+  // A running save already has the moves, since rows don't move while busy
+  const saveMoves = async () => {
+    if (isBusy.value) return null;
+    return save();
+  };
+
   // Reloads either way: the list drops trailing empty slots that locked topics can't add after
   const lockMyTopics = async () => {
     if (isBusy.value || !myParticipant.value) return null;
@@ -254,6 +275,8 @@ export function useTournamentTopicsViewModel({ tournament, currentUsername }) {
     addEmptySlot,
     removeRow,
     reorder,
+    moveRow,
+    saveMoves,
     lockMyTopics,
   };
 }

@@ -1,4 +1,5 @@
 <script setup>
+import RowMoveButtons from "@/components/RowMoveButtons.vue";
 import { FIRST_PAGE, PAGE_SIZES } from "@/composables/use-list-query.js";
 import { formatDateTime } from "@/utils/date.js";
 import Button from "primevue/button";
@@ -81,7 +82,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["reorder", "remove", "page", "sort"]);
+const emit = defineEmits(["reorder", "move", "remove", "page", "sort"]);
 
 const router = useRouter();
 
@@ -104,7 +105,7 @@ const isOpenable = (row) => !row.isEmptySlot && !row.isHidden;
 
 const openTopic = ({ data, originalEvent }) => {
   if (!isOpenable(data)) return;
-  // Clicking the drag handle (or its cell) mustn't open the topic, nor the group cell, which spans many topics
+  // Clicking the drag handle or arrows (or their cell) mustn't open the topic, nor the group cell, which spans many topics
   if (originalEvent.target.closest?.(`.${REORDER_CELL_CLASS}, .${GROUP_CELL_CLASS}`)) return;
   router.push(props.topicRoute(data));
 };
@@ -164,7 +165,28 @@ const handleSort = (event) => {
     @page="handlePage"
     @sort="handleSort"
   >
-    <Column v-if="reorderable" rowReorder style="width: 3rem" :bodyClass="REORDER_CELL_CLASS" />
+    <Column
+      v-if="reorderable"
+      rowReorder
+      style="width: 3rem"
+      class="pointer-coarse:hidden"
+      :bodyClass="REORDER_CELL_CLASS"
+    />
+    <Column
+      v-if="reorderable"
+      style="width: 6rem"
+      class="hidden pointer-coarse:table-cell"
+      :bodyClass="REORDER_CELL_CLASS"
+    >
+      <template #body="{ index }">
+        <RowMoveButtons
+          :index="index"
+          :rowCount="topics.length"
+          :disabled="disabled"
+          @move="(offset) => emit('move', index, offset)"
+        />
+      </template>
+    </Column>
     <Column
       v-if="groupBy"
       :field="groupBy.field"

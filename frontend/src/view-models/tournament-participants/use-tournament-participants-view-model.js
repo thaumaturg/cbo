@@ -76,6 +76,8 @@ export const roleOptions = [
  *   changeRole: (participant: Object, role: string) => Promise<ServiceResult | null>,
  *   changeTopicLock: (participant: Object) => Promise<ServiceResult | null>,
  *   reorderPlayers: (rows: Object[]) => Promise<ServiceResult | null>,
+ *   movePlayer: (index: number, offset: number) => boolean,
+ *   savePlayerMoves: () => Promise<ServiceResult | null>,
  * }} - The view wraps it once in `reactive()`.
  *
  *   State: `participants` are all of the tournament's participants, of every role, as last loaded or changed.
@@ -116,6 +118,10 @@ export const roleOptions = [
  *   - `reorderPlayers` saves the Players in the given order as their seeds, renumbering the rows at once. It resolves
  *     to null without a request while a seeding save or a role change runs. Otherwise it resolves to the
  *     service envelope, after applying the returned seeds on success or reloading the list on failure.
+ *   - `movePlayer` swaps a Player with the one `offset` away without saving, so that several moves can share a
+ *     request. It returns whether it did: not past either end, nor while something is busy. `savePlayerMoves` then
+ *     saves the order like `reorderPlayers`, and resolves to null without a request when no move is unsaved. A load
+ *     drops unsaved moves, so the view saves them before an action that reloads the list.
  */
 export function useTournamentParticipantsViewModel({ tournament, readOnly, staffOnly }) {
   const participants = ref([]);
@@ -125,6 +131,8 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
   // Select keeps the picked role even when the change fails, so its key changes to show the saved role again
   const roleSelectsVersion = ref(0);
   const loadError = ref(null);
+  // Whether `movePlayer` changed the order since the last save or load
+  let hasUnsavedMoves = false;
   // The participant whose topics are being locked or unlocked
   const changingTopicLockId = ref(null);
 
@@ -187,6 +195,7 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
 
       if (result.success) {
         participants.value = result.data;
+        hasUnsavedMoves = false;
       } else {
         loadError.value = result.message;
       }
@@ -242,16 +251,19 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
     }
   };
 
+  // Shows the new order before it's saved; participants share object refs with the reordered rows
+  const applyOrder = (rows) => {
+    rows.forEach((player, index) => {
+      player.seed = index + 1;
+    });
+  };
+
   const reorderPlayers = async (rows) => {
     if (isSavingSeeding.value || isChangingRole.value) return null;
 
     const orderedIds = rows.map((p) => p.id);
-
-    // Optimistically apply the new order; participants share object refs with the reordered rows
-    rows.forEach((player, index) => {
-      player.seed = index + 1;
-    });
-
+    applyOrder(rows);
+    hasUnsavedMoves = false;
     isSavingSeeding.value = true;
 
     try {
@@ -267,6 +279,23 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
     } finally {
       isSavingSeeding.value = false;
     }
+  };
+
+  const movePlayer = (index, offset) => {
+    const target = index + offset;
+    const isBusy = isLoading.value || isAdding.value || isSavingSeeding.value || isChangingRole.value;
+    if (isBusy || !players.value[index] || !players.value[target]) return false;
+
+    const rows = [...players.value];
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    applyOrder(rows);
+    hasUnsavedMoves = true;
+    return true;
+  };
+
+  const savePlayerMoves = async () => {
+    if (!hasUnsavedMoves) return null;
+    return reorderPlayers(players.value);
   };
 
   return {
@@ -309,5 +338,7 @@ export function useTournamentParticipantsViewModel({ tournament, readOnly, staff
     changeRole,
     changeTopicLock,
     reorderPlayers,
+    movePlayer,
+    savePlayerMoves,
   };
 }
