@@ -74,7 +74,7 @@ const props = defineProps({
     default: undefined,
   },
   // Sizes the columns by set widths instead of by their content, so they don't jump when the rows load. The title
-  // takes the rest.
+  // takes the rest, and the table scrolls sideways on a screen too narrow to leave it any.
   fixedLayout: {
     type: Boolean,
     default: false,
@@ -94,9 +94,11 @@ const isUnsavedEmptySlot = (index) => index > lastTopicIndex.value;
 
 const showsColumn = (column) => props.columns.includes(column);
 
-const tableStyle = computed(() => (props.fixedLayout ? { tableLayout: "fixed" } : undefined));
-const groupColumnStyle = computed(() => (props.fixedLayout ? { width: "12rem" } : undefined));
-const optionalColumnStyle = computed(() => (props.fixedLayout ? { width: "8rem" } : undefined));
+// A fixed layout ignores a cell's min-width, so the table's own keeps room for the title
+const tableClass = computed(() => (props.fixedLayout ? "table-fixed min-w-132" : undefined));
+const groupColumnClass = computed(() => (props.fixedLayout ? "w-28 md:w-48" : undefined));
+const titleColumnClass = computed(() => (props.fixedLayout ? "wrap-break-word" : undefined));
+const optionalColumnClass = computed(() => (props.fixedLayout ? "w-24 md:w-32" : undefined));
 
 const isOpenable = (row) => !row.isEmptySlot && !row.isHidden;
 
@@ -143,7 +145,7 @@ const handleSort = (event) => {
     :value="topics"
     :loading="loading || disabled"
     :dataKey="dataKey"
-    :tableStyle="tableStyle"
+    :tableClass="tableClass"
     rowHover
     :rowClass="(data) => (isOpenable(data) ? 'cursor-pointer' : '')"
     :rowGroupMode="groupBy ? 'rowspan' : undefined"
@@ -167,13 +169,13 @@ const handleSort = (event) => {
       v-if="groupBy"
       :field="groupBy.field"
       :header="groupBy.header"
-      :style="groupColumnStyle"
+      :class="groupColumnClass"
       :bodyClass="`${GROUP_CELL_CLASS} align-top font-semibold`"
     />
     <Column v-if="showPosition" header="#" style="width: 3rem">
       <template #body="{ data, index }">{{ data.position ?? index + 1 }}</template>
     </Column>
-    <Column header="Title" :sortable="isPaged" sortField="title">
+    <Column header="Title" :sortable="isPaged" sortField="title" :class="titleColumnClass">
       <template #body="{ data, index }">
         <div v-if="data.isEmptySlot" class="flex flex-wrap items-center gap-2">
           <Tag value="Empty slot" severity="secondary" />
@@ -189,7 +191,7 @@ const handleSort = (event) => {
         </RouterLink>
       </template>
     </Column>
-    <Column v-if="showsColumn('owner')" header="Owner" :style="optionalColumnStyle">
+    <Column v-if="showsColumn('owner')" header="Owner" :class="optionalColumnClass">
       <template #body="{ data }">
         <Tag v-if="data.isOwner" value="Me" severity="contrast" />
         <span v-else>{{ data.ownerUsername }}</span>
@@ -200,24 +202,24 @@ const handleSort = (event) => {
       header="Questions"
       :sortable="isPaged"
       sortField="questionCount"
-      :style="optionalColumnStyle"
+      :class="optionalColumnClass"
     >
       <template #body="{ data }">{{ data.questionCount }}</template>
     </Column>
-    <Column v-if="showsColumn('authorCount')" header="Authors" :style="optionalColumnStyle">
+    <Column v-if="showsColumn('authorCount')" header="Authors" :class="optionalColumnClass">
       <template #body="{ data }">{{ data.authorCount }}</template>
     </Column>
-    <Column v-if="showsColumn('isAuthor')" header="I'm an author" :style="optionalColumnStyle">
+    <Column v-if="showsColumn('isAuthor')" header="I'm an author" :class="optionalColumnClass">
       <template #body="{ data }">
         <i v-if="data.isAuthor" class="pi pi-check" role="img" aria-label="Yes"></i>
       </template>
     </Column>
-    <Column v-if="showsColumn('isPlayed')" header="Played" :style="optionalColumnStyle">
+    <Column v-if="showsColumn('isPlayed')" header="Played" :class="optionalColumnClass">
       <template #body="{ data }">
         <Tag v-if="data.isPlayed" value="Played" severity="success" />
       </template>
     </Column>
-    <Column v-if="isPaged" header="Created" sortable sortField="createdAt" :style="optionalColumnStyle">
+    <Column v-if="isPaged" header="Created" sortable sortField="createdAt" :class="optionalColumnClass">
       <template #body="{ data }">
         {{ formatDateTime(data.createdAt) }}
       </template>
